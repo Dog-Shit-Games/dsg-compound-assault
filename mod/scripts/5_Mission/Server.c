@@ -231,7 +231,7 @@ class DSGMission : MissionServer
 
     void Status(DSGSeat seat, int now, int remaining, int ready, bool heartbeat)
     {
-        string label = "LOBBY   /   " + ready.ToString() + " ready   /   Minimum 3";
+        string label = "LOBBY   /   " + ready.ToString() + " ready   /   Minimum " + m_Clock.minimumPlayers.ToString();
         if (m_Clock.phase == 1)
             label = "STARTING   /   " + TimeLabel(m_Clock.until - now);
         if (m_Clock.phase == 2)

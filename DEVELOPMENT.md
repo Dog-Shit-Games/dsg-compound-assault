@@ -1,5 +1,9 @@
 # Build Sirocco
 
+For a local defender session against Expansion AI, see the
+[optional AI assault instructions](LOCAL.md#play-against-expansion-ai).
+Only the AI launcher adds a navigation overlay and Workshop mods.
+
 ## Resume from the working map
 
 Commit [290a8e0](https://github.com/Dog-Shit-Games/dsg-compound-assault/commit/290a8e0ee8c2d54ead47f25c53b5b046b42f6a6f)
@@ -201,8 +205,8 @@ remain in the raw RPT for inspection.
 The following commands are for a later test session. Use an isolated copy of
 DayZ Server. Start copies the mission only if absent. It preserves existing
 configuration, so compare an existing arena.json and assault.json against dist
-after a rebuild. The helper never launches the game client or changes system
-volume. Stop terminates only the tracked development process after verifying
+after a rebuild. Only `Start -AI` launches a game client. Stop terminates
+only the tracked standalone development process after verifying
 its path and creation time. This mission has no persistent database.
 
 ~~~powershell

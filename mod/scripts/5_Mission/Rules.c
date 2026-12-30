@@ -1,6 +1,7 @@
 // Pure match logic. Time values are integer milliseconds on the server.
 class DSGClock
 {
+    int minimumPlayers = 3;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
     int start = 0;
@@ -9,6 +10,8 @@ class DSGClock
 
     int DefenceSize(int count, int cutoff, int small, int large)
     {
+        if (minimumPlayers == 1 && count == 1)
+            return 1;
         if (count < 3)
             return 0;
         int groupSize = large + 1;
@@ -31,14 +34,14 @@ class DSGClock
 
     void Tick(int now, int ready, int remaining, int countdown, int duration, int result)
     {
-        if (phase == 0 && ready >= 3)
+        if (phase == 0 && ready >= minimumPlayers)
         {
             phase = 1;
             until = now + countdown;
         }
         else if (phase == 1)
         {
-            if (ready < 3)
+            if (ready < minimumPlayers)
             {
                 phase = 0;
                 until = 0;

@@ -8,6 +8,54 @@ builds and checks a private server with synthetic players and exits.
 It never launches the client. Keep mission and server files separate from
 the client mod.
 
+## Play against Expansion AI
+
+Use Windows with Steam running, DayZ, DayZ Tools and the
+[build environment](DEVELOPMENT.md#build-from-a-clean-checkout). Subscribe
+to CF, Dabs Framework, Expansion Licensed, Expansion Core and Expansion AI.
+For a separate Workshop library, set `DSG_WORKSHOP` to its
+`steamapps\workshop\content\221100` directory. Close other DayZ processes.
+
+~~~powershell
+.\.venv\Scripts\python.exe build.py
+.\local.ps1 Test -AI
+.\local.ps1 Start -AI
+~~~
+
+Test runs headlessly against the latest built ZIP. Start opens a silent
+window on the secondary display for interactive play. For an operator-requested
+primary display session use ` .\local.ps1 Start -AI -Primary `. Exit the
+client completely to end the private diagnostic server. The standalone
+server and its Stop command are independent of this mode.
+
+One connected player starts a 20-second countdown inside the compound.
+Stay at the spawn point until the countdown ends. The server then issues
+the contractor kit. Survive 15 minutes against four pairs
+entering through the gates. Dead attackers return on 30-second waves.
+Your death ends the round. Select Respawn to play again. A new round
+starts after cleanup when a live player is ready.
+
+Change group size, accuracy and ordered approach points in
+[ai/ai-assault.json](ai/ai-assault.json). Each route uses a zero-based
+attacker spawn index and absolute east/north coordinates in metres.
+Keep the four default pairs for the headless regression scenario.
+Edit timing and weighted kits in mission/assault.json and rebuild.
+The AI mission always uses synchronized waves. The ordinary PvP mission
+retains its three-player minimum and both respawn modes.
+
+[tools/assault.py](tools/assault.py) verifies and stages the ZIP under
+`build/ai/`, then runs DayZDiag and NavMeshGenerator in console mode
+on a cache miss. The cache key includes the terrain, gameplay PBO, arena
+and AI world configuration. Keep the generated mesh and all profiles
+private. The optional PBO supplies the mesh. The server refreshes the
+path graph after assembling runtime objects. The staged mission disables
+ambient Expansion patrols. [ai/assault.c](ai/assault.c) controls groups
+and reinforcements, using the same round clock and loadouts as PvP.
+Only Test stages [tests/ai.c](tests/ai.c) with a synthetic player and
+accelerated timings. Inspect the session's profile and client log folders
+for diagnostics. The play server binds to 127.0.0.1 on a free port
+starting at 2302. The startup log shows the chosen port.
+
 ## Run locally
 
 Use a separate DayZ Server installation for development. Keep the supplied

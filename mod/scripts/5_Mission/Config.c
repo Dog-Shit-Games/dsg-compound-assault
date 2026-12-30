@@ -168,6 +168,7 @@ class DSGMap
 
     bool Assemble()
     {
+        bool navigation = GetGame().ConfigIsExisting("CfgPatches DSG_Sirocco_AI");
         foreach (DSGPlacement row : objects)
         {
             Object obj = GetGame().CreateObjectEx(row.kind, Ground(row.x, row.z), ECE_SETUP | ECE_PLACE_ON_SURFACE | ECE_NOLIFETIME | ECE_NOPERSISTENCY_WORLD);
@@ -192,6 +193,8 @@ class DSGMap
             }
             else
                 obj.PlaceOnSurface();
+            if (navigation)
+                obj.SetAffectPathgraph(true, false);
         }
         Print(string.Format("[DSG] Loaded arena objects: %1", objects.Count()));
         return true;

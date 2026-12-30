@@ -1,8 +1,10 @@
-# Windows only. Never launches a client or starts Steam.
+# Windows only. Only Start -AI launches an interactive client.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('Check','Test','Start','Stop','Logs')][string]$Action,
-    [string]$ServerRoot = "${env:ProgramFiles(x86)}\Steam\steamapps\common\DayZServer"
+    [string]$ServerRoot = "${env:ProgramFiles(x86)}\Steam\steamapps\common\DayZServer",
+    [switch]$AI,
+    [switch]$Primary
 )
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot 'local'
@@ -15,6 +17,36 @@ if (!$dayz) { $dayz = Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\common
 $diag = Join-Path $dayz 'DayZDiag_x64.exe'
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
+if ($Primary -and (!$AI -or $Action -ne 'Start')) { throw 'Use -Primary only for Start -AI.' }
+if ($AI) {
+    if ($Action -notin 'Test','Start') { throw 'Use Test -AI or Start -AI. Exit the client to end play.' }
+    if (Get-Process DayZDiag_x64,DayZ_x64,DayZServer_x64 -ErrorAction SilentlyContinue) {
+        throw 'DayZ already running. Close it before starting AI practice.'
+    }
+    $launcher = Join-Path $PSScriptRoot 'tools\assault.py'
+    if ($Action -eq 'Test') {
+        & $python $launcher test
+        if ($LASTEXITCODE) { throw 'AI test failed.' }
+        return
+    }
+    Add-Type -AssemblyName System.Windows.Forms
+    $display = [System.Windows.Forms.Screen]::AllScreens |
+        Where-Object { $_.Primary -eq $Primary.IsPresent -and $_.WorkingArea.Width -ge 1400 -and $_.WorkingArea.Height -ge 820 } |
+        Select-Object -First 1
+    if (!$display) { throw 'Requested display unavailable.' }
+    $area = $display.WorkingArea
+    $scale = [int][Math]::Floor([Math]::Min(120.0, [Math]::Min(($area.Width-80)/16, ($area.Height-100)/9)))
+    $w = 16*$scale
+    $h = 9*$scale
+    $x = $area.X + [int](($area.Width-$w)/2)
+    $y = $area.Y + [int](($area.Height-$h)/2)
+    $tag = [guid]::NewGuid().ToString('N')
+    $out = Join-Path $PSScriptRoot "build\ai\$tag"
+    New-Item -ItemType Directory -Path (Split-Path $out) -Force | Out-Null
+    $proc = Start-Process -FilePath $python -ArgumentList @('-u', ('"' + $launcher + '"'), 'play', '--window', $x, $y, $w, $h) -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput "$out.log" -RedirectStandardError "$out.err"
+    Write-Output "AI session manager $($proc.Id). Startup logs in $out.log and $out.err"
+    return
+}
 if ($Action -eq 'Test') {
     & $python (Join-Path $PSScriptRoot 'build.py')
     if ($LASTEXITCODE -ne 0) { throw 'Development build failed.' }
