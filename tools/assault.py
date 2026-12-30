@@ -1,6 +1,5 @@
-"""Stage the optional local AI mission without changing the PvP archive."""
+"""Build navigation and run the packaged Compound Assault mission."""
 import argparse
-import json
 import os
 import secrets
 import socket
@@ -12,9 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-from dayz import paths
-from engine import ROOT, logs, run_hidden, stage
-from formats import pbo
+from .dayz import paths
+from .engine import ROOT, logs, run_hidden, stage
+from .formats import pbo
 
 BASE = ROOT / "build/ai"
 SOURCE = ROOT / "ai"
@@ -34,38 +33,63 @@ def free_port():
     raise RuntimeError("No free loopback port range")
 
 
-def navigation(game, tools, run, args, mod, profile, mission):
-    config = (SOURCE/"config.cpp").read_bytes()
-    overlay = mod/"Addons/dsg_ai.pbo"
-    key = sha256(config + (mod/"Addons/dsg_sirocco.pbo").read_bytes()
-                 + (mod/"Addons/dsg_assault.pbo").read_bytes()
-                 + (mission/"arena.json").read_bytes()).hexdigest()
+def navigation(files, addons, mission_prefix):
+    """Use a private terrain-only bootstrap before the navigation PBO exists."""
+    config_bytes = (SOURCE/"config.cpp").read_bytes()
+    key = sha256(config_bytes + files[addons+"dsg_sirocco.pbo"]
+                 + files[addons+"dsg_assault.pbo"] + files[mission_prefix+"arena.json"]).hexdigest()
     mesh = BASE / (key + ".nm")
-    if not mesh.is_file():
-        overlay.write_bytes(pbo(r"dsg\ai", {"config.cpp": config}))
-        generator = tools/"NavMeshGenerator/NavMeshGenerator_x64.exe"
-        generated = run/"sirocco.nm"
-        with ThreadPoolExecutor(1) as pool:
-            server = pool.submit(run_hidden, game/"DayZDiag_x64.exe",
-                                 args + ["-startNavmeshDataServer", f"-mod={mod}"], profile, 180)
-            for _ in range(60):
-                if server.done():
-                    raise RuntimeError(f"Navigation server exited {server.result()}")
-                if "[DSG] Lobby ready" in logs(profile, "script*.log"):
-                    break
-                time.sleep(1)
-            else:
-                raise RuntimeError("No navigation server")
-            print("Generating Sirocco navigation", flush=True)
-            subprocess.run([generator, "--console", "--kill", "--server_address", "127.0.0.1",
-                            "--reconnect", "3", generated], cwd=run, check=True, timeout=150,
-                           creationflags=subprocess.CREATE_NO_WINDOW)
-            print("Data server exited", server.result(), flush=True)
-        if generated.stat().st_size < 1024:
-            raise RuntimeError("Navigation output too small")
-        generated.replace(mesh)
-    overlay.write_bytes(pbo(r"dsg\ai", {"config.cpp": config, "sirocco.nm": mesh.read_bytes()}))
+    if mesh.is_file() and mesh.stat().st_size >= 1024:
+        return mesh.read_bytes()
+    running = subprocess.check_output(["tasklist", "/fo", "csv", "/nh"], creationflags=subprocess.CREATE_NO_WINDOW)
+    if any(line.lower().startswith(b'"dayz') for line in running.splitlines()):
+        raise RuntimeError("Close DayZ before generating navigation")
+    BASE.mkdir(parents=True, exist_ok=True)
+    run = Path(tempfile.mkdtemp(dir=BASE))
+    mod = run/"@DSG-Compound-Assault"
+    mission = run/"dayzOffline.Sirocco"
+    profile = run/"profile"
+    profile.mkdir()
+    for name, data in files.items():
+        if name.startswith(addons) or name.startswith(mission_prefix):
+            target = run/name.removeprefix("mpmissions/")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+    template = (ROOT/"mission/init.c").read_text()
+    (mission/"init.c").write_text(template.replace("new DSGAssaultMission()", "new DSGMissionBase()"))
+    config, args, _ = server_args(run, profile, mission, files["serverDZ.cfg"].decode())
+    try:
+        return generate_mesh(*paths(), run, args, mod, profile, mesh, config_bytes)
+    finally:
+        config.unlink(missing_ok=True)
+
+
+def generate_mesh(game, tools, run, args, mod, profile, mesh, config):
+    overlay = mod/"Addons/dsg_ai.pbo"
+    overlay.write_bytes(pbo(r"dsg\ai", {"config.cpp": config}))
+    generator = tools/"NavMeshGenerator/NavMeshGenerator_x64.exe"
+    generated = run/"sirocco.nm"
+    with ThreadPoolExecutor(1) as pool:
+        server = pool.submit(run_hidden, game/"DayZDiag_x64.exe",
+                             args + ["-startNavmeshDataServer", f"-mod={mod}"], profile, 180)
+        for _ in range(60):
+            if server.done():
+                raise RuntimeError(f"Navigation server exited {server.result()}")
+            if "[DSG] Lobby ready" in logs(profile, "script*.log"):
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError("No navigation server")
+        print("Generating Sirocco navigation", flush=True)
+        subprocess.run([generator, "--console", "--kill", "--server_address", "127.0.0.1",
+                        "--reconnect", "3", generated], cwd=run, check=True, timeout=150,
+                       creationflags=subprocess.CREATE_NO_WINDOW)
+        print("Data server exited", server.result(), flush=True)
+    if generated.stat().st_size < 1024:
+        raise RuntimeError("Navigation output too small")
+    generated.replace(mesh)
     print(mesh, mesh.stat().st_size, flush=True)
+    return mesh.read_bytes()
 
 
 def play(game, run, args, profile, password, window, port):
@@ -106,14 +130,28 @@ def play(game, run, args, profile, password, window, port):
             stop.set()
 
 
+def server_args(run, profile, mission, cfg, password=None):
+    password = password or secrets.token_hex(12)
+    config = run/"serverDZ.cfg"
+    port = free_port()
+    print(f"Local server 127.0.0.1:{port}", flush=True)
+    config.write_text(cfg +
+                      f'\nBattlEye=0;\nallowFilePatching=0;\nsteamQueryPort={port+3};\ninstanceId=919;\n'
+                      f'password="{password}";\n')
+    args = ["-server", "-headlessMode=1", "-noSound", "-noSplash", "-noBE", "-limitFPS=50",
+            "-noPause", "-noCrashDialog", "-ip=127.0.0.1", f"-port={port}", "-doLogs",
+            f"-config={config}", f"-mission={mission}", f"-profiles={profile}", f"-storage={run/'storage'}"]
+    return config, args, port
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["nav", "test", "play"])
+    parser.add_argument("action", choices=["test", "play"])
     parser.add_argument("--window", type=int, nargs=4)
     options = parser.parse_args()
-    game, tools = paths()
+    game, _ = paths()
     if options.action == "play" and not options.window:
-        parser.error("Use local.ps1 Start -AI to select a display")
+        parser.error("Use local.ps1 Play to select a display")
     BASE.mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(dir=BASE))
     print(run, flush=True)
@@ -122,40 +160,22 @@ def main():
     profile = run/"profile"
     profile.mkdir()
     cfg, _ = stage(ROOT/"dist/Sirocco-dev.zip", mod, mission)
-    config = run/"serverDZ.cfg"
-    port = free_port()
-    print(f"Local server 127.0.0.1:{port}", flush=True)
     password = secrets.token_hex(12)
-    config.write_text(cfg +
-                      f'\nBattlEye=0;\nallowFilePatching=0;\nsteamQueryPort={port+3};\ninstanceId=919;\n'
-                      f'password="{password}";\n')
-    args = ["-server", "-headlessMode=1", "-noSound", "-noSplash", "-noBE", "-limitFPS=50",
-            "-noPause", "-noCrashDialog", "-ip=127.0.0.1", f"-port={port}", "-doLogs",
-            f"-config={config}", f"-mission={mission}", f"-profiles={profile}", f"-storage={run/'storage'}"]
+    config, args, port = server_args(run, profile, mission, cfg, password)
     try:
-        navigation(game, tools, run, args, mod, profile, mission)
-        if options.action == "nav":
-            return
         workshop = Path(os.environ.get("DSG_WORKSHOP", game.parents[1]/"workshop/content/221100"))
         mods = [workshop/item for item in WORKSHOP] + [mod]
         for folder in mods:
             if not list((folder/"Addons").glob("*.pbo")) or ";" in str(folder):
                 raise ValueError(f"Invalid mod directory {folder}")
         args.append("-mod=" + ";".join(map(str, mods)))
-        settings = mission/"expansion/settings"
-        settings.mkdir(parents=True, exist_ok=True)
-        (settings/"AIPatrolSettings.json").write_text(json.dumps(
-            {"m_Version": 32, "Enabled": 0, "Patrols": [], "LoadBalancingCategories": {}}))
-        (mission/"ai-assault.json").write_bytes((SOURCE/"ai-assault.json").read_bytes())
-        entry = mission/"init.c"
-        template = entry.read_text()
-        code = (SOURCE/"assault.c").read_text()
         if options.action == "play":
-            entry.write_text(code + "\n" + template.replace("new DSGMission()", "new DSGPractice()"))
             play(game, run, args, profile, password, options.window, port)
         else:
-            code += "\n" + (ROOT/"tests/ai.c").read_text()
-            entry.write_text(code + "\n" + template.replace("new DSGMission()", "new DSGProbe()"))
+            entry = mission/"init.c"
+            probe = (ROOT/"tests/ai.c").read_text()
+            template = entry.read_text().replace("void main()", probe + "\nvoid main()")
+            entry.write_text(template.replace("new DSGAssaultMission()", "new DSGProbe()"))
             result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 150)
             script = logs(profile, "script*.log")
             if ("[DSG.AI] PASS" not in script or result not in (0, 0xffffffff)

@@ -80,8 +80,8 @@ def logs(profile, pattern):
 def stage(package, mod, mission):
     """Only load the allowlisted files from the archive being tested."""
     paths = {f"{mod.name}/Addons/{name}.pbo": mod/"Addons"/f"{name}.pbo"
-             for name in ("dsg_assault", "dsg_sirocco")}
-    for filename in ("arena.json", "assault.json", "cfgundergroundtriggers.json", "cfgeffectarea.json", "init.c"):
+             for name in ("dsg_assault", "dsg_sirocco", "dsg_ai")}
+    for filename in ("arena.json", "assault.json", "ai-assault.json", "expansion/settings/AIPatrolSettings.json", "cfgundergroundtriggers.json", "cfgeffectarea.json", "init.c"):
         paths[f"mpmissions/{mission.name}/{filename}"] = mission/filename
     with ZipFile(package) as archive:
         allowed = set(paths) | {"serverDZ.cfg", "LOCAL.md", "SHA256SUMS"}
@@ -121,7 +121,7 @@ def verify(script, rpt, code):
     markers = re.findall(r"\[DSG(?:\.TEST)?\] [^\r\n]+", script)
     required = ["Loaded arena objects: 1044", "Lobby ready.", "world=Sirocco y=38 ready=1",
                 "panel hits=327", "walls=109 blocked=0 apartments=2 brick=1 wood=1", "countdown, tie and team rules passed",
-                "six deployed, 4/2 split", "converted and redeployed on wave", "door=Land_Mil_Guardhouse1 open=1",
+                "six deployed, 5 defenders and 1 attacker", "converted and redeployed on wave", "door=Land_Mil_Guardhouse1 open=1",
                 "elimination win", "survivor health restored", "round two, cleanup and reassignment",
                 "disconnected defender returned as attacker", "late join and reconnect retained cooldown",
                 "timeout win", "[DSG.TEST] PASS"]
@@ -166,11 +166,13 @@ def main():
     config.write_text(cfg + '\nBattlEye=0;\nallowFilePatching=0;\n'
                       'steamQueryPort=24583;\ninstanceId=913;\npassword="' + secrets.token_hex(24) + '";\n')
     init = mission/"init.c"
-    template = init.read_text()
-    if template.count("new DSGMission()") != 1:
+    # Isolate the lifecycle fixture from live bot damage.
+    _, main_entry, body = init.read_text().partition("void main()")
+    template = main_entry + body
+    if not main_entry or template.count("new DSGAssaultMission()") != 1:
         raise RuntimeError("Mission entry point changed")
     fixture = (ROOT/"tests/engine.c").read_text()
-    init.write_text(fixture + "\n" + template.replace("new DSGMission()", "new DSGAcceptance()"))
+    init.write_text(fixture + "\n" + template.replace("new DSGAssaultMission()", "new DSGAcceptance()"))
     args = ["-server", "-headlessMode=1", "-noSound", "-noSplash", "-noBE", "-limitFPS=50",
             "-noPause", "-noCrashDialog", "-ip=127.0.0.1", "-port=24582", "-doLogs",
             f"-config={config}", f"-mission={mission}", f"-profiles={profile}",

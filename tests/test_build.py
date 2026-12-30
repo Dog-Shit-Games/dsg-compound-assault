@@ -57,7 +57,7 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Dispatch"):
             generate_layout(self.spec)
 
-    def test_practice_positions(self):
+    def test_assault_positions(self):
         settings = json.loads((ROOT/"ai/ai-assault.json").read_text())
         self.assertEqual(settings["minimumDefenders"], 4)
         self.assertEqual(settings["additionalPlayerAttackerPercentage"], 50)
@@ -160,7 +160,7 @@ class BuildTests(unittest.TestCase):
 
     def test_settings(self):
         validate(self.rules)
-        for key, bad in (("respawnMode", "now"), ("smallRatio", 1),
+        for key, bad in (("respawnMode", "now"), ("countdownSeconds", 0),
                          ("respawnSeconds", 0), ("seed", True), ("attackers", [])):
             with self.assertRaisesRegex(ValueError, key):
                 validate(dict(self.rules, **{key: bad}))
@@ -212,6 +212,8 @@ class BuildTests(unittest.TestCase):
             generate(folder)
             self.assertEqual(hashlib.sha256((folder/"sat.png").read_bytes()).digest(),digest)
             self.assertEqual(len(source_files(source)),105)
+            (layers/"m_000_000_lca.paa").touch()
+            self.assertEqual(len(source_files(source)), 105)
             (layers/"stale.png").touch()
             with self.assertRaisesRegex(ValueError, "stale.png"):
                 source_files(source)
@@ -223,14 +225,21 @@ class BuildTests(unittest.TestCase):
             # Keep real archive, manifest and mission coverage on non-Windows CI.
             fixture = {"sirocco.wrp": b"packaging fixture"}
             for name in ("a", "b"):
-                package(folder/name, layout, fixture)
+                package(folder/name, layout, fixture, mesh=b"navigation fixture")
             source = folder/"a/Sirocco-dev.zip"
             self.assertEqual(source.read_bytes(),(folder/"b/Sirocco-dev.zip").read_bytes())
             mod = folder/"@DSG-Compound-Assault"
             mission = folder/"dayzOffline.Sirocco"
             stage(source,mod,mission)
             self.assertEqual(json.loads((mission/"arena.json").read_bytes()), layout)
-            self.assertEqual((mission/"init.c").read_bytes(), (ROOT/"mission/init.c").read_bytes())
+            entry = (mission/"init.c").read_text()
+            self.assertIn("return new DSGAssaultMission();", entry)
+            self.assertIn("class DSGAssaultMission : DSGMissionBase", entry)
+            options = json.loads((mission/"ai-assault.json").read_bytes())
+            self.assertEqual((options["minimumDefenders"], options["additionalPlayerAttackerPercentage"]), (4, 50))
+            self.assertEqual(len(options["routes"]) * options["groupSize"], 16)
+            _, nav = read_pbo((mod/"Addons/dsg_ai.pbo").read_bytes())
+            self.assertEqual(nav["sirocco.nm"], b"navigation fixture")
             _, scripts = read_pbo((mod/"Addons/dsg_assault.pbo").read_bytes())
             self.assertIn(r"scripts\5_Mission\Server.c", scripts)
             self.assertFalse(any("PREVIEW" in data.decode() for data in scripts.values()))
@@ -245,11 +254,12 @@ class BuildTests(unittest.TestCase):
             mission = folder/"staged/dayzOffline.Sirocco"
             _, manifest = stage(source, mod, mission)
             self.assertNotIn("DSGAcceptance", (mission/"init.c").read_text())
-            self.assertEqual(len(list(mod.rglob("*.pbo"))), 2)
+            self.assertEqual(len(list(mod.rglob("*.pbo"))), 3)
             self.assertIn(ADDONS + "dsg_sirocco.pbo", manifest)
             with zipfile.ZipFile(source) as z:
                 names = set(z.namelist())
                 self.assertEqual(names, {ADDONS+"dsg_sirocco.pbo", ADDONS+"dsg_assault.pbo",
+                    ADDONS+"dsg_ai.pbo", MISSION+"ai-assault.json", MISSION+"expansion/settings/AIPatrolSettings.json",
                     MISSION+"init.c", MISSION+"arena.json", MISSION+"assault.json",
                     MISSION+"cfgundergroundtriggers.json", MISSION+"cfgeffectarea.json",
                     "LOCAL.md", "serverDZ.cfg", "SHA256SUMS"})

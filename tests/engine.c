@@ -1,6 +1,6 @@
 // Only staged in the disposable mission. Drive the production server loop
 // with local characters, substituting only roster discovery and identity.
-class DSGAcceptance : DSGMission
+class DSGAcceptance : DSGMissionBase
 {
     ref array<PlayerBase> roster = new array<PlayerBase>;
     int step;
@@ -251,7 +251,7 @@ class DSGAcceptance : DSGMission
             tie.Tick(10, 3, 0, 10, 100, 10);
             tie.Tick(20, 3, 0, 10, 100, 10);
             tie.Tick(120, 3, 0, 10, 100, 10);
-            if (tie.outcome != 1 || tie.DefenceSize(7,6,2,3) != 2 || tie.DefenceSize(24,6,2,3) != 6)
+            if (tie.outcome != 1 || tie.DefenceSize(4) != 4 || tie.DefenceSize(6) != 5)
             {
                 Fail("tie or team rules");
                 return;
@@ -293,9 +293,9 @@ class DSGAcceptance : DSGMission
                 Fail("rainy first round");
                 return;
             }
-            if (Defence() != 2 || m_Seats.Count() != 6)
+            if (Defence() != 5 || m_Seats.Count() != 6)
             {
-                Fail("expected 4 attackers and 2 defenders");
+                Fail("expected 1 attacker and 5 defenders");
                 return;
             }
             for (i = 0; i < 6; i++)
@@ -304,7 +304,7 @@ class DSGAcceptance : DSGMission
                 if (seat.defender)
                     target = i;
             }
-            Print("[DSG.TEST] six deployed, 4/2 split");
+            Print("[DSG.TEST] six deployed, 5 defenders and 1 attacker");
             casualty = roster[target];
             deathAt = now;
             casualty.SetHealth("", "Health", 0);
@@ -313,7 +313,7 @@ class DSGAcceptance : DSGMission
         else if (step == 2 && now >= deathAt + 300)
         {
             seat = m_Seats.Get(UserKey(roster[target]));
-            if (seat.defender || seat.due < 0 || Defence() != 1)
+            if (seat.defender || seat.due < 0 || Defence() != 4)
             {
                 Fail("confirmed death did not convert defender");
                 return;
@@ -392,7 +392,7 @@ class DSGAcceptance : DSGMission
                 Fail("foggy second round or stale rain");
                 return;
             }
-            if (dropped || casualty || Defence() != 2 || !gatehouse.IsDoorClosed(0))
+            if (dropped || casualty || Defence() != 5 || !gatehouse.IsDoorClosed(0))
             {
                 Fail("loose item or roster survived reset");
                 return;
@@ -439,7 +439,7 @@ class DSGAcceptance : DSGMission
                 Fail("late join did not reuse vacant field position");
                 return;
             }
-            if (absent.defender || absent.deployed || absent.due <= now || Defence() != 1)
+            if (absent.defender || absent.deployed || absent.due <= now || Defence() != 4)
             {
                 Fail("disconnected defender kept a life");
                 return;

@@ -30,6 +30,10 @@ def source_files(source):
             for prefix, channel in (("s", "lco"), ("m", "lca"), ("n", "nohq")):
                 names.add(f"data/layers/{prefix}_{x:03}_{y:03}_{channel}.png")
     actual = {p.relative_to(source).as_posix() for p in source.rglob("*") if p.is_file()}
+    # Binarize can leave converted terrain tiles next to their PNGs.
+    # Only the PNGs are build inputs. ImageToPAA regenerates every packed tile.
+    actual -= {name[:-4] + ".paa" for name in names
+               if name.startswith("data/layers/") and name.endswith(".png")}
     if names != actual:
         raise ValueError(f"Unexpected terrain staging contents: {sorted(names ^ actual)}")
     return sorted(source/name for name in names)

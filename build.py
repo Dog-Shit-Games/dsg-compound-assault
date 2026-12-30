@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
+from tools.assault import navigation
 from tools.dayz import compile_world
 from tools.formats import pbo
 from tools.terrain import ROOT, generate
@@ -16,7 +17,6 @@ ADDONS = "@DSG-Compound-Assault/Addons/"
 
 def validate(rules):
     for key, low, high in (
-        ("smallLobbyMax", 3, 128), ("smallRatio", 2, 100), ("largeRatio", 2, 100),
         ("seed", 0, 2147483646), ("roundSeconds", 1, 7200), ("resultSeconds", 1, 600),
         ("countdownSeconds", 1, 600), ("respawnSeconds", 1, 600)
     ):
@@ -53,8 +53,8 @@ def build(output, inspection):
     return package(output, layout, terrain)
 
 
-def package(output, layout, terrain):
-    """Pack the two mods and a mission without reading any local SDK files."""
+def package(output, layout, terrain, *, mesh=None):
+    """Pack the assault mission. Portable tests supply a navigation fixture."""
     scripts = {p.relative_to(ROOT/"mod").as_posix(): p.read_bytes()
                for p in (ROOT/"mod").rglob("*") if p.suffix in (".c", ".layout", ".cpp")}
     files = {
@@ -62,12 +62,19 @@ def package(output, layout, terrain):
         ADDONS + "dsg_assault.pbo": pbo(r"dsg\assault", scripts),
         MISSION + "cfgundergroundtriggers.json": b'{"Triggers":[]}',
         MISSION + "cfgeffectarea.json": b'{"Areas":[],"SafePositions":[]}',
-        MISSION + "init.c": (ROOT/"mission/init.c").read_bytes(),
+        MISSION + "init.c": (ROOT/"ai/assault.c").read_bytes() + b"\n" + (ROOT/"mission/init.c").read_bytes(),
+        MISSION + "ai-assault.json": (ROOT/"ai/ai-assault.json").read_bytes(),
+        MISSION + "expansion/settings/AIPatrolSettings.json": json.dumps(
+            {"m_Version": 32, "Enabled": 0, "Patrols": [], "LoadBalancingCategories": {}}).encode(),
         MISSION + "arena.json": json.dumps(layout, indent=2).encode(),
         MISSION + "assault.json": (ROOT/"mission/assault.json").read_bytes(),
         "serverDZ.cfg": (ROOT/"mission/serverDZ.cfg").read_bytes(),
         "LOCAL.md": (ROOT/"LOCAL.md").read_bytes(),
     }
+    if mesh is None:
+        mesh = navigation(files, ADDONS, MISSION)
+    files[ADDONS + "dsg_ai.pbo"] = pbo(r"dsg\ai", {
+        "config.cpp": (ROOT/"ai/config.cpp").read_bytes(), "sirocco.nm": mesh})
     files["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {path}\n"
                                for path, data in sorted(files.items())).encode()
     output.mkdir(parents=True, exist_ok=True)

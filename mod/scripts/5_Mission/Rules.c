@@ -2,15 +2,15 @@
 class DSGClock
 {
     int minimumPlayers = 1;
-    int minimumDefenders = 0; // Zero selects the standalone PvP ratios.
-    int additionalPlayerAttackerPercentage = 0;
+    int minimumDefenders = 4;
+    int additionalPlayerAttackerPercentage = 50;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
     int start = 0;
     int outcome = 0; // 1 attack, 2 defence, 3 abandoned
     int roundNumber = 0;
 
-    bool ConfigurePractice(int minimum, int percentage)
+    bool ConfigureTeams(int minimum, int percentage)
     {
         if (minimum < 1 || minimum > 32 || percentage < 0 || percentage > 100)
             return false;
@@ -19,29 +19,12 @@ class DSGClock
         return true;
     }
 
-    int DefenceSize(int count, int cutoff, int small, int large)
+    int DefenceSize(int count)
     {
-        if (minimumDefenders > 0)
-        {
-            if (count <= minimumDefenders)
-                return count;
-            int excess = count - minimumDefenders;
-            return count - (excess * additionalPlayerAttackerPercentage + 99) / 100;
-        }
-        if (count == 0)
-            return 0;
-        // A solo defender or a duel keeps the round from ending on deployment.
-        if (count < 3)
-            return 1;
-        int groupSize = large + 1;
-        if (count <= cutoff)
-            groupSize = small + 1;
-        int seats = (2 * count + groupSize) / (2 * groupSize);
-        if (seats < 1)
-            return 1;
-        if (2 * seats >= count)
-            return (count - 1) / 2;
-        return seats;
+        if (count <= minimumDefenders)
+            return count;
+        int excess = count - minimumDefenders;
+        return count - (excess * additionalPlayerAttackerPercentage + 99) / 100;
     }
 
     int Eligible(int now, int interval, bool waves)

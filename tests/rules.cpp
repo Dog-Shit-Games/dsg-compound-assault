@@ -8,52 +8,43 @@
 
 int main() {
     DSGClock solo;
-    assert(!solo.ConfigurePractice(0,50));
-    assert(!solo.ConfigurePractice(33,50));
-    assert(!solo.ConfigurePractice(4,-1));
-    assert(!solo.ConfigurePractice(4,101));
-    assert(solo.minimumDefenders==0);
+    assert(!solo.ConfigureTeams(0,50));
+    assert(!solo.ConfigureTeams(33,50));
+    assert(!solo.ConfigureTeams(4,-1));
+    assert(!solo.ConfigureTeams(4,101));
+    assert(solo.minimumDefenders==4);
     for (int minimum=1; minimum<=32; ++minimum) {
         for (int percent=0; percent<=100; ++percent) {
-            assert(solo.ConfigurePractice(minimum,percent));
+            assert(solo.ConfigureTeams(minimum,percent));
             for (int n=1; n<=32; ++n) {
-                int d=solo.DefenceSize(n,6,2,3);
+                int d=solo.DefenceSize(n);
                 assert(d>=1 && d<=n);
                 int target=(n>minimum ? n-minimum : 0)*percent;
                 assert((n-d)*100>=target && (n-d-1)*100<target);
             }
         }
     }
-    assert(solo.ConfigurePractice(4,50));
-    for (int n=1; n<=4; ++n) assert(solo.DefenceSize(n,6,2,3)==n);
-    assert(solo.DefenceSize(5,6,2,3)==4);
-    assert(solo.DefenceSize(6,6,2,3)==5);
-    assert(solo.DefenceSize(32,6,2,3)==18);
+    assert(solo.ConfigureTeams(4,50));
+    for (int n=1; n<=4; ++n) assert(solo.DefenceSize(n)==n);
+    assert(solo.DefenceSize(5)==4);
+    assert(solo.DefenceSize(6)==5);
+    assert(solo.DefenceSize(32)==18);
     solo.Tick(0,1,0,100,1000,50); assert(solo.phase==1);
     solo.Tick(1,0,0,100,1000,50); assert(solo.phase==0);
     solo.Tick(10,1,0,100,1000,50);
     solo.Tick(110,1,0,100,1000,50); assert(solo.phase==2);
     solo.Tick(111,1,0,100,1000,50); assert(solo.outcome==1);
     DSGClock c;
-    for (int n=3; n<=128; ++n) {
-        int d=c.DefenceSize(n,6,2,3);
-        assert(d>0 && n-d>d);
-        assert(d==(n<=6 ? (n+1)/3 : (n+2)/4));
+    assert(c.DefenceSize(0)==0);
+    for (int n=1; n<=32; ++n) {
+        int defenders=c.DefenceSize(n);
+        assert(defenders==(n<=4 ? n : 4+(n-4)/2));
+        DSGClock round;
+        round.Tick(0,n,0,100,1000,50);
+        round.Tick(100,n,0,100,1000,50);
+        round.Tick(101,n,defenders,100,1000,50);
+        assert(round.phase==2 && !round.outcome);
     }
-    assert(c.DefenceSize(0,6,2,3)==0);
-    for (int n=1; n<=2; ++n) {
-        DSGClock pvp;
-        int defenders=pvp.DefenceSize(n,6,2,3);
-        assert(defenders==1);
-        pvp.Tick(0,n,0,100,1000,50);
-        pvp.Tick(100,n,0,100,1000,50);
-        pvp.Tick(101,n,defenders,100,1000,50);
-        assert(pvp.phase==2 && !pvp.outcome);
-    }
-    assert(c.DefenceSize(5,6,2,3)==2);
-    assert(c.DefenceSize(7,6,2,3)==2);
-    assert(c.DefenceSize(24,6,2,3)==6);
-    assert(c.DefenceSize(24,6,2,5)==4);
     auto tick=[&](int t, int online, int d){ c.Tick(t,online,d,100,1000,50); };
     tick(0,0,0); assert(c.phase==0);
     tick(1,3,0); assert(c.phase==1);

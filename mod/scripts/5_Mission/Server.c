@@ -5,7 +5,7 @@ class DSGSeat : DSGLife
     string lastStatus;
 }
 
-class DSGMission : MissionServer
+class DSGMissionBase : MissionServer
 {
     protected ref DSGConfig m_Rules;
     protected ref DSGMap m_Arena;
@@ -28,7 +28,7 @@ class DSGMission : MissionServer
         m_Arena = new DSGMap;
         if (!JsonFileLoader<DSGConfig>.LoadFile("$mission:assault.json", m_Rules, reason) || !m_Rules || !m_Rules.Valid())
         {
-            Error("[DSG] Invalid assault.json. Check timings, ratios and gear classes. " + reason);
+            Error("[DSG] Invalid assault.json. Check timings and gear classes. " + reason);
             return;
         }
         if (!JsonFileLoader<DSGMap>.LoadFile("$mission:arena.json", m_Arena, reason) || !m_Arena || !m_Arena.Valid() || !m_Arena.Assemble())
@@ -247,7 +247,7 @@ class DSGMission : MissionServer
     void Begin(array<DSGSeat> ready)
     {
         int count = ready.Count();
-        int defence = m_Clock.DefenceSize(count, m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
+        int defence = m_Clock.DefenceSize(count);
         m_AttackSlot = m_Draw.Next(m_Arena.attackers.Count());
         m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
         for (int i = count - 1; i > 0; i--)
@@ -440,7 +440,7 @@ class DSGMission : MissionServer
         {
             RoundWeather();
             Begin(ready);
-            remaining = m_Clock.DefenceSize(ready.Count(), m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
+            remaining = m_Clock.DefenceSize(ready.Count());
         }
         foreach (string userId, DSGSeat member : m_Seats)
         {

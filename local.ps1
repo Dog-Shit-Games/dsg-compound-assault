@@ -1,9 +1,8 @@
-# Windows only. Only Start -AI launches an interactive client.
+# Windows only. Only Play launches an interactive client.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Check','Test','Start','Stop','Logs')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('Check','Test','Play','Start','Stop','Logs')][string]$Action,
     [string]$ServerRoot = "${env:ProgramFiles(x86)}\Steam\steamapps\common\DayZServer",
-    [switch]$AI,
     [switch]$Primary
 )
 $ErrorActionPreference = 'Stop'
@@ -17,18 +16,13 @@ if (!$dayz) { $dayz = Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\common
 $diag = Join-Path $dayz 'DayZDiag_x64.exe'
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
-if ($Primary -and (!$AI -or $Action -ne 'Start')) { throw 'Use -Primary only for Start -AI.' }
-if ($AI) {
-    if ($Action -notin 'Test','Start') { throw 'Use Test -AI or Start -AI. Exit the client to end play.' }
+if ($Primary -and $Action -ne 'Play') { throw 'Use -Primary only for Play.' }
+if ($Action -in 'Play','Test') {
     if (Get-Process DayZDiag_x64,DayZ_x64,DayZServer_x64 -ErrorAction SilentlyContinue) {
-        throw 'DayZ already running. Close it before starting AI practice.'
+        throw 'DayZ already running. Close it before launching Compound Assault.'
     }
-    $launcher = Join-Path $PSScriptRoot 'tools\assault.py'
-    if ($Action -eq 'Test') {
-        & $python $launcher test
-        if ($LASTEXITCODE) { throw 'AI test failed.' }
-        return
-    }
+}
+if ($Action -eq 'Play') {
     Add-Type -AssemblyName System.Windows.Forms
     $display = [System.Windows.Forms.Screen]::AllScreens |
         Where-Object { $_.Primary -eq $Primary.IsPresent -and $_.WorkingArea.Width -ge 1400 -and $_.WorkingArea.Height -ge 820 } |
@@ -43,8 +37,8 @@ if ($AI) {
     $tag = [guid]::NewGuid().ToString('N')
     $out = Join-Path $PSScriptRoot "build\ai\$tag"
     New-Item -ItemType Directory -Path (Split-Path $out) -Force | Out-Null
-    $proc = Start-Process -FilePath $python -ArgumentList @('-u', ('"' + $launcher + '"'), 'play', '--window', $x, $y, $w, $h) -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput "$out.log" -RedirectStandardError "$out.err"
-    Write-Output "AI session manager $($proc.Id). Startup logs in $out.log and $out.err"
+    $proc = Start-Process -FilePath $python -ArgumentList @('-u', '-m', 'tools.assault', 'play', '--window', $x, $y, $w, $h) -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput "$out.log" -RedirectStandardError "$out.err"
+    Write-Output "Session manager $($proc.Id). Startup logs in $out.log and $out.err"
     return
 }
 if ($Action -eq 'Test') {
@@ -52,7 +46,25 @@ if ($Action -eq 'Test') {
     if ($LASTEXITCODE -ne 0) { throw 'Development build failed.' }
     & $python (Join-Path $PSScriptRoot 'tools\engine.py')
     if ($LASTEXITCODE -ne 0) { throw 'Diagnostic acceptance failed.' }
+    Push-Location $PSScriptRoot
+    try {
+        & $python -m tools.assault test
+        if ($LASTEXITCODE) { throw 'Assault test failed.' }
+    } finally { Pop-Location }
     return
+}
+if ($Action -in 'Start','Check') {
+    $workshop = $env:DSG_WORKSHOP
+    if (!$workshop) { $workshop = Join-Path $dayz '..\..\workshop\content\221100' }
+    $mods = foreach ($id in '1559212036','2545327648','2116157322','2291785308','2792982069') {
+        Join-Path $workshop $id
+    }
+    $mods += Join-Path $dist '@DSG-Compound-Assault'
+    foreach ($folder in $mods) {
+        if ($folder.Contains(';') -or !(Test-Path "$folder\Addons\*.pbo")) {
+            throw "Missing or invalid mod directory $folder. Check DSG_WORKSHOP and rebuild."
+        }
+    }
 }
 if ($Action -eq 'Check') {
     if (!(Test-Path -LiteralPath $exe)) {
@@ -62,6 +74,8 @@ if ($Action -eq 'Check') {
     }
     foreach ($path in @($diag, "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo",
                          "$dist\@DSG-Compound-Assault\Addons\dsg_sirocco.pbo",
+                         "$dist\@DSG-Compound-Assault\Addons\dsg_ai.pbo",
+                         "$dist\mpmissions\dayzOffline.Sirocco\ai-assault.json",
                          "$dist\mpmissions\dayzOffline.Sirocco\arena.json")) {
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             Get-Item -LiteralPath $path | Select-Object FullName, Length, @{n='Version';e={$_.VersionInfo.FileVersion}}
@@ -75,7 +89,7 @@ if ($Action -eq 'Logs') {
     $logs = Get-ChildItem -LiteralPath $profile -File | Where-Object Extension -In '.RPT','.log','.ADM'
     if (!$logs) { throw "No logs in $profile" }
     $logs | Copy-Item -Destination $out
-    $logs | Select-String -Pattern '\[DSG\]|SCRIPT.*\(E\)|Cannot open|Cannot load|No entry|Error compiling' |
+    $logs | Select-String -Pattern '\[DSG(\.AI)?\]|SCRIPT.*\(E\)|Cannot open|Cannot load|No entry|Error compiling' |
         ForEach-Object Line
     Write-Output "Collected privately in $out. Redact identifiers before sharing."
     return
@@ -101,20 +115,26 @@ $mission = Join-Path $ServerRoot 'mpmissions\dayzOffline.Sirocco'
 if (!(Test-Path -LiteralPath "$source\init.c")) { throw 'Run python build.py first.' }
 if (!(Test-Path -LiteralPath $mission)) {
     New-Item -ItemType Directory -Path $mission | Out-Null
-    foreach ($name in 'init.c','assault.json','arena.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
+    foreach ($name in 'init.c','assault.json','ai-assault.json','arena.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $mission
     }
+    $settings = Join-Path $mission 'expansion\settings'
+    New-Item -ItemType Directory -Path $settings -Force | Out-Null
+    Copy-Item -LiteralPath "$source\expansion\settings\AIPatrolSettings.json" -Destination $settings
 } elseif ((Get-FileHash -LiteralPath "$mission\init.c").Hash -ne (Get-FileHash -LiteralPath "$source\init.c").Hash) {
     throw "Existing mission has different init.c. Preserve edits and reconcile $mission first."
 } else {
     Write-Output "Using existing mission files in $mission. Generated changes are not copied over edits."
+}
+foreach ($required in "$dist\@DSG-Compound-Assault\Addons\dsg_ai.pbo","$mission\ai-assault.json","$mission\expansion\settings\AIPatrolSettings.json") {
+    if (!(Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing $required. Rebuild and install the complete mission." }
 }
 & $python (Join-Path $PSScriptRoot 'build.py') --check-config (Join-Path $mission 'assault.json')
 if ($LASTEXITCODE -ne 0) { throw 'Config validation failed.' }
 New-Item -ItemType Directory -Force -Path $profile | Out-Null
 $arguments = @('-ip=127.0.0.1','-port=2402','-dologs','-adminlog',
     ('"-config=' + $dist + '\serverDZ.cfg"'), ('"-profiles=' + $profile + '"'),
-    ('"-mod=' + $dist + '\@DSG-Compound-Assault"'))
+    ('"-mod=' + ($mods -join ';') + '"'))
 $proc = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $ServerRoot -PassThru -WindowStyle Hidden
 @{pid=$proc.Id; path=$proc.Path; ticks=$proc.StartTime.ToUniversalTime().Ticks.ToString()} |
     ConvertTo-Json | Set-Content -LiteralPath $state

@@ -58,9 +58,6 @@ class DSGKit
 
 class DSGConfig
 {
-    int smallLobbyMax;
-    int smallRatio;
-    int largeRatio;
     int countdownSeconds;
     int roundSeconds;
     int resultSeconds;
@@ -84,8 +81,6 @@ class DSGConfig
 
     bool Valid()
     {
-        if (smallLobbyMax < 3 || smallLobbyMax > 128 || smallRatio < 2 || largeRatio < 2 || smallRatio > 100 || largeRatio > 100)
-            return false;
         if (countdownSeconds < 1 || countdownSeconds > 600 || roundSeconds < 1 || roundSeconds > 7200)
             return false;
         if (respawnSeconds < 1 || respawnSeconds > 600 || resultSeconds < 1 || resultSeconds > 600)
