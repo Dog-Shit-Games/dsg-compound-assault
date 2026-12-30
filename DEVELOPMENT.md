@@ -1,37 +1,129 @@
 # Build Sirocco
 
-Install DayZ and DayZ Tools on Windows. Set `DSG_DAYZ` and `DSG_DAYZ_TOOLS`
-to the respective Steam installation folders if outside the default library.
-Use Python 3.11 or newer. The shared rule harness also requires g++ with C++17.
+## Resume from the working map
+
+Commit [290a8e0](https://github.com/Dog-Shit-Games/dsg-compound-assault/commit/290a8e0ee8c2d54ead47f25c53b5b046b42f6a6f)
+is the operator-reviewed visual baseline. Preserve the dry basin, open approaches,
+sunlit ridges, tree cover, checkpoints and roads through the gates unless the
+task calls for a redesign. The generator uses seed 41073 and installed DayZ
+assets. No saved Terrain Builder project, mapped drive, previous build directory
+or Workshop subscription is needed.
+
+The clean Windows rebuild of that commit produced the same ZIP as the reviewed
+session. Its SHA-256 was
+`0838ed42cc46f456afb9c4cd2c7f836646f1068c5f379c4162e2ccc241a98127`
+with Python 3.14.6, NumPy 2.6.0 and Pillow 13.0.0. DayZDiag 1.30.164484.93
+loaded 1,015 objects. The diagnostic server completed two simulated rounds,
+all 327 wall probes hit and no tested gates or spawns were blocked. The
+four-view inspection and solo walk established the visual baseline. Live
+multiplayer remains [outstanding](#acceptance-still-required). Record new
+digests when inputs or tools change. The old digest identifies one build.
+
+| To change | Edit in source |
+| --- | --- |
+| Placement, roads, paving, brush, gates and spawns | [terrain/sirocco.json](terrain/sirocco.json) and [layout validation](tools/terrain.py) |
+| Relief, surface selection and tile boundaries | [tools/landscape.py](tools/landscape.py), [ground.rvmat](terrain/ground.rvmat), [world config](terrain/config.cpp) |
+| World export, SDK compilation and packaging | [tools/formats.py](tools/formats.py), [tools/dayz.py](tools/dayz.py), [build.py](build.py) |
+| Kits, team ratios, waves and timers | [mission/assault.json](mission/assault.json) |
+| Object assembly, round logic, server and HUD | [mod/scripts/5_Mission](mod/scripts/5_Mission) |
+
+Edit the tracked inputs. Rebuild after every change that you want to see in
+DayZ. A preview reads the last packaged ZIP, so changing generated files under
+`build/` or an unpacked mission under `dist/` will not update that preview.
+
+## Build from a clean checkout
+
+Run PowerShell from the repository root. Use Python 3.11 or newer and put
+g++ with C++17 on PATH for the rule harness. Create the environment once.
 
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe build.py --source-only
-.\.venv\Scripts\python.exe build.py
-.\local.ps1 Test
-.\tools\inspect-map.ps1
 ~~~
 
-The last command launches a silent, timed graphical client on a secondary
-monitor. Run it only when ready for a visible preview. It stages the ZIP in
-a new directory under build/inspection and replaces only its temporary
-mission entry point. It visits the south checkpoint, courtyard, southern
-approach and east gate, then exits. Check that roads run through the gates,
-terrain obscures the bases of buildings, sunlit ridges and shadows are visible
-and there are no holes between tiles. A successful process exit alone cannot
-establish any of these visual checks.
+For quick iteration or a machine without DayZ, run the portable checks
+and generate the plan. Check the test summary for skips. The SDK package
+test is opt-in and the rules test skips if g++ is missing.
 
-The unsigned **dist/Sirocco-dev.zip** includes the two PBOs, server and mission
-files, local guide and SHA-256 manifest. See [the mission guide](LOCAL.md).
-Only the @DSG-Compound-Assault directory belongs on a client.
+~~~powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe build.py --source-only
+~~~
+
+Open `build/sirocco/plan.svg` alongside `sat.png`. Check paths, spawn markers
+and footprints before compiling. This command does **not** refresh the ZIP.
+
+For a playable package install **DayZ** and **DayZ Tools** on Windows. The
+default library is Steam under Program Files (x86). For another library set
+`$env:DSG_DAYZ` to the directory containing `DayZDiag_x64.exe` and
+`$env:DSG_DAYZ_TOOLS` to the DayZ Tools directory containing `Bin`.
+A separate DayZ Server install is only needed for the [live server](LOCAL.md).
+
+~~~powershell
+.\.venv\Scripts\python.exe build.py
+Get-FileHash .\dist\Sirocco-dev.zip -Algorithm SHA256
+~~~
+
+The unsigned ZIP includes both PBOs, server and mission files, the local
+guide and a SHA-256 manifest. Only `@DSG-Compound-Assault` belongs on a
+multiplayer client. With DayZ closed, run `.\.venv\Scripts\python.exe tools/engine.py`
+to [test this exact ZIP](#headless-acceptance-on-windows), or use
+`.\local.ps1 Test` to rebuild and test in one step.
+
+## Preview the map
+
+Choose **one** command. Staging works without a display. The other commands
+launch a silent windowed DayZ client. Leave any existing game running and
+defer visual checks if focus or input would be disrupted. Use the primary
+display only when the operator explicitly requests it for interactive play.
+
+| Purpose | PowerShell from repository root |
+| --- | --- |
+| Verify and unpack a preview without launching DayZ | `.\tools\inspect-map.ps1 -FreeRoam -StageOnly` |
+| Inspect four views on a secondary monitor, then exit automatically | `.\tools\inspect-map.ps1` |
+| Explore freely on a secondary monitor | `.\tools\inspect-map.ps1 -FreeRoam` |
+| Operator-requested interactive session on the primary monitor | `.\tools\inspect-map.ps1 -FreeRoam -Primary` |
+
+The launcher verifies the ZIP manifest and creates a fresh directory under
+`build/inspection/`. Only the staged mission's `init.c` changes. The
+[timed tour](tests/inspect.c) visits the south gate, courtyard, southern
+approach and east gate in about a minute. The [free-roam mission](tests/roam.c)
+starts at the south gate facing north, without a timer or forced movement.
+Look for `[DSG.PREVIEW] Ready at south gate` in the printed profile's script
+log. Exit through the DayZ menu when done. Neither mode exercises the match
+server. A single client on the real server stays in staging until three
+players are ready.
+
+Compare the same views before and after an edit. Inspect the road at each
+gate, ground under buildings, seams, clipping, shadows and distant ridges.
+The tour checks log markers only. Capture the rendered game window separately
+when visual evidence is needed. Keep screenshots, profiles and logs private
+under `build/`. Record the commit, ZIP digest, DayZ version, checks run and
+any remaining defects in the handoff.
+
+## Map editing and regression checks
+
+- East and north offsets are metres from (512, 512). For example the south
+  gate offset (21, −72) becomes world (533, 440). The staging point is
+  already absolute. A structure or vehicle row gives label, class, east,
+  north, yaw in degrees and the estimated width and depth after rotation.
+  The courtyard values are half-extents. Gate entries omit six-metre panels.
+- If an object blocks a spawn, check the world coordinate in the server
+  log, subtract the centre and move the object in the JSON. Rebuild and
+  repeat the engine check. Estimated footprints can miss real collisions.
+- Intentional layout changes can affect expected counts and probe coordinates.
+  Review [portable checks](tests/test_build.py), [server probes](tests/engine.c),
+  [log verification](tools/engine.py) and both preview missions together.
+  Confirm the geometry and expected changes before updating assertions.
+- If collision works but ground is invisible, check the 25 material indices,
+  tile overlaps, converted textures and world paths. Check the newly packaged
+  ZIP and the client RPT. A single ground material previously produced this
+  exact symptom. If a live server shows an older layout, compare its mission
+  files with the package before replacing any operator edits.
 
 ## Terrain pipeline
 
-- Edit terrain/sirocco.json for routes, paved yards, gate and prop positions,
-  player spawns, brush and seed. Coordinates are metres relative to the centre.
-  The playable yard is 180 × 144 m inside a 1,024 m square basin.
+- The playable yard is 180 × 144 m inside a 1,024 m square basin.
 - tools/landscape.py produces ridges and a dry drainage channel around a
   graded centre. It generates a 2,048² colour raster and separate masks for
   gravel, dirt, concrete and rock. Roads are painted onto the terrain.

@@ -1,6 +1,20 @@
 # DSG Compound Assault
 
-[Build the development package](DEVELOPMENT.md) · [Local server and live test guide](LOCAL.md) · [Project board](https://github.com/orgs/Dog-Shit-Games/projects/2/views/2)
+## Start here
+
+Sirocco is a generated DayZ world. The implementation and local build tools
+are already in this checkout. The original brief below describes the goals.
+
+1. Read [AGENTS.md](AGENTS.md) for the GitHub CLI, issue workflow and
+   operator-assisted authentication. Check the [project board](https://github.com/orgs/Dog-Shit-Games/projects/2/views/2)
+   and the assigned issue before choosing work.
+2. Follow [Build Sirocco](DEVELOPMENT.md) for the working baseline, source
+   files, clean build and tests. Start map edits in [terrain/sirocco.json](terrain/sirocco.json).
+3. Choose [a timed inspection or solo free roam](DEVELOPMENT.md#preview-the-map)
+   for visual review. Use the [server guide](LOCAL.md) for a multiplayer test.
+   Solo inspection bypasses the three-player lobby.
+
+## Original implementation brief
 
 DayZ Standalone mod — implementation brief for Codex
 
