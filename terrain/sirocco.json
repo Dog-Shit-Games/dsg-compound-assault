@@ -1,0 +1,38 @@
+{
+  "seed": 41073,
+  "cells": 512,
+  "cellMetres": 2,
+  "plateau": 38,
+  "centre": [512, 512],
+  "staging": [112, 108],
+  "wall": "StaticObj_Wall_IndCncH_10",
+  "courtyard": [90, 70],
+  "gates": {"north": [-35], "south": [15, 25], "east": [35], "west": [-25, -15]},
+  "structures": [
+    ["Dispatch", "Land_Mil_Guardhouse1", -58, 44, 90, 19, 16],
+    ["North barracks", "Land_Mil_Barracks2", 6, 44, 0, 38, 25],
+    ["Workshop", "Land_Garage_Big", 56, 43, 180, 25, 26],
+    ["Operations", "Land_Garage_Office", -26, 5, 90, 24, 26],
+    ["Cistern", "Land_Farm_WaterTower_Small", -65, 4, 0, 12, 12],
+    ["East stores", "Land_Container_1Bo", 63, 5, 90, 15, 5],
+    ["Dry stores", "Land_Container_1Moh", 65, -7, 90, 15, 5],
+    ["Bunkhouse", "Land_Mil_Barracks4", -30, -43, 180, 35, 23],
+    ["Checkpoint", "Land_Mil_Guardhouse2", 44, -46, 0, 18, 16],
+    ["Watch", "Land_Mil_GuardTower", 78, -57, 0, 11, 11],
+    ["West depot", "Land_Shed_M3", -202, 95, 12, 19, 19],
+    ["Pump station", "Land_Shed_M1", 198, -152, 27, 14, 14],
+    ["Outpost", "Land_Mil_GuardShed", -112, -175, 25, 6, 6]
+  ],
+  "cover": {
+    "StaticObj_Wall_IndCnc_10": [[-36, 53, 0], [72, 31, 90], [-67, -22, 90], [-67, -12, 90], [14, -50, 0], [24, -50, 0], [18, 10, 90], [18, 20, 90], [6, -11, 0], [16, -11, 0], [-31, -20, 0]],
+    "StaticObj_Mil_HBarrier_6m": [[-108,-42,0], [-121,8,70], [-141,48,5], [-54,88,20], [-10,108,150], [75,95,50], [103,20,120], [128,-35,90], [108,-86,40], [42,-98,25], [-17,-121,10], [-48,-87,75], [-2,7,0], [-2,13,0], [45,2,90], [35,-26,0], [-53,23,0], [-8,-35,90]],
+    "StaticObj_Misc_BagFence_3m": [[-74,32,0], [-71,32,0], [-41,29,90], [32,45,90], [39,21,0], [42,21,0], [-62,-41,90], [-62,-44,90], [26,-32,0], [69,-33,0], [72,-33,0]],
+    "StaticObj_Misc_Pallets2": [[-6,9,0], [66,13,10], [-48,-22,80], [56,-24,90], [5,-31,16], [49,19,0]],
+    "StaticObj_Misc_TirePile_Group": [[32,5,120], [32,-59,45], [65,23,0], [-51,7,35], [-49,64,0], [-30,25,0]],
+    "StaticObj_Misc_ConcretePipe": [[-112, -3, 90], [33, 112, 0], [15, -144, 50], [150, 22, 10]]
+  },
+  "brush": ["BushHard_b_naked_2s", "BushSoft_b_rosaCanina_1s", "BushHard_b_prunusSpinosa_1s"],
+  "brushCount": 180,
+  "attackers": [[-164,-73], [-176,22], [-129,118], [-61,161], [29,175], [142,123], [174,51], [179,-55], [108,-143], [54,-175], [-37,-164], [-135,-118]],
+  "defenders": [[-47,12], [-17,25], [4,23], [32,18], [44,-14], [2,-23], [-24,-11], [-47,-7], [39,35], [-56,-31], [63,-40], [-12,62]]
+}

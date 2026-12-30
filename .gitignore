@@ -1,0 +1,13 @@
+/.reference/
+/build/
+/dist/
+/local/
+__pycache__/
+*.pbo
+*.bisign
+*.biprivatekey
+*.bikey
+*.RPT
+*.log
+.env
+.venv/
