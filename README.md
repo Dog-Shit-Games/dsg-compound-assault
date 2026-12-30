@@ -16,7 +16,7 @@ are already in this checkout. The original brief below describes the goals.
    files, clean build and tests. Start map edits in [terrain/sirocco.json](terrain/sirocco.json).
 3. Choose [a timed inspection or solo free roam](DEVELOPMENT.md#preview-the-map)
    for visual review. Use the [server guide](LOCAL.md) for a multiplayer test.
-   Solo inspection bypasses the three-player lobby.
+   Solo inspection bypasses the lobby and round timer.
 
 Editing Sirocco on a server with VPPAdminTools? Follow the
 [Object Builder handoff](VPP.md) to save a building set and submit it for

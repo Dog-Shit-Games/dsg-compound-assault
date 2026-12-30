@@ -1,7 +1,7 @@
 // Pure match logic. Time values are integer milliseconds on the server.
 class DSGClock
 {
-    int minimumPlayers = 3;
+    int minimumPlayers = 1;
     int minimumDefenders = 0; // Zero selects the standalone PvP ratios.
     int additionalPlayerAttackerPercentage = 0;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
@@ -14,7 +14,6 @@ class DSGClock
     {
         if (minimum < 1 || minimum > 32 || percentage < 0 || percentage > 100)
             return false;
-        minimumPlayers = 1;
         minimumDefenders = minimum;
         additionalPlayerAttackerPercentage = percentage;
         return true;
@@ -29,8 +28,11 @@ class DSGClock
             int excess = count - minimumDefenders;
             return count - (excess * additionalPlayerAttackerPercentage + 99) / 100;
         }
-        if (count < 3)
+        if (count == 0)
             return 0;
+        // A solo defender or a duel keeps the round from ending on deployment.
+        if (count < 3)
+            return 1;
         int groupSize = large + 1;
         if (count <= cutoff)
             groupSize = small + 1;

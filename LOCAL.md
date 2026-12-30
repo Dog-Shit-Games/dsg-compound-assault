@@ -50,8 +50,7 @@ the next wave. It also checks all 16 East bots' uniforms and reports server
 updates per second. No clients connect during this test.
 Edit timing and weighted kits in mission/assault.json and rebuild.
 Bots always use synchronized waves. Human attackers follow respawnMode.
-The ordinary PvP mission
-retains its three-player minimum and both respawn modes.
+The ordinary PvP mission starts with one ready player and supports both respawn modes.
 
 [tools/assault.py](tools/assault.py) verifies and stages the ZIP under
 `build/ai/`, then runs DayZDiag and NavMeshGenerator in console mode
@@ -100,8 +99,9 @@ east and north coordinates in metres. The server supplies ground height.
    messages. Capture version, build hashes and both logs.
 2. Check the four gates, stairs, ground, interior doors, wall seams, lighting
    and spawn clearance. Save screenshots and coordinates for defects.
-3. Three players start a countdown. Six should split 4/2. A player who leaves
-   during countdown can cancel it. Late arrivals queue as attackers. A defender
+3. One ready player starts the countdown. Only an empty ready list cancels it.
+   Check solo defence, a 1/1 split with two players and 4/2 with six.
+   Late arrivals queue as attackers. A defender
    stays a defender while unconscious. Death or disconnect forfeits the life.
    Select Respawn in DayZ after death. The server holds the fresh character
    until the countdown expires. Rejoining must never restore a defender.
