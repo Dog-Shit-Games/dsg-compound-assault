@@ -1,0 +1,377 @@
+class DSGSeat : DSGLife
+{
+    PlayerBase body;
+    int slot;
+    string lastStatus;
+}
+
+class DSGMission : MissionServer
+{
+    protected ref DSGConfig m_Rules;
+    protected ref DSGMap m_Arena;
+    protected ref DSGClock m_Clock = new DSGClock;
+    protected ref DSGDraw m_Draw = new DSGDraw;
+    protected ref map<string, ref DSGSeat> m_Seats = new map<string, ref DSGSeat>;
+    protected ref array<PlayerBase> m_Corpses = new array<PlayerBase>;
+    protected bool m_Operational;
+    protected int m_NextTick;
+    protected int m_Heartbeat;
+    protected int m_AttackSlot;
+    protected int m_DefenceSlot;
+
+    override void OnInit()
+    {
+        super.OnInit();
+        string reason;
+        m_Rules = new DSGConfig;
+        m_Arena = new DSGMap;
+        if (!JsonFileLoader<DSGConfig>.LoadFile("$mission:assault.json", m_Rules, reason) || !m_Rules || !m_Rules.Valid())
+        {
+            Error("[DSG] Invalid assault.json. Check timings, ratios and gear classes. " + reason);
+            return;
+        }
+        if (!JsonFileLoader<DSGMap>.LoadFile("$mission:arena.json", m_Arena, reason) || !m_Arena || !m_Arena.Valid() || !m_Arena.Assemble())
+        {
+            Error("[DSG] Invalid arena.json or placement error. " + reason);
+            return;
+        }
+        m_Draw.state = m_Rules.seed;
+        if (m_Draw.state == 0)
+            m_Draw.state = Math.RandomInt(1, 1000000000);
+        Print("[DSG] Lobby ready. Draw seed " + m_Draw.state.ToString());
+        m_Operational = true;
+    }
+
+    override void OnClientPrepareEvent(PlayerIdentity identity, out bool useDB, out vector pos, out float yaw, out int preloadTimeout)
+    {
+        useDB = false;
+        yaw = 0;
+        preloadTimeout = 10;
+        pos = "112 65 108";
+        if (m_Operational)
+            pos = m_Arena.Ground(m_Arena.staging[0], m_Arena.staging[1]);
+    }
+
+    override void EquipCharacter(MenuDefaultCharacterData char_data)
+    {
+        // Do not grant default mission equipment while waiting for a round.
+        m_player.SetAllowDamage(false);
+    }
+
+    int NextSpawn()
+    {
+        return m_Clock.Eligible(GetGame().GetTime(), m_Rules.respawnSeconds * 1000, m_Rules.respawnMode == "wave");
+    }
+
+    void LoseBody(DSGSeat seat)
+    {
+        if (seat.body && !seat.body.IsAlive() && m_Corpses.Find(seat.body) == -1)
+            m_Corpses.Insert(seat.body);
+        if (m_Clock.phase == 2)
+            seat.Lose(NextSpawn());
+        seat.body = null;
+        seat.lastStatus = "";
+    }
+
+    override void PlayerDisconnected(PlayerBase player, PlayerIdentity identity, string uid)
+    {
+        DSGSeat seat = m_Seats.Get(uid);
+        if (seat && seat.body == player)
+            LoseBody(seat);
+        super.PlayerDisconnected(player, identity, uid);
+    }
+
+    vector HoldingPoint(int index)
+    {
+        int column = index % 8;
+        int row = index / 8;
+        return m_Arena.Ground(m_Arena.staging[0] + 3 * column, m_Arena.staging[1] + 3 * row);
+    }
+
+    void Strip(PlayerBase player)
+    {
+        // Delete each inventory root once. Destroying a rifle also destroys its
+        // magazine and fittings, whose old inventory locations are then invalid.
+        EntityAI held = player.GetHumanInventory().GetEntityInHands();
+        if (held)
+            GetGame().ObjectDelete(held);
+        GameInventory inventory = player.GetInventory();
+        for (int i = inventory.AttachmentCount() - 1; i >= 0; i--)
+        {
+            EntityAI item = inventory.GetAttachmentFromIndex(i);
+            if (item && item.IsItemBase() && !item.IsInherited(SurvivorBase))
+                GetGame().ObjectDelete(item);
+        }
+    }
+
+    void Hold(DSGSeat seat)
+    {
+        PlayerBase p = seat.body;
+        p.SetAllowDamage(false);
+        Strip(p);
+        p.SetPosition(HoldingPoint(seat.slot));
+    }
+
+    void Restore(PlayerBase p)
+    {
+        p.SetAllowDamage(true);
+        p.SetFullHealth();
+        p.SetHealth("", "Blood", p.GetMaxHealth("", "Blood"));
+        p.SetHealth("", "Shock", p.GetMaxHealth("", "Shock"));
+        if (p.GetBleedingManagerServer())
+            p.GetBleedingManagerServer().RemoveAllSources();
+        p.GetModifiersManager().ResetAll();
+        if (p.IsUnconscious())
+            DayZPlayerSyncJunctures.SendPlayerUnconsciousness(p, false);
+        p.GetStatWater().Set(4000);
+        p.GetStatEnergy().Set(4000);
+    }
+
+    void Deploy(DSGSeat seat, bool defence)
+    {
+        PlayerBase p = seat.body;
+        array<ref array<float>> points = m_Arena.attackers;
+        int index;
+        if (defence)
+        {
+            points = m_Arena.defenders;
+            index = m_DefenceSlot;
+            m_DefenceSlot++;
+        }
+        else
+        {
+            index = m_AttackSlot;
+            m_AttackSlot++;
+        }
+        int slotIndex = index % points.Count();
+        array<float> origin = points[slotIndex];
+        int cycle = index / points.Count();
+        int offset = cycle % 5;
+        float dx = 0;
+        float dz = 0;
+        if (offset == 1) dx = 2;
+        if (offset == 2) dx = -2;
+        if (offset == 3) dz = 2;
+        if (offset == 4) dz = -2;
+        Strip(p);
+        Restore(p);
+        p.SetPosition(m_Arena.Ground(origin[0]+dx, origin[1]+dz));
+        DSGKit kit = m_Rules.Choose(defence, m_Draw);
+        if (!kit || !kit.Issue(p))
+        {
+            Hold(seat);
+            m_Operational = false;
+            Error("[DSG] Equipment creation failed. Round suspended.");
+            return;
+        }
+        seat.Assign(defence);
+    }
+
+    void Begin(array<DSGSeat> ready)
+    {
+        int count = ready.Count();
+        int defence = m_Clock.DefenceSize(count, m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
+        m_AttackSlot = m_Draw.Next(m_Arena.attackers.Count());
+        m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
+        for (int i = count - 1; i > 0; i--)
+        {
+            int j = m_Draw.Next(i+1);
+            DSGSeat swap = ready[i];
+            ready[i] = ready[j];
+            ready[j] = swap;
+        }
+        foreach (string uid, DSGSeat seat : m_Seats)
+        {
+            if (!seat.body || !seat.body.IsAlive())
+                seat.Lose(NextSpawn());
+        }
+        for (int k = 0; k < count && m_Operational; k++)
+            Deploy(ready[k], k < defence);
+    }
+
+    void Clean()
+    {
+        foreach (string uid, DSGSeat seat : m_Seats)
+        {
+            if (seat.body && seat.body.IsAlive())
+                Hold(seat);
+        }
+        for (int i = m_Corpses.Count() - 1; i >= 0; i--)
+        {
+            PlayerBase corpse = m_Corpses[i];
+            if (corpse && corpse.GetIdentity())
+                continue;
+            if (corpse && !corpse.IsAlive())
+                GetGame().ObjectDelete(corpse);
+            m_Corpses.Remove(i);
+        }
+        // This mission has no economy. Only remove loose inventory in the arena.
+        array<Object> nearby = new array<Object>;
+        array<CargoBase> proxies = new array<CargoBase>;
+        GetGame().GetObjectsAtPosition("512 38 512", 750, nearby, proxies);
+        foreach (Object obj : nearby)
+        {
+            EntityAI ent = EntityAI.Cast(obj);
+            if (ent && (ent.IsItemBase() || ent.IsWeapon() || ent.IsMagazine()) && !ent.GetHierarchyParent())
+                GetGame().ObjectDelete(ent);
+        }
+        m_Seats.Clear();
+    }
+
+    string TimeLabel(int milliseconds)
+    {
+        int seconds = Math.Max(0, Math.Ceil(milliseconds / 1000.0));
+        int minutes = seconds / 60;
+        int rest = seconds % 60;
+        string padding = "";
+        if (rest < 10)
+            padding = "0";
+        return minutes.ToString() + ":" + padding + rest.ToString();
+    }
+
+    void Status(DSGSeat seat, int now, int remaining, int ready, bool heartbeat)
+    {
+        string label = "LOBBY   /   " + ready.ToString() + " ready   /   Minimum 3";
+        if (m_Clock.phase == 1)
+            label = "STARTING   /   " + TimeLabel(m_Clock.until - now);
+        if (m_Clock.phase == 2)
+        {
+            string role = "ATTACK";
+            if (seat.defender)
+                role = "DEFEND";
+            label = role + "   /   " + TimeLabel(m_Clock.until - now) + "   /   Defenders " + remaining.ToString();
+            if (seat.due >= 0)
+            {
+                label += "   /   Spawn " + TimeLabel(seat.due - now);
+                if (!seat.body.IsAlive())
+                    label += "   /   Select Respawn";
+            }
+        }
+        if (m_Clock.phase == 3)
+        {
+            label = "ROUND ABANDONED";
+            if (m_Clock.outcome == 1)
+                label = "ATTACKERS WIN";
+            if (m_Clock.outcome == 2)
+                label = "DEFENDERS WIN";
+            label += "   /   Reset " + TimeLabel(m_Clock.until - now);
+        }
+        if (heartbeat || label != seat.lastStatus)
+        {
+            PlayerIdentity recipient = seat.body.GetIdentity();
+            if (recipient)
+                GetGame().RPCSingleParam(null, DSG_STATUS_RPC, new Param1<string>(label), true, recipient);
+            seat.lastStatus = label;
+        }
+    }
+
+    void CollectPlayers(array<Man> users)
+    {
+        GetGame().GetPlayers(users);
+    }
+
+    string UserKey(PlayerBase player)
+    {
+        if (!player || !player.GetIdentity())
+            return "";
+        return player.GetIdentity().GetId();
+    }
+
+    override void OnUpdate(float timeslice)
+    {
+        super.OnUpdate(timeslice);
+        int now = GetGame().GetTime();
+        if (!m_Operational || now < m_NextTick)
+            return;
+        m_NextTick = now + 200;
+        bool heartbeat = now >= m_Heartbeat;
+        if (heartbeat)
+            m_Heartbeat = now + 2000;
+        array<Man> users = new array<Man>;
+        CollectPlayers(users);
+        array<DSGSeat> ready = new array<DSGSeat>;
+        foreach (Man man : users)
+        {
+            PlayerBase p = PlayerBase.Cast(man);
+            string id = UserKey(p);
+            if (id == "")
+                continue;
+            DSGSeat seat = m_Seats.Get(id);
+            if (!seat)
+            {
+                seat = new DSGSeat;
+                seat.slot = m_Seats.Count();
+                m_Seats.Set(id, seat);
+            }
+            if (seat.body != p)
+            {
+                LoseBody(seat);
+                seat.body = p;
+                if (p.IsAlive())
+                    Hold(seat);
+            }
+            if (!p.IsAlive())
+            {
+                if (m_Corpses.Find(p) == -1)
+                    m_Corpses.Insert(p);
+                if (m_Clock.phase == 2)
+                    seat.Lose(NextSpawn());
+                continue;
+            }
+            ready.Insert(seat);
+            if (!seat.deployed && vector.Distance(p.GetPosition(), HoldingPoint(seat.slot)) > 2)
+                p.SetPosition(HoldingPoint(seat.slot));
+            if (heartbeat)
+            {
+                p.GetStatWater().Set(4000);
+                p.GetStatEnergy().Set(4000);
+            }
+        }
+
+        int remaining = 0;
+        int online = 0;
+        foreach (string key, DSGSeat participant : m_Seats)
+        {
+            if (UserKey(participant.body) != key)
+            {
+                if (participant.deployed)
+                    LoseBody(participant);
+                continue;
+            }
+            online++;
+            if (participant.deployed && !participant.body.IsAlive())
+                participant.Lose(NextSpawn());
+            if (participant.defender)
+                remaining++;
+        }
+        int oldPhase = m_Clock.phase;
+        int population = ready.Count();
+        if (oldPhase == 2)
+            population = online;
+        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Rules.roundSeconds*1000, m_Rules.resultSeconds*1000);
+        if (oldPhase != m_Clock.phase)
+            Print(string.Format("[DSG] round=%1 phase=%2 online=%3 result=%4", m_Clock.roundNumber, m_Clock.phase, online, m_Clock.outcome));
+        if (m_Clock.phase == 4)
+        {
+            Clean();
+            return;
+        }
+        if (m_Clock.phase == 2 && oldPhase == 1)
+        {
+            Begin(ready);
+            remaining = m_Clock.DefenceSize(ready.Count(), m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
+        }
+        foreach (string userId, DSGSeat member : m_Seats)
+        {
+            if (UserKey(member.body) != userId)
+                continue;
+            if (!m_Operational)
+                return;
+            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now))
+                Deploy(member, false);
+            if (m_Clock.phase == 3 && member.body.IsAlive())
+                member.body.SetAllowDamage(false);
+            Status(member, now, remaining, ready.Count(), heartbeat);
+        }
+    }
+}
