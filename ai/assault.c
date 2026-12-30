@@ -1,11 +1,4 @@
 // Server mission requires Expansion AI.
-class DSGRoute
-{
-    string gate;
-    int spawn;
-    ref array<ref array<float>> points;
-}
-
 class DSGAssaultOptions
 {
     int minimumDefenders = 4;
@@ -13,25 +6,10 @@ class DSGAssaultOptions
     int groupSize;
     float accuracyMin;
     float accuracyMax;
-    ref array<ref DSGRoute> routes;
 
-    bool Valid(DSGMap arena)
+    bool Valid()
     {
-        if (groupSize < 1 || groupSize > 4 || !routes || routes.Count() < 1 || routes.Count() > 4)
-            return false;
-        if (accuracyMin < 0 || accuracyMax > 1 || accuracyMin > accuracyMax)
-            return false;
-        foreach (DSGRoute route : routes)
-        {
-            if (!route || route.spawn < 0 || route.spawn >= arena.attackers.Count() || !route.points || route.points.Count() < 2)
-                return false;
-            foreach (array<float> point : route.points)
-            {
-                if (!arena.PointOK(point))
-                    return false;
-            }
-        }
-        return true;
+        return groupSize >= 1 && groupSize <= 4 && accuracyMin >= 0 && accuracyMax <= 1 && accuracyMin <= accuracyMax;
     }
 }
 
@@ -49,7 +27,7 @@ class DSGAssaultMission : DSGMissionBase
             return;
         string reason;
         settings = new DSGAssaultOptions;
-        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena) || !m_Clock.ConfigureTeams(settings.minimumDefenders, settings.additionalPlayerAttackerPercentage))
+        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid() || !m_Clock.ConfigureTeams(settings.minimumDefenders, settings.additionalPlayerAttackerPercentage))
         {
             m_Operational = false;
             Error("[DSG.AI] Invalid ai-assault.json " + reason);
@@ -64,8 +42,6 @@ class DSGAssaultMission : DSGMissionBase
                 return;
             }
         }
-        // The WRP is bare terrain. Refresh the arena after all runtime objects settle.
-        GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(GetGame().UpdatePathgraphRegion, 200, false, Vector(310,0,310), Vector(714,100,714));
         Print("[DSG.AI] Ready");
     }
 
@@ -81,7 +57,7 @@ class DSGAssaultMission : DSGMissionBase
         super.Begin(ready);
         if (!m_Operational)
             return;
-        bots.Resize(settings.routes.Count() * settings.groupSize);
+        bots.Resize(m_Arena.routes.Count() * settings.groupSize);
         waveAt = m_Clock.start;
         Print("[DSG.AI] Humans deployed " + ready.Count().ToString());
     }
@@ -126,7 +102,7 @@ class DSGAssaultMission : DSGMissionBase
     void Wave()
     {
         int spawned;
-        foreach (int lane, DSGRoute route : settings.routes)
+        foreach (int lane, DSGRoute route : m_Arena.routes)
         {
             // Only group replacements with units starting from the same spawn this wave.
             eAIGroup squad = null;

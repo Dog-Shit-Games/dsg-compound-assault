@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot 'local'
-$dist = Join-Path $PSScriptRoot 'dist'
+$dist = Join-Path $PSScriptRoot 'dist\deerisle'
 $exe = Join-Path $ServerRoot 'DayZServer_x64.exe'
 $state = Join-Path $root 'process.json'
 $profile = Join-Path $root 'profile'
@@ -44,8 +44,6 @@ if ($Action -eq 'Play') {
 if ($Action -eq 'Test') {
     & $python (Join-Path $PSScriptRoot 'build.py')
     if ($LASTEXITCODE -ne 0) { throw 'Development build failed.' }
-    & $python (Join-Path $PSScriptRoot 'tools\engine.py')
-    if ($LASTEXITCODE -ne 0) { throw 'Diagnostic acceptance failed.' }
     Push-Location $PSScriptRoot
     try {
         & $python -m tools.assault test
@@ -56,7 +54,8 @@ if ($Action -eq 'Test') {
 if ($Action -in 'Start','Check') {
     $workshop = $env:DSG_WORKSHOP
     if (!$workshop) { $workshop = Join-Path $dayz '..\..\workshop\content\221100' }
-    $mods = foreach ($id in '1559212036','2545327648','2116157322','2291785308','2792982069') {
+    $manifest = Get-Content -Raw -LiteralPath "$dist\workshop.json" | ConvertFrom-Json
+    $mods = foreach ($id in $manifest.requiredItems.PSObject.Properties.Name) {
         Join-Path $workshop $id
     }
     $mods += Join-Path $dist '@DSG-Compound-Assault'
@@ -73,10 +72,8 @@ if ($Action -eq 'Check') {
         Get-Item -LiteralPath $exe | Select-Object FullName, Length, @{n='Version';e={$_.VersionInfo.FileVersion}}
     }
     foreach ($path in @($diag, "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo",
-                         "$dist\@DSG-Compound-Assault\Addons\dsg_sirocco.pbo",
-                         "$dist\@DSG-Compound-Assault\Addons\dsg_ai.pbo",
-                         "$dist\mpmissions\dayzOffline.Sirocco\ai-assault.json",
-                         "$dist\mpmissions\dayzOffline.Sirocco\arena.json")) {
+                         "$dist\mpmissions\DSG.deerisle\ai-assault.json",
+                         "$dist\mpmissions\DSG.deerisle\arenas.json")) {
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             Get-Item -LiteralPath $path | Select-Object FullName, Length, @{n='Version';e={$_.VersionInfo.FileVersion}}
         } else { Write-Warning "Missing $path" }
@@ -110,12 +107,12 @@ if (Test-Path -LiteralPath $state) {
     $previous = Get-Content -Raw -LiteralPath $state | ConvertFrom-Json
     if (Get-Process -Id $previous.pid -ErrorAction SilentlyContinue) { throw 'Previous server process still present.' }
 }
-$source = Join-Path $dist 'mpmissions\dayzOffline.Sirocco'
-$mission = Join-Path $ServerRoot 'mpmissions\dayzOffline.Sirocco'
+$source = Join-Path $dist 'mpmissions\DSG.deerisle'
+$mission = Join-Path $ServerRoot 'mpmissions\DSG.deerisle'
 if (!(Test-Path -LiteralPath "$source\init.c")) { throw 'Run python build.py first.' }
 if (!(Test-Path -LiteralPath $mission)) {
     New-Item -ItemType Directory -Path $mission | Out-Null
-    foreach ($name in 'init.c','assault.json','ai-assault.json','arena.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
+    foreach ($name in 'init.c','assault.json','ai-assault.json','arenas.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $mission
     }
     $settings = Join-Path $mission 'expansion\settings'
@@ -126,7 +123,7 @@ if (!(Test-Path -LiteralPath $mission)) {
 } else {
     Write-Output "Using existing mission files in $mission. Generated changes are not copied over edits."
 }
-foreach ($required in "$dist\@DSG-Compound-Assault\Addons\dsg_ai.pbo","$mission\ai-assault.json","$mission\expansion\settings\AIPatrolSettings.json") {
+foreach ($required in "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo","$mission\ai-assault.json","$mission\expansion\settings\AIPatrolSettings.json") {
     if (!(Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing $required. Rebuild and install the complete mission." }
 }
 & $python (Join-Path $PSScriptRoot 'build.py') --check-config (Join-Path $mission 'assault.json')

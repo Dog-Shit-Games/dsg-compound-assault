@@ -8,7 +8,8 @@ class DSGSeat : DSGLife
 class DSGMissionBase : MissionServer
 {
     protected ref DSGConfig m_Rules;
-    protected ref DSGMap m_Arena;
+    protected ref DSGRotation m_Rotation;
+    protected DSGMap m_Arena;
     protected ref DSGClock m_Clock = new DSGClock;
     protected ref DSGDraw m_Draw = new DSGDraw;
     protected ref DSGDraw m_WeatherDraw = new DSGDraw;
@@ -25,23 +26,38 @@ class DSGMissionBase : MissionServer
         super.OnInit();
         string reason;
         m_Rules = new DSGConfig;
-        m_Arena = new DSGMap;
+        string world = GetGame().GetWorldName();
+        world.ToLower();
+        if (world != "deerisle")
+        {
+            Error("[DSG] Load the DeerIsle Workshop mod and the DSG.deerisle mission.");
+            return;
+        }
+        m_Rotation = new DSGRotation;
         if (!JsonFileLoader<DSGConfig>.LoadFile("$mission:assault.json", m_Rules, reason) || !m_Rules || !m_Rules.Valid())
         {
             Error("[DSG] Invalid assault.json. Check timings and gear classes. " + reason);
             return;
         }
-        if (!JsonFileLoader<DSGMap>.LoadFile("$mission:arena.json", m_Arena, reason) || !m_Arena || !m_Arena.Valid() || !m_Arena.Assemble())
+        if (!JsonFileLoader<DSGRotation>.LoadFile("$mission:arenas.json", m_Rotation, reason) || !m_Rotation || !m_Rotation.Valid())
         {
-            Error("[DSG] Invalid arena.json or placement error. " + reason);
+            Error("[DSG] Invalid arenas.json. " + reason);
             return;
         }
+        SelectArena();
         m_Draw.state = m_Rules.seed;
         if (m_Draw.state == 0)
             m_Draw.state = Math.RandomInt(1, 1000000000);
         m_WeatherDraw.state = Math.RandomInt(1, 1000000000);
         Print("[DSG] Lobby ready. Draw seed " + m_Draw.state.ToString());
         m_Operational = true;
+    }
+
+    // roundNumber counts rounds started. Select only at startup and after results.
+    void SelectArena()
+    {
+        m_Arena = m_Rotation.arenas[m_Clock.NextArena(m_Rotation.arenas.Count())];
+        Print("[DSG] Arena " + m_Arena.name);
     }
 
     void KeepDaylight()
@@ -93,7 +109,7 @@ class DSGMissionBase : MissionServer
         useDB = false;
         yaw = 0;
         preloadTimeout = 10;
-        pos = "456 39 398";
+        pos = vector.Zero;
         if (m_Operational)
             pos = m_Arena.Ground(m_Arena.staging[0], m_Arena.staging[1]);
     }
@@ -268,6 +284,8 @@ class DSGMissionBase : MissionServer
 
     void Clean()
     {
+        DSGMap previous = m_Arena;
+        SelectArena();
         foreach (string uid, DSGSeat seat : m_Seats)
         {
             if (seat.body && seat.body.IsAlive())
@@ -285,7 +303,7 @@ class DSGMissionBase : MissionServer
         // This mission has no economy. Only remove loose inventory in the arena.
         array<Object> nearby = new array<Object>;
         array<CargoBase> proxies = new array<CargoBase>;
-        GetGame().GetObjectsAtPosition("512 38 512", 750, nearby, proxies);
+        GetGame().GetObjectsAtPosition(previous.Ground(previous.center[0], previous.center[1]), previous.cleanupRadius, nearby, proxies);
         foreach (Object obj : nearby)
         {
             EntityAI ent = EntityAI.Cast(obj);
@@ -333,6 +351,7 @@ class DSGMissionBase : MissionServer
                 label = "DEFENDERS WIN";
             label += "   /   Reset " + TimeLabel(m_Clock.until - now);
         }
+        label = m_Arena.name + "   /   " + label;
         if (heartbeat || label != seat.lastStatus)
         {
             PlayerIdentity recipient = seat.body.GetIdentity();
