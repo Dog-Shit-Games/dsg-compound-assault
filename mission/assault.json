@@ -1,0 +1,45 @@
+{
+  "smallLobbyMax": 6,
+  "smallRatio": 2,
+  "largeRatio": 3,
+  "countdownSeconds": 20,
+  "roundSeconds": 900,
+  "resultSeconds": 15,
+  "respawnSeconds": 30,
+  "respawnMode": "wave",
+  "seed": 0,
+  "attackers": [
+    {
+      "weight": 20, "clothes": ["TShirt_Grey", "Jeans_Blue", "Sneakers_Gray"],
+      "attachments": [],
+      "weapon": "MakarovIJ70", "magazine": "Mag_IJ70_8Rnd", "spares": 1
+    },
+    {
+      "weight": 35, "clothes": ["TShirt_Beige", "Jeans_Black", "Sneakers_Green"],
+      "attachments": [],
+      "weapon": "Glock19", "magazine": "Mag_Glock_15Rnd", "spares": 2
+    },
+    {
+      "weight": 30, "clothes": ["HikingJacket_Green", "CargoPants_Beige", "MilitaryBoots_Brown"],
+      "attachments": ["MP5_PlasticHndgrd"],
+      "weapon": "MP5K", "magazine": "Mag_MP5_30Rnd", "spares": 2
+    },
+    {
+      "weight": 15, "clothes": ["M65Jacket_Olive", "CargoPants_Grey", "MilitaryBoots_Black"],
+      "attachments": ["AK_WoodBttstck","AK_WoodHndgrd"],
+      "weapon": "AKM", "magazine": "Mag_AKM_30Rnd", "spares": 2
+    }
+  ],
+  "defenders": [
+    {
+      "weight": 70, "clothes": ["TacticalShirt_Tan", "CargoPants_Beige", "MilitaryBoots_Beige", "PlateCarrierVest", "BallisticHelmet_Desert"],
+      "attachments": ["M4_OEBttstck","M4_PlasticHndgrd","M4_CarryHandleOptic"],
+      "weapon": "M4A1", "magazine": "Mag_STANAG_30Rnd", "spares": 3
+    },
+    {
+      "weight": 30, "clothes": ["TacticalShirt_Black", "CargoPants_Beige", "MilitaryBoots_Black", "PlateCarrierVest", "BallisticHelmet_Black"],
+      "attachments": ["AK_WoodBttstck","AK_WoodHndgrd"],
+      "weapon": "AKM", "magazine": "Mag_AKM_30Rnd", "spares": 3
+    }
+  ]
+}
