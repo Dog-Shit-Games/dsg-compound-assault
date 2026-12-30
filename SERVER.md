@@ -13,7 +13,7 @@ server configuration before updating. Live multiplayer testing is still underway
 | Mode | Players | Folder inside the Workshop download | Additional mods |
 | --- | --- | --- | --- |
 | PvP | Countdown starts at 3 players | `ServerFiles/PvP/` | None |
-| AI practice | 1–32 humans with 8 attacking bots by default | `ServerFiles/AI/` | All five dependencies below |
+| AI practice | 1–32 humans with 16 attacking bots by default | `ServerFiles/AI/` | All five dependencies below |
 
 Multiplayer AI requires the updated mission and matching gameplay mod.
 Check for `minimumDefenders` in the supplied AI template before enabling
@@ -135,9 +135,12 @@ continues. Human attackers use `respawnMode`. Each deployment assigns a
 separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.
 
-In [ai-assault.json](ai/ai-assault.json), `groupSize` (1–4, default 2)
+In [ai-assault.json](ai/ai-assault.json), `groupSize` (1–4, default 4)
 applies to each of the 1–4 entries in `routes`. The four default routes
-produce eight attackers. Set `accuracyMin` and `accuracyMax` between 0 and 1
+produce 16 bots. Each wave replaces only casualties on each route.
+Bots use weighted attacker weapons and wear a Nasdara desert hunting jacket,
+hunter pants, boonie hat and beige military boots. Human attackers keep
+their preset clothing. Set `accuracyMin` and `accuracyMax` between 0 and 1
 with the minimum no higher than the maximum. Defaults are 0.15 and 0.35.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
@@ -149,13 +152,14 @@ must be greater than 0 and less than 1024.
 
 Check the server profile's script logs for `[DSG] Lobby ready`. AI also
 requires `[DSG.AI] Ready`. With one defender deployed and default routes,
-look for `[DSG.AI] Spawned 8`. A PvP lobby waits for three players.
+look for `[DSG.AI] Spawned 16`. A PvP lobby waits for three players.
 
 | Log message | Check first |
 | --- | --- |
 | `[DSG] Invalid assault.json` | Restore the matching kit and rule defaults, then reapply edits within the ranges above. |
 | `[DSG] Invalid arena.json or placement error` | Restore the arena from the same Workshop build as the loaded terrain. |
 | `[DSG.AI] Invalid ai-assault.json` | Check team settings, spawn indices, waypoints and accuracy bounds against the active mission. |
+| `[DSG.AI] Missing bot clothing` | AI practice stops before deployment. Verify the server installation includes the Nasdara character files and matches the client version. |
 
 After a Workshop update, compare the new mode template with your deployed
 mission. Updating the mod leaves the separate copy in `mpmissions/` unchanged.

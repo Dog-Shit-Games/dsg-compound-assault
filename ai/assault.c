@@ -39,6 +39,7 @@ class DSGPractice : DSGMission
 {
     ref DSGAssaultOptions settings;
     ref array<eAIBase> bots = new array<eAIBase>;
+    ref array<string> botUniform = {"HuntingJacket_Desert", "HunterPants_Desert", "BoonieHat_Desert", "MilitaryBoots_Beige"};
     int waveAt;
 
     override void OnInit()
@@ -53,6 +54,15 @@ class DSGPractice : DSGMission
             m_Operational = false;
             Error("[DSG.AI] Invalid ai-assault.json " + reason);
             return;
+        }
+        foreach (string piece : botUniform)
+        {
+            if (!GetGame().ConfigIsExisting("CfgVehicles " + piece))
+            {
+                m_Operational = false;
+                Error("[DSG.AI] Missing bot clothing " + piece);
+                return;
+            }
         }
         // The WRP is bare terrain. Refresh the arena after all runtime objects settle.
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(GetGame().UpdatePathgraphRegion, 200, false, Vector(310,0,310), Vector(714,100,714));
@@ -132,7 +142,7 @@ class DSGPractice : DSGMission
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots[slot] = bot;
                 DSGKit kit = m_Rules.Choose(false, m_Draw);
-                if (!bot || !kit || !kit.Issue(bot))
+                if (!bot || !kit || !kit.Issue(bot, botUniform))
                 {
                     RemoveBots();
                     m_Operational = false;

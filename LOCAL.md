@@ -32,14 +32,15 @@ One connected player starts a 20-second countdown in the staging field.
 The local launcher opens one client. For multiplayer hosting, see
 [the AI server setup](SERVER.md#choose-one-mode). Up to four humans
 defend together by default. With six humans, five defend and one attacks.
-All four AI pairs attack. Defenders must survive 15 minutes. Losing the
+Four bots attack each gate by default. Defenders must survive 15 minutes. Losing the
 last defender ends the round. Select Respawn after death. If defenders
 remain, you return as an attacker on the default 30-second wave.
 
 Change the human team split, group size, accuracy and ordered approach points in
 [ai/ai-assault.json](ai/ai-assault.json). Each route uses a zero-based
 attacker spawn index and absolute east/north coordinates in metres.
-Keep the four default pairs for the headless regression scenario.
+The headless test checks entry on every configured route, then exposes a
+synthetic defender on the first route to check damage from reinforcements.
 Edit timing and weighted kits in mission/assault.json and rebuild.
 Bots always use synchronized waves. Human attackers follow respawnMode.
 The ordinary PvP mission
@@ -52,7 +53,7 @@ and AI world configuration. Keep the generated mesh and all profiles
 private. The optional PBO supplies the mesh. The server refreshes the
 path graph after assembling runtime objects. The staged mission disables
 ambient Expansion patrols. [ai/assault.c](ai/assault.c) controls groups
-and reinforcements, using the same round clock and loadouts as PvP.
+and reinforcements. Bots use weighted attacker weapons and a Nasdara desert uniform.
 Only Test stages [tests/ai.c](tests/ai.c) with a synthetic player and
 accelerated timings. Inspect the session's profile and client log folders
 for diagnostics. The play server binds to 127.0.0.1 on a free port

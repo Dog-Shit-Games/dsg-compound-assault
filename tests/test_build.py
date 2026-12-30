@@ -61,6 +61,9 @@ class BuildTests(unittest.TestCase):
         settings = json.loads((ROOT/"ai/ai-assault.json").read_text())
         self.assertEqual(settings["minimumDefenders"], 4)
         self.assertEqual(settings["additionalPlayerAttackerPercentage"], 50)
+        self.assertEqual(settings["groupSize"], 4)
+        self.assertCountEqual([route["gate"] for route in settings["routes"]],
+                              ["north", "south", "east", "west"])
         layout, occupied = generate_layout(self.spec)
         cx, cz = self.spec["centre"]
         # All five rotating slots per origin, including the human attacker offset.
@@ -80,6 +83,10 @@ class BuildTests(unittest.TestCase):
             x, z = layout["attackers"][route["spawn"]]
             for n in range(settings["groupSize"]):
                 self.assertGreaterEqual(min(np.hypot(px-x-1.2*n, pz-z) for px, pz in positions), 4)
+                for a, b, w, h, label in occupied:
+                    if label != "spawn":
+                        self.assertTrue(abs(x+1.2*n-cx-a) >= w/2+1 or abs(z-cz-b) >= h/2+1,
+                                        (route["gate"], n, label))
 
     def test_holding_field(self):
         layout, occupied = generate_layout(self.spec)
