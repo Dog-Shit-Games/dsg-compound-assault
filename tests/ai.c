@@ -116,7 +116,7 @@ class DSGProbe : DSGAssaultMission
     {
         super.OnMissionStart();
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(Probe, 250, true);
-        deadline = GetGame().GetTime() + 200000;
+        deadline = GetGame().GetTime() + 350000;
     }
 
     override void Begin(array<DSGSeat> ready)
@@ -141,6 +141,19 @@ class DSGProbe : DSGAssaultMission
             FailProbe("mission suspended or deadline reached");
             return;
         }
+        if (m_Clock.phase == 2 && now < m_Clock.start)
+        {
+            foreach (PlayerBase player : roster)
+            {
+                DSGSeat waiting = m_Seats.Get(UserKey(player));
+                if (bots.Count() || (waiting.deployed && !waiting.defender))
+                    FailProbe("attacker deployed during preparation");
+            }
+            return;
+        }
+        // Human deployment runs on the 200 ms server tick, AI on frame updates.
+        if (m_Clock.phase == 2 && now < m_Clock.start + 250)
+            return;
         if (step == 0)
         {
             m_Draw.state = 41;

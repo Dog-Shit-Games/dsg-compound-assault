@@ -52,6 +52,22 @@ class BuildTests(unittest.TestCase):
             for x, z in a["attackers"] + a["defenders"] + [a["staging"]]:
                 self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
 
+    def test_ai_starts(self):
+        for arena in self.rotation["arenas"]:
+            cx, cz = arena["center"]
+            for route in arena["routes"]:
+                with self.subTest(arena=arena["name"], lane=route["gate"]):
+                    x, z = arena["attackers"][route["spawn"]]
+                    ax, az = route["aiStart"]
+                    self.assertEqual((ax-cx, az-cz), (1.5*(x-cx), 1.5*(z-cz)))
+                    for n in range(4):
+                        self.assertLess((ax+1.2*n-cx)**2 + (az-cz)**2, arena["cleanupRadius"]**2)
+        route["aiStart"] = [0, 1]
+        with self.assertRaises(ValueError):
+            validate_rotation(self.rotation)
+        del route["aiStart"]
+        validate_rotation(self.rotation)
+
     def test_bad_rotation(self):
         for bad in ({"name": "Military"}, {"staging": [0, 1]}, {"cleanupRadius": -1},
                     {"attackers": []}, {"routes": []}, {"center": [16384, 15]},

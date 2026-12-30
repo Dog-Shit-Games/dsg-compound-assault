@@ -66,6 +66,8 @@ def validate_rotation(config):
             slot = route.get("spawn")
             if type(slot) is not int or not 0 <= slot < len(arena["attackers"]) or len(route.get("points", [])) < 2:
                 raise ValueError(f"{name}: invalid route")
+            if "aiStart" in route:
+                points.append(route["aiStart"])
             points.extend(route["points"])
         for point in points:
             if not isinstance(point, list) or len(point) != 2 or not all(

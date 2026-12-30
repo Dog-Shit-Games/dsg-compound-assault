@@ -279,7 +279,12 @@ class DSGMissionBase : MissionServer
                 seat.Lose(NextSpawn());
         }
         for (int k = 0; k < count && m_Operational; k++)
-            Deploy(ready[k], k < defence);
+        {
+            if (k < defence)
+                Deploy(ready[k], true);
+            else
+                ready[k].Lose(m_Clock.start);
+        }
     }
 
     void Clean()
@@ -335,7 +340,9 @@ class DSGMissionBase : MissionServer
             if (seat.defender)
                 role = "DEFEND";
             label = role + "   /   " + TimeLabel(m_Clock.until - now) + "   /   Defenders " + remaining.ToString();
-            if (seat.due >= 0)
+            if (now < m_Clock.start)
+                label = role + "   /   Attack begins in " + TimeLabel(m_Clock.start - now);
+            if (seat.due >= 0 && (now >= m_Clock.start || seat.due > m_Clock.start || !seat.body.IsAlive()))
             {
                 label += "   /   Spawn " + TimeLabel(seat.due - now);
                 if (!seat.body.IsAlive())

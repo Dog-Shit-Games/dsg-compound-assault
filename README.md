@@ -2,7 +2,8 @@
 
 A round-based DayZ mission on unmodified DeerIsle. One ready player starts
 the countdown. Up to four friends defend together against 16 Expansion AI
-attackers by default. Survive 15 minutes to win. If you die while another
+attackers by default. Defenders get 30 seconds to move into position before
+attackers deploy. Survive the next 15 minutes to win. If you die while another
 defender remains, select Respawn to return as an attacker. The last
 defender's death ends the round.
 

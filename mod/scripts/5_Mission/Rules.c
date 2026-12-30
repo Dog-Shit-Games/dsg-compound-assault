@@ -6,7 +6,7 @@ class DSGClock
     int additionalPlayerAttackerPercentage = 50;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
-    int start = 0;
+    int start = 0; // Attackers enter after defender preparation.
     int outcome = 0; // 1 attack, 2 defence, 3 abandoned
     int roundNumber = 0;
 
@@ -35,6 +35,8 @@ class DSGClock
 
     int Eligible(int now, int interval, bool waves)
     {
+        if (now < start && (waves || now + interval < start))
+            return start;
         if (!waves)
             return now + interval;
         return now + interval - ((now - start) % interval);
@@ -58,8 +60,8 @@ class DSGClock
             {
                 roundNumber++;
                 phase = 2;
-                start = now;
-                until = now + duration;
+                start = now + 30000;
+                until = start + duration;
             }
         }
         else if (phase == 2)

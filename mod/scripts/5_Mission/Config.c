@@ -113,6 +113,7 @@ class DSGRoute
 {
     string gate;
     int spawn;
+    ref array<float> aiStart;
     ref array<ref array<float>> points;
 }
 
@@ -153,6 +154,8 @@ class DSGMap
         foreach (DSGRoute route : routes)
         {
             if (!route || route.spawn < 0 || route.spawn >= attackers.Count() || !route.points || route.points.Count() < 2)
+                return false;
+            if (route.aiStart && !PointOK(route.aiStart))
                 return false;
             foreach (array<float> point : route.points)
             {

@@ -9,16 +9,17 @@
 int main() {
     DSGClock rotation;
     for (int i=0; i<9; ++i) {
-        int now=100*i;
+        int now=30100*i;
         rotation.Tick(now,1,0,1,5,1);
         rotation.Tick(now+1,0,0,1,5,1); // Cancelled countdown.
         assert(rotation.NextArena(4)==i%4);
         rotation.Tick(now+2,1,0,1,5,1);
         rotation.Tick(now+3,1,0,1,5,1);
-        rotation.Tick(now+8,1,i%2,1,5,1);
-        rotation.Tick(now+9,1,0,1,5,1);
+        assert(rotation.start==now+30003 && rotation.until==now+30008);
+        rotation.Tick(now+30008,1,i%2,1,5,1);
+        rotation.Tick(now+30009,1,0,1,5,1);
         assert(rotation.phase==4 && rotation.NextArena(4)==(i+1)%4);
-        rotation.Tick(now+10,1,0,1,5,1);
+        rotation.Tick(now+30010,1,0,1,5,1);
     }
     DSGClock solo;
     assert(!solo.ConfigureTeams(0,50));
@@ -64,10 +65,16 @@ int main() {
     tick(98,1,0); assert(c.phase==1 && c.until==101);
     tick(99,0,0); assert(c.phase==0);
     tick(110,6,0); tick(210,6,0);
-    assert(c.phase==2 && c.roundNumber==1 && c.start==210);
-    assert(c.Eligible(215,100,true)==310);
-    assert(c.Eligible(310,100,true)==410);
-    assert(c.Eligible(215,100,false)==315);
+    assert(c.phase==2 && c.roundNumber==1 && c.start==30210 && c.until==31210);
+    assert(c.Eligible(215,100,true)==30210);
+    assert(c.Eligible(215,100,false)==30210);
+    assert(c.Eligible(30209,100,false)==30309);
+    assert(c.Eligible(30210,100,true)==30310);
+    DSGLife attacker;
+    attacker.Lose(c.start);
+    assert(!attacker.CanSpawn(30209) && attacker.CanSpawn(30210));
+    assert(c.Eligible(30310,100,true)==30410);
+    assert(c.Eligible(30215,100,false)==30315);
     DSGLife life;
     life.Assign(true);
     assert(life.defender && life.deployed);
@@ -79,14 +86,14 @@ int main() {
     DSGLife late;
     late.Lose(700);
     assert(!late.CanSpawn(699) && late.CanSpawn(700));
-    tick(1209,1,1); assert(c.phase==2);
-    tick(1210,4,0); assert(c.phase==3 && c.outcome==1);
-    tick(1230,3,1); assert(c.outcome==1);
-    tick(1260,3,0); assert(c.phase==4);
-    tick(1261,3,0); assert(c.phase==0 && !c.outcome && !c.until);
-    tick(1300,6,0); tick(1400,6,0); tick(2400,5,1);
+    tick(31209,1,1); assert(c.phase==2);
+    tick(31210,4,0); assert(c.phase==3 && c.outcome==1);
+    tick(31230,3,1); assert(c.outcome==1);
+    tick(31260,3,0); assert(c.phase==4);
+    tick(31261,3,0); assert(c.phase==0 && !c.outcome && !c.until);
+    tick(31300,6,0); tick(31400,6,0); tick(62400,5,1);
     assert(c.roundNumber==2 && c.phase==3 && c.outcome==2);
-    tick(2450,5,0); tick(2451,0,0); tick(2452,0,0);
+    tick(62450,5,0); tick(62451,0,0); tick(62452,0,0);
     assert(c.phase==0 && !c.outcome);
     DSGDraw a,b;
     for (int i=0; i<10000; ++i) {
