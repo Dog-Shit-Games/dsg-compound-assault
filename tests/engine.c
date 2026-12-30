@@ -241,8 +241,8 @@ class DSGAcceptance : DSGMission
                 return;
             }
             DSGClock tie = new DSGClock();
-            tie.Tick(0, 3, 0, 10, 100, 10);
-            tie.Tick(1, 2, 0, 10, 100, 10);
+            tie.Tick(0, 1, 0, 10, 100, 10);
+            tie.Tick(1, 0, 0, 10, 100, 10);
             if (tie.phase != 0)
             {
                 Fail("countdown did not cancel");

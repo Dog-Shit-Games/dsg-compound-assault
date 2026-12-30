@@ -12,7 +12,7 @@ server configuration before updating. Live multiplayer testing is still underway
 
 | Mode | Players | Folder inside the Workshop download | Additional mods |
 | --- | --- | --- | --- |
-| PvP | Countdown starts at 3 players | `ServerFiles/PvP/` | None |
+| PvP | Countdown starts at 1 ready player | `ServerFiles/PvP/` | None |
 | AI practice | 1–32 humans with 16 attacking bots by default | `ServerFiles/AI/` | All five dependencies below |
 
 Multiplayer AI requires the updated mission and matching gameplay mod.
@@ -164,7 +164,8 @@ must be greater than 0 and less than 1024.
 
 Check the server profile's script logs for `[DSG] Lobby ready`. AI also
 requires `[DSG.AI] Ready`. With one defender deployed and default routes,
-look for `[DSG.AI] Spawned 16`. A PvP lobby waits for three players.
+look for `[DSG.AI] Spawned 16`. In PvP, a solo player starts as a defender.
+Two players start one per side. Team ratios apply from three players onward.
 
 | Log message | Check first |
 | --- | --- |

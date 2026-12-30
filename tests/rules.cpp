@@ -12,7 +12,7 @@ int main() {
     assert(!solo.ConfigurePractice(33,50));
     assert(!solo.ConfigurePractice(4,-1));
     assert(!solo.ConfigurePractice(4,101));
-    assert(solo.minimumPlayers==3);
+    assert(solo.minimumDefenders==0);
     for (int minimum=1; minimum<=32; ++minimum) {
         for (int percent=0; percent<=100; ++percent) {
             assert(solo.ConfigurePractice(minimum,percent));
@@ -40,15 +40,25 @@ int main() {
         assert(d>0 && n-d>d);
         assert(d==(n<=6 ? (n+1)/3 : (n+2)/4));
     }
-    assert(c.DefenceSize(2,6,2,3)==0);
+    assert(c.DefenceSize(0,6,2,3)==0);
+    for (int n=1; n<=2; ++n) {
+        DSGClock pvp;
+        int defenders=pvp.DefenceSize(n,6,2,3);
+        assert(defenders==1);
+        pvp.Tick(0,n,0,100,1000,50);
+        pvp.Tick(100,n,0,100,1000,50);
+        pvp.Tick(101,n,defenders,100,1000,50);
+        assert(pvp.phase==2 && !pvp.outcome);
+    }
     assert(c.DefenceSize(5,6,2,3)==2);
     assert(c.DefenceSize(7,6,2,3)==2);
     assert(c.DefenceSize(24,6,2,3)==6);
     assert(c.DefenceSize(24,6,2,5)==4);
     auto tick=[&](int t, int online, int d){ c.Tick(t,online,d,100,1000,50); };
-    tick(0,2,0); assert(c.phase==0);
+    tick(0,0,0); assert(c.phase==0);
     tick(1,3,0); assert(c.phase==1);
-    tick(99,2,0); assert(c.phase==0);
+    tick(98,1,0); assert(c.phase==1 && c.until==101);
+    tick(99,0,0); assert(c.phase==0);
     tick(110,6,0); tick(210,6,0);
     assert(c.phase==2 && c.roundNumber==1 && c.start==210);
     assert(c.Eligible(215,100,true)==310);
