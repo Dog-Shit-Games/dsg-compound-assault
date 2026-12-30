@@ -156,7 +156,7 @@ def main():
         else:
             code += "\n" + (ROOT/"tests/ai.c").read_text()
             entry.write_text(code + "\n" + template.replace("new DSGMission()", "new DSGProbe()"))
-            result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 100)
+            result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 150)
             script = logs(profile, "script*.log")
             if ("[DSG.AI] PASS" not in script or result not in (0, 0xffffffff)
                     or "Virtual Machine Exception" in script or "[DSG.AI] FAIL" in script):

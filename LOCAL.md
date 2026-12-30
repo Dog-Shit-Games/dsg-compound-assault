@@ -39,8 +39,15 @@ remain, you return as an attacker on the default 30-second wave.
 Change the human team split, group size, accuracy and ordered approach points in
 [ai/ai-assault.json](ai/ai-assault.json). Each route uses a zero-based
 attacker spawn index and absolute east/north coordinates in metres.
-The headless test checks entry on every configured route, then exposes a
-synthetic defender on the first route to check damage from reinforcements.
+The headless test checks entry on every route and replacement on the next
+wave. To shorten the wait for a real hit, the test raises the replacement
+bot's accuracy to 0.95–1.0 and removes the synthetic defender's vest and
+helmet. It requires a drop in health before forcing elimination. After
+checking cleanup and a solo timeout, it deploys six synthetic players at
+distinct positions. With the default settings it checks five West defenders
+and one East attacker, then verifies that a fallen defender returns East on
+the next wave. It also checks all 16 East bots' uniforms and reports server
+updates per second. No clients connect during this test.
 Edit timing and weighted kits in mission/assault.json and rebuild.
 Bots always use synchronized waves. Human attackers follow respawnMode.
 The ordinary PvP mission
@@ -54,7 +61,7 @@ private. The optional PBO supplies the mesh. The server refreshes the
 path graph after assembling runtime objects. The staged mission disables
 ambient Expansion patrols. [ai/assault.c](ai/assault.c) controls groups
 and reinforcements. Bots use weighted attacker weapons and a Nasdara desert uniform.
-Only Test stages [tests/ai.c](tests/ai.c) with a synthetic player and
+Only Test stages [tests/ai.c](tests/ai.c) with synthetic players and
 accelerated timings. Inspect the session's profile and client log folders
 for diagnostics. The play server binds to 127.0.0.1 on a free port
 starting at 2302. The startup log shows the chosen port.

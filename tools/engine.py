@@ -122,7 +122,7 @@ def verify(script, rpt, code):
     required = ["Loaded arena objects: 1044", "Lobby ready.", "world=Sirocco y=38 ready=1",
                 "panel hits=327", "walls=109 blocked=0 apartments=2 brick=1 wood=1", "countdown, tie and team rules passed",
                 "six deployed, 4/2 split", "converted and redeployed on wave", "door=Land_Mil_Guardhouse1 open=1",
-                "elimination win", "round two, cleanup and reassignment",
+                "elimination win", "survivor health restored", "round two, cleanup and reassignment",
                 "disconnected defender returned as attacker", "late join and reconnect retained cooldown",
                 "timeout win", "[DSG.TEST] PASS"]
     for marker in required:
