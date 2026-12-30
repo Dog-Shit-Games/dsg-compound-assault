@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -8,9 +9,13 @@ import tempfile
 import unittest
 import zipfile
 
-from build import ADDONS, MISSION, ROOT, build, validate
-from tools.terrain import generate_layout
+import numpy as np
+from PIL import Image
+
+from build import ADDONS, MISSION, ROOT, build, package, validate
+from tools.terrain import generate_layout, generate
 from tools.engine import stage, verify
+from tools.dayz import source_files
 
 
 def read_pbo(data):
@@ -70,7 +75,7 @@ class BuildTests(unittest.TestCase):
         a, _ = generate_layout(self.spec)
         b, _ = generate_layout(self.spec)
         self.assertEqual(a,b)
-        self.assertEqual(len(a["objects"]), 347)
+        self.assertEqual(len(a["objects"]), 1015)
         self.spec["seed"] += 1
         self.assertNotEqual(a, generate_layout(self.spec)[0])
 
@@ -84,6 +89,71 @@ class BuildTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 validate(dict(self.rules, defenders=[dict(self.rules["defenders"][0], **{field: value})]))
 
+    def test_bad_route(self):
+        self.spec["roads"][0] = [5, [[0,0],[0,0]]]
+        with self.assertRaisesRegex(ValueError, "Road segments"):
+            generate_layout(self.spec)
+
+    def test_landscape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            layout, source = generate(folder)
+            heights = np.loadtxt(folder/"height.asc", skiprows=6)[::-1]
+            self.assertEqual(heights.shape, (512,512))
+            self.assertGreater(heights.max(), 95)
+            self.assertGreater(heights.min(), 0)
+            self.assertTrue(np.all(heights[220:293,211:302] == 38))
+            for x,z in layout["attackers"] + layout["defenders"]:
+                self.assertEqual(heights[z//2,x//2],38)
+            with Image.open(folder/"mask.png") as mask:
+                self.assertEqual(mask.size, (2048,2048))
+                self.assertEqual(len(mask.getcolors()),4)
+                for x,z in [(533,440),(602,548),(422,491),(476,584)]:
+                    self.assertEqual(mask.getpixel((2*x,2048-2*z)),(255,0,255))
+            wrp = (source/"sirocco.wrp").read_bytes()
+            self.assertEqual(wrp[:4], b"8WVR")
+            layers = source/"data/layers"
+            self.assertEqual(len(list(layers.glob("*.rvmat"))),25)
+            self.assertEqual(len(list(layers.glob("*.png"))),75)
+            self.assertEqual(struct.unpack_from("<II",wrp,4), (128,128))
+            grid = np.frombuffer(wrp,"<u2",128*128,24+4*512*512).reshape(128,128)
+            self.assertEqual(set(grid.ravel()),set(range(1,26)))
+            self.assertEqual([grid[-1,0],grid[0,-1]],[1,25])
+            with Image.open(layers/"m_002_002_lca.png") as tile:
+                # The south gate lies in tile (2,2), 8 m inside the overlap.
+                self.assertEqual(tile.getpixel(((533-480)*2+16,(584-480)*2+16)),(0,255,0,255))
+            with Image.open(layers/"s_001_002_lco.png") as a, Image.open(layers/"s_002_002_lco.png") as b:
+                self.assertEqual(a.crop((480,0,512,512)).tobytes(), b.crop((0,0,32,512)).tobytes())
+            self.assertEqual(struct.unpack_from("<II",wrp,12), (512,512))
+            self.assertTrue(np.allclose(np.frombuffer(wrp, "<f4", 512*512, 24).reshape(512,512), heights))
+            digest = hashlib.sha256((folder/"sat.png").read_bytes()).digest()
+            generate(folder)
+            self.assertEqual(hashlib.sha256((folder/"sat.png").read_bytes()).digest(),digest)
+            self.assertEqual(len(source_files(source)),105)
+            (layers/"stale.png").touch()
+            with self.assertRaisesRegex(ValueError, "stale.png"):
+                source_files(source)
+
+    def test_portable_packaging(self):
+        layout, _ = generate_layout(self.spec)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            # Keep real archive, manifest and mission coverage on non-Windows CI.
+            fixture = {"sirocco.wrp": b"packaging fixture"}
+            for name in ("a", "b"):
+                package(folder/name, layout, fixture)
+            source = folder/"a/Sirocco-dev.zip"
+            self.assertEqual(source.read_bytes(),(folder/"b/Sirocco-dev.zip").read_bytes())
+            mod = folder/"@DSG-Compound-Assault"
+            mission = folder/"dayzOffline.Sirocco"
+            stage(source,mod,mission)
+            self.assertEqual(json.loads((mission/"arena.json").read_bytes()), layout)
+            self.assertEqual((mission/"init.c").read_bytes(), (ROOT/"mission/init.c").read_bytes())
+            _, scripts = read_pbo((mod/"Addons/dsg_assault.pbo").read_bytes())
+            self.assertIn(r"scripts\5_Mission\Server.c", scripts)
+            self.assertFalse(any("PREVIEW" in data.decode() for data in scripts.values()))
+
+    @unittest.skipUnless(os.environ.get("DSG_TEST_SDK") == "1", "Requires the DayZ Tools compiler")
     def test_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -107,22 +177,30 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(json.loads(z.read(MISSION+"arena.json")), generate_layout(self.spec)[0])
                 prefix, terrain = read_pbo(z.read(ADDONS+"dsg_sirocco.pbo"))
                 self.assertEqual(prefix, r"dsg\sirocco")
-                self.assertEqual(terrain["sirocco.wrp"], (folder/"inspect/sirocco.wrp").read_bytes())
+                self.assertEqual(terrain["sirocco.wrp"], (folder/"inspect/compiled/sirocco.wrp").read_bytes())
                 self.assertEqual(terrain["sirocco.wrp"][:8], b"OPRW\x20\0\0\0")
+                self.assertEqual(sum(n.endswith(".rvmat") for n in terrain),25)
+                self.assertEqual(sum(n.endswith(".paa") for n in terrain),78)
+                self.assertEqual(len(terrain),105)
+                self.assertTrue(terrain["config.bin"].startswith(b"\x00raP"))
                 for name, raw in terrain.items():
                     if name.endswith(".paa"):
                         index = raw.index(b"GGATSFFO")
                         offsets = struct.unpack_from("<16I", raw, index+12)
                         for offset in filter(None, offsets):
                             w,h = struct.unpack_from("<HH", raw, offset)
-                            self.assertEqual(w,h)
-                            self.assertEqual(w*h//2, int.from_bytes(raw[offset+4:offset+7], "little"))
+                            self.assertEqual(w & 0x7fff,h)
+                            length = int.from_bytes(raw[offset+4:offset+7], "little")
+                            self.assertGreater(length,0)
+                            self.assertLessEqual(offset+7+length,len(raw))
+                            if not (w & 0x8000):
+                                self.assertEqual(max(w,4)**2 // (2 if raw[:2]==b"\x01\xff" else 1), length)
                 prefix, mode = read_pbo(z.read(ADDONS+"dsg_assault.pbo"))
                 self.assertEqual(prefix, r"dsg\assault")
                 self.assertIn(r"gui\assault.layout", mode)
                 for script in ("Config", "Rules", "Server", "Hud"):
                     self.assertIn("scripts\\5_Mission\\"+script+".c", mode)
-            build(folder/"out2", folder/"inspect2")
+            build(folder/"out2", folder/"inspect")
             self.assertEqual(source.read_bytes(), (folder/"out2/Sirocco-dev.zip").read_bytes())
 
     @unittest.skipUnless(shutil.which("g++"), "g++ needed for portable rule harness")

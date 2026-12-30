@@ -183,7 +183,10 @@ class DSGMap
             {
                 vector box[2];
                 if (!obj.GetCollisionBox(box))
+                {
+                    Print("[DSG] No collision bounds for " + row.kind);
                     return false;
+                }
                 float grade = GetGame().SurfaceY(row.x, row.z);
                 obj.SetPosition(Vector(row.x, grade - box[0][1] - 0.07, row.z));
             }

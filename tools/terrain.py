@@ -5,7 +5,9 @@ import random
 import re
 from pathlib import Path
 
-from tools.formats import paa, png, world
+import numpy as np
+from tools.formats import editable_world
+from tools.landscape import raster, relief, road_map
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "terrain"
@@ -16,6 +18,16 @@ def generate_layout(spec):
     cx, cz = spec["centre"]
     if (cx, cz) != (512, 512):
         raise ValueError("World UVs and camera require the centre at 512,512")
+    if (spec["cells"], spec["cellMetres"]) != (512, 2):
+        raise ValueError("Texture cells require a 512 by 512 grid at 2 m")
+    for width, points in spec["roads"]:
+        if not 2 <= width <= 16 or len(points) < 2:
+            raise ValueError("Invalid road width or point count")
+        for x, z in points:
+            if not (-512 <= x <= 512 and -512 <= z <= 512):
+                raise ValueError("Road outside map")
+        if any(math.dist(a, b) < 2 for a, b in zip(points, points[1:])):
+            raise ValueError("Road segments must be at least 2 m")
     layout = {"staging": spec["staging"], "objects": []}
     occupied = []
 
@@ -47,7 +59,7 @@ def generate_layout(spec):
                     add(spec["wall"], sign*half_w, t, 90, 0.4, 5.98, side)
                 else:
                     add(spec["wall"], t, sign*half_h, 0, 5.98, 0.4, side)
-    for label, name, x, z, yaw, width, depth in spec["structures"]:
+    for label, name, x, z, yaw, width, depth in spec["structures"] + spec["vehicles"]:
         add(name, x, z, yaw, width, depth, label)
     for name, points in spec["cover"].items():
         for x, z, yaw in points:
@@ -55,6 +67,9 @@ def generate_layout(spec):
             w, h = (1.2, size) if yaw == 90 else (size, 1.2)
             add(name, x, z, yaw, w, h, name)
 
+    for name, points in spec["details"].items():
+        for x,z,yaw in points:
+            add(name,x,z,yaw,0.95,0.95,name)
     for team in ("attackers", "defenders"):
         layout[team] = []
         for x, z in spec[team]:
@@ -71,44 +86,26 @@ def generate_layout(spec):
                 raise ValueError(f"Spawn {x},{z} obstructed by {label}")
         occupied.append((x-cx, z-cz, 10, 10, "spawn"))
 
-    for _ in range(spec["brushCount"]):
+    lanes = road_map(spec, 1024, 7)
+    islands = [(rng.randint(-435,435),rng.randint(-435,435)) for _ in range(145)]
+    for i in range(spec["brushCount"]):
         for attempt in range(100):
-            x, z = rng.randint(-420, 420), rng.randint(-420, 420)
-            if math.hypot(x, z) < 118 or min(abs(x-20), abs(z+20)) < 7:
+            x,z = rng.choice(islands)
+            x += round(rng.gauss(0,10))
+            z += round(rng.gauss(0,10))
+            if abs(x)>487 or abs(z)>487 or (abs(x)<99 and abs(z)<81) or lanes.getpixel((512+x,512-z)):
                 continue
             if all(abs(x-a) > w/2+3 or abs(z-b) > h/2+3 for a, b, w, h, _ in occupied):
-                add(rng.choice(spec["brush"]), x, z, rng.randrange(360), 2, 2, "brush")
+                kind = rng.choice(spec["brush"])
+                if i%7 == 0 and math.hypot(x,z)>170:
+                    kind = rng.choice(["DSG_Scrub_Outcrop","DSG_Scrub_Boulder"])
+                elif i%11 == 0:
+                    kind = "DSG_Scrub_Orchard"
+                add(kind, x, z, rng.randrange(360), 2, 2, "brush")
                 break
         else:
             raise ValueError("Brush density too high")
     return layout, occupied
-
-
-def ground(spec):
-    rng = random.Random(spec["seed"])
-    n, cell = spec["cells"], spec["cellMetres"]
-    phase = rng.random()*6
-    heights, rgb = [], bytearray()
-    for j in range(n):
-        z = (j-n//2)*cell
-        row = bytearray()
-        for i in range(n):
-            x = (i-n//2)*cell
-            # Level building pads. Dry ridges rise beyond the open approaches.
-            t = min(1, max(0, (math.hypot(x, z)-265)/175))
-            ridge = math.sin(x/49 + math.sin(z/43)+phase) + math.cos(z/36+x/91)
-            ripple = math.cos(z/12+x/15) + math.sin(x/17-z/9+phase)
-            height = spec["plateau"] + t*t*(3-2*t)*(19 + 8*ridge + 1.3*ripple)
-            heights.append(round(height, 3))
-            road = min(abs(x-20+max(0, -z-85)*0.25), abs(z+20)) < 5
-            tone = round(6*ridge + 4*ripple) + rng.randint(-8, 8)
-            if abs(x) <= 93 and abs(z) <= 73:
-                tone = tone//3-13
-            if road:
-                tone += 18
-            row.extend((188+tone, 151+tone, 103+tone))
-        rgb[:0] = row
-    return heights, bytes(rgb)
 
 
 def preview(occupied, layout):
@@ -135,25 +132,18 @@ def preview(occupied, layout):
 
 
 def generate(folder):
-    spec = json.loads((SRC / "sirocco.json").read_text())
+    spec = json.loads((SRC/"sirocco.json").read_text())
     layout, boxes = generate_layout(spec)
-    heights, image = ground(spec)
-    n = spec["cells"]
-    wrp = world(n, spec["cellMetres"], heights)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "sat.png").write_bytes(png(n, image))
-    (folder / "mask.png").write_bytes(png(n, bytes([127])*n*n*3))
-    (folder / "plan.svg").write_text(preview(boxes, layout), encoding="utf-8")
-    with (folder / "height.asc").open("w", newline="\n") as f:
-        f.write(f"ncols {n}\nnrows {n}\nxllcorner 200000\nyllcorner 0\ncellsize 2\nNODATA_value -9999\n")
-        for j in reversed(range(n)):
-            f.write(" ".join(map(str, heights[j*n:j*n+n])) + "\n")
-    (folder / "sirocco.wrp").write_bytes(wrp)
-    return layout, {
-        "config.cpp": (SRC / "config.cpp").read_bytes(),
-        "sirocco.wrp": wrp,
-        "data/p_000-000_l00.rvmat": (SRC / "ground.rvmat").read_bytes(),
-        "data/land_lco.paa": paa(n, image),
-        "data/mask_lca.paa": paa(16, bytes(16*16*3)),
-        "data/flat_nohq.paa": paa(16, bytes([128,128,255])*256)
-    }
+    source = folder/"dsg/sirocco"
+    layers = source/"data/layers"
+    layers.mkdir(parents=True, exist_ok=True)
+    heights = relief(spec)
+    if not np.isfinite(heights).all() or heights.min() < 1:
+        raise ValueError("Invalid heightfield")
+    materials = raster(spec, heights, folder, layers, (SRC/"ground.rvmat").read_text())
+    (folder/"plan.svg").write_text(preview(boxes, layout), encoding="utf-8")
+    np.savetxt(folder/"height.asc", heights[::-1], fmt="%.3f", comments="",
+               header="ncols 512\nnrows 512\nxllcorner 200000\nyllcorner 0\ncellsize 2\nNODATA_value -9999")
+    (source/"config.cpp").write_bytes((SRC/"config.cpp").read_bytes())
+    (source/"sirocco.wrp").write_bytes(editable_world(spec["cells"], spec["cellMetres"], heights, materials))
+    return layout, source

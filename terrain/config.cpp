@@ -20,6 +20,22 @@ class CfgVehicles
     {
         model = "dz\plants\bush\b_rosaCanina_1s.p3d";
     };
+    class DSG_Scrub_Orchard: DSG_Scrub_Dry
+    {
+        model = "dz\plants\tree\t_pyruscommunis_2s.p3d";
+    };
+    class DSG_Scrub_Poplar: DSG_Scrub_Dry
+    {
+        model = "dz\plants\tree\t_populusalba_2s.p3d";
+    };
+    class DSG_Scrub_Outcrop: DSG_Scrub_Dry
+    {
+        model = "dz\rocks\rock_bright_apart1.p3d";
+    };
+    class DSG_Scrub_Boulder: DSG_Scrub_Dry
+    {
+        model = "dz\rocks\rock_bright_apart2.p3d";
+    };
     class DSG_Scrub_Thorn: DSG_Scrub_Dry
     {
         model = "dz\plants\bush\b_prunusSpinosa_1s.p3d";
@@ -79,15 +95,18 @@ class CfgWorlds
         clutterDist = 50;
         noDetailDist = 65;
         fullDetailDist = 10;
-        midDetailTexture = "dsg\sirocco\data\land_lco.paa";
-        terrainNormalTexture = "dsg\sirocco\data\flat_nohq.paa";
+        midDetailTexture = "dsg\sirocco\data\sirocco_mco.paa";
+        terrainNormalTexture = "dsg\sirocco\data\global_nohq.paa";
         class UsedTerrainMaterials
         {
             material1 = "dz\surfaces\data\terrain\cp_gravel.rvmat";
+            material2 = "dz\surfaces\data\terrain\cp_dirt.rvmat";
+            material3 = "dz\surfaces\data\terrain\cp_concrete1.rvmat";
+            material4 = "dz\surfaces\data\terrain\cp_rock.rvmat";
         };
         class OutsideTerrain
         {
-            satellite = "dsg\sirocco\data\land_lco.paa";
+            satellite = "dsg\sirocco\data\outside_lco.paa";
             enableTerrainSynth = false;
             class Layers
             {

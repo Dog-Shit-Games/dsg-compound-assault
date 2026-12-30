@@ -208,7 +208,7 @@ class DSGAcceptance : DSGMission
             float y = GetGame().SurfaceY(512, 512);
             Print(string.Format("[DSG.TEST] world=%1 y=%2 ready=%3", world, y, m_Operational));
             world.ToLower();
-            if (world != "sirocco" || Math.AbsFloat(y - 38) > 0.2 || m_Arena.objects.Count() != 347)
+            if (world != "sirocco" || Math.AbsFloat(y - 38) > 0.2 || m_Arena.objects.Count() != 1015)
             {
                 Fail("world mismatch");
                 return;

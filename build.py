@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
+from tools.dayz import compile_world
 from tools.formats import pbo
 from tools.terrain import ROOT, generate
 
@@ -47,7 +48,13 @@ def validate(rules):
 def build(output, inspection):
     rules = json.loads((ROOT/"mission/assault.json").read_text())
     validate(rules)
-    layout, terrain = generate(inspection)
+    layout, source = generate(inspection)
+    terrain = compile_world(inspection, source)
+    return package(output, layout, terrain)
+
+
+def package(output, layout, terrain):
+    """Pack the two mods and a mission without reading any local SDK files."""
     scripts = {p.relative_to(ROOT/"mod").as_posix(): p.read_bytes()
                for p in (ROOT/"mod").rglob("*") if p.suffix in (".c", ".layout", ".cpp")}
     files = {
@@ -78,10 +85,13 @@ def build(output, inspection):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-config", type=Path)
+    parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
-    if args.check_config:
+    if args.source_only:
+        generate(ROOT/"build/sirocco")
+    elif args.check_config:
         validate(json.loads(args.check_config.read_text()))
         print("Configuration structure OK. DayZ resolves class and slot compatibility at runtime.")
     else:
-        count = build(ROOT/"dist", ROOT/"build")
+        count = build(ROOT/"dist", ROOT/"build/sirocco")
         print(f"Built dist/Sirocco-dev.zip with {count} placements. No DayZ runtime test performed.")

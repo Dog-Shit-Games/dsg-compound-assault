@@ -14,9 +14,11 @@ $dayz = $env:DSG_DAYZ
 if (!$dayz) { $dayz = Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\common\DayZ' }
 $diag = Join-Path $dayz 'DayZDiag_x64.exe'
 if ($Action -eq 'Test') {
-    python (Join-Path $PSScriptRoot 'build.py')
+    $python = Join-Path $root '.venv\Scripts\python.exe'
+    if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
+    & $python (Join-Path $PSScriptRoot 'build.py')
     if ($LASTEXITCODE -ne 0) { throw 'Development build failed.' }
-    python (Join-Path $PSScriptRoot 'tools\engine.py')
+    & $python (Join-Path $PSScriptRoot 'tools\engine.py')
     if ($LASTEXITCODE -ne 0) { throw 'Diagnostic acceptance failed.' }
     return
 }

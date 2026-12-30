@@ -2,6 +2,7 @@
 
 This unsigned build is for a private loopback server. Keep it off public servers.
 The automated server tests use DayZDiag from a standard DayZ installation.
+Rebuilding requires DayZ Tools and the Python dependencies in DEVELOPMENT.md.
 From the source checkout, run `./local.ps1 Test` with DayZ closed. This
 builds and checks a private server with synthetic players and exits.
 It never launches the client. Keep mission and server files separate from
