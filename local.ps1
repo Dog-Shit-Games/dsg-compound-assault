@@ -1,0 +1,72 @@
+# Windows only. Never launches a client or starts Steam.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateSet('Check','Start','Stop','Logs')][string]$Action,
+    [string]$ServerRoot = "${env:ProgramFiles(x86)}\Steam\steamapps\common\DayZServer"
+)
+$ErrorActionPreference = 'Stop'
+$root = Join-Path $PSScriptRoot 'local'
+$dist = Join-Path $PSScriptRoot 'dist'
+$exe = Join-Path $ServerRoot 'DayZServer_x64.exe'
+$state = Join-Path $root 'process.json'
+$profile = Join-Path $root 'profile'
+if ($Action -eq 'Check') {
+    foreach ($path in @($exe, "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo",
+                         "$dist\@DSG-Compound-Assault\Addons\dsg_sirocco.pbo",
+                         "$dist\mpmissions\dayzOffline.Sirocco\arena.json")) {
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            Get-Item -LiteralPath $path | Select-Object FullName, Length, @{n='Version';e={$_.VersionInfo.FileVersion}}
+        } else { Write-Warning "Missing $path" }
+    }
+    return
+}
+if ($Action -eq 'Logs') {
+    $out = Join-Path $root ("logs-" + (Get-Date -Format yyyyMMdd-HHmmss))
+    New-Item -ItemType Directory -Path $out | Out-Null
+    $logs = Get-ChildItem -LiteralPath $profile -File | Where-Object Extension -In '.RPT','.log','.ADM'
+    if (!$logs) { throw "No logs in $profile" }
+    $logs | Copy-Item -Destination $out
+    $logs | Select-String -Pattern '\[DSG\]|SCRIPT.*\(E\)|Cannot open|Cannot load|No entry|Error compiling' |
+        ForEach-Object Line
+    Write-Output "Collected privately in $out. Redact identifiers before sharing."
+    return
+}
+if ($Action -eq 'Stop') {
+    $run = Get-Content -Raw -LiteralPath $state | ConvertFrom-Json
+    $proc = Get-Process -Id $run.pid
+    if ($proc.Path -ne $run.path -or $proc.Name -ne 'DayZServer_x64' -or
+        $proc.StartTime.ToUniversalTime().Ticks.ToString() -ne $run.ticks) {
+        throw 'Process identity changed. Refusing to stop it.'
+    }
+    Stop-Process -InputObject $proc
+    $proc.WaitForExit()
+    return
+}
+if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing $exe. Specify -ServerRoot." }
+if (Test-Path -LiteralPath $state) {
+    $previous = Get-Content -Raw -LiteralPath $state | ConvertFrom-Json
+    if (Get-Process -Id $previous.pid -ErrorAction SilentlyContinue) { throw 'Previous server process still present.' }
+}
+$source = Join-Path $dist 'mpmissions\dayzOffline.Sirocco'
+$mission = Join-Path $ServerRoot 'mpmissions\dayzOffline.Sirocco'
+if (!(Test-Path -LiteralPath "$source\init.c")) { throw 'Run python build.py first.' }
+if (!(Test-Path -LiteralPath $mission)) {
+    New-Item -ItemType Directory -Path $mission | Out-Null
+    foreach ($name in 'init.c','assault.json','arena.json') {
+        Copy-Item -LiteralPath (Join-Path $source $name) -Destination $mission
+    }
+} elseif ((Get-FileHash -LiteralPath "$mission\init.c").Hash -ne (Get-FileHash -LiteralPath "$source\init.c").Hash) {
+    throw "Existing mission has different init.c. Preserve edits and reconcile $mission first."
+} else {
+    Write-Output "Using existing mission files in $mission. Generated changes are not copied over edits."
+}
+python (Join-Path $PSScriptRoot 'build.py') --check-config (Join-Path $mission 'assault.json')
+if ($LASTEXITCODE -ne 0) { throw 'Config validation failed.' }
+New-Item -ItemType Directory -Force -Path $profile | Out-Null
+$arguments = @('-ip=127.0.0.1','-port=2402','-dologs','-adminlog',
+    ('"-config=' + $dist + '\serverDZ.cfg"'), ('"-profiles=' + $profile + '"'),
+    ('"-mod=' + $dist + '\@DSG-Compound-Assault"'))
+$proc = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $ServerRoot -PassThru -WindowStyle Hidden
+@{pid=$proc.Id; path=$proc.Path; ticks=$proc.StartTime.ToUniversalTime().Ticks.ToString()} |
+    ConvertTo-Json | Set-Content -LiteralPath $state
+Write-Output "Started local process $($proc.Id). Check local.ps1 Logs for actual world load."

@@ -1,5 +1,7 @@
 # DSG Compound Assault
 
+[Build the development package](DEVELOPMENT.md) · [Local server and live test guide](LOCAL.md) · [Project board](https://github.com/orgs/Dog-Shit-Games/projects/2/views/2)
+
 DayZ Standalone mod — implementation brief for Codex
 
 Objective: Build and deliver a complete, playable asymmetric multiplayer game mode with an original custom map, using Codex automation end to end and minimizing manual map editing, asset work, compilation and testing.

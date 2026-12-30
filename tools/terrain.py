@@ -110,7 +110,7 @@ def ground(spec):
 
 def preview(occupied, layout):
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1000">',
-             '<image width="1120" height="1000" preserveAspectRatio="none" href="sat.png" x="-464" y="-524" style="width:2048px;height:2048px"/>',
+             '<image width="2048" height="2048" preserveAspectRatio="none" href="sat.png" x="-464" y="-524"/>',
              '<g transform="translate(560,500) scale(2,-2)">']
     for x, z, w, h, label in occupied:
         if label == "spawn":
