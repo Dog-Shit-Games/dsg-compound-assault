@@ -15,6 +15,8 @@ class DSGAcceptance : DSGMission
     int forfeitedSlot;
     int forfeitedDue;
     PlayerBase casualty;
+    PlayerBase survivor;
+    int survivorBloodType;
 
     override void OnUpdate(float timeslice)
     {
@@ -311,6 +313,20 @@ class DSGAcceptance : DSGMission
                 return;
             }
             Print("[DSG.TEST] converted and redeployed on wave");
+            survivor = seat.body;
+            survivorBloodType = survivor.GetStatBloodType().Get();
+            survivor.SetHealth("", "Health", 65);
+            survivor.SetHealth("", "Blood", 4200);
+            survivor.SetHealth("", "Shock", 70);
+            survivor.SetBrokenLegs(eBrokenLegs.BROKEN_LEGS);
+            survivor.GetBleedingManagerServer().DebugActivateBleedingSource(0);
+            survivor.GetStatToxicity().Set(25);
+            survivor.InsertAgent(eAgents.CHOLERA, 500);
+            if (!survivor.GetBleedingSourceCount() || !survivor.GetSingleAgentCount(eAgents.CHOLERA) || survivor.GetHealth("LeftLeg", "Health") > 1)
+            {
+                Fail("survivor injury and sickness fixture");
+                return;
+            }
             dropped = GetGame().CreateObjectEx("BandageDressing", "512 38 512", ECE_PLACE_ON_SURFACE);
             foreach (string uid, DSGSeat defender : m_Seats)
             {
@@ -352,6 +368,22 @@ class DSGAcceptance : DSGMission
                 return;
             }
             Print("[DSG.TEST] round two, cleanup and reassignment");
+            if (!survivor || !survivor.IsAlive() || survivor.GetHealth01("", "Health") < 1 || survivor.GetHealth01("", "Blood") < 1 || survivor.GetHealth01("", "Shock") < 1)
+            {
+                Fail("survivor vitals after reset");
+                return;
+            }
+            if (survivor.GetHealth01("LeftLeg", "Health") < 1 || survivor.GetBrokenLegs() != eBrokenLegs.NO_BROKEN_LEGS || survivor.GetBleedingSourceCount() || survivor.IsUnconscious())
+            {
+                Fail("survivor injuries after reset");
+                return;
+            }
+            if (survivor.GetSingleAgentCount(eAgents.CHOLERA) || survivor.HasDisease() || survivor.GetStatToxicity().Get() || survivor.GetStatBloodType().Get() != survivorBloodType)
+            {
+                Fail("survivor illness or changed blood type after reset");
+                return;
+            }
+            Print("[DSG.TEST] survivor health restored");
             for (i = 0; i < 6; i++)
             {
                 seat = m_Seats.Get(UserKey(roster[i]));

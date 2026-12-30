@@ -107,20 +107,31 @@ class DSGMission : MissionServer
     void Hold(DSGSeat seat)
     {
         PlayerBase p = seat.body;
-        p.SetAllowDamage(false);
         Strip(p);
+        Restore(p);
+        p.SetAllowDamage(false);
         p.SetPosition(HoldingPoint(seat.slot));
     }
 
     void Restore(PlayerBase p)
     {
         p.SetAllowDamage(true);
-        p.SetFullHealth();
-        p.SetHealth("", "Blood", p.GetMaxHealth("", "Blood"));
-        p.SetHealth("", "Shock", p.GetMaxHealth("", "Shock"));
+        // PlayerBase.ResetPlayer is diagnostic-only. Clear the underlying
+        // damage and infections too, or modifiers can return on the next tick.
+        p.GetStomach().ClearContents();
+        DamageSystem.ResetAllZones(p);
+        p.GetModifiersManager().ResetAll();
+        if (p.GetBrokenLegs() != eBrokenLegs.NO_BROKEN_LEGS)
+            p.SetBrokenLegs(eBrokenLegs.NO_BROKEN_LEGS);
         if (p.GetBleedingManagerServer())
             p.GetBleedingManagerServer().RemoveAllSources();
-        p.GetModifiersManager().ResetAll();
+        p.RemoveAllAgents();
+        p.m_DiseaseCount = 0;
+        int bloodType = p.GetStatBloodType().Get();
+        p.GetPlayerStats().ResetAllStats();
+        p.GetStatBloodType().Set(bloodType);
+        if (p.GetStaminaHandler())
+            p.GetStaminaHandler().SetStamina(GameConstants.STAMINA_MAX);
         if (p.IsUnconscious())
             DayZPlayerSyncJunctures.SendPlayerUnconsciousness(p, false);
         p.GetStatWater().Set(4000);
