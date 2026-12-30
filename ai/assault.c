@@ -131,6 +131,7 @@ class DSGAssaultMission : DSGMissionBase
                 bot.SetPosition(pos);
                 bot.SetMovementSpeedLimits(2, 3);
                 bot.eAI_SetAccuracy(settings.accuracyMin, settings.accuracyMax);
+                bot.eAI_SetUnlimitedReload(eAITargetType.ALL);
                 bot.eAI_SetLootingBehavior(eAILootingBehavior.NONE);
                 if (squad)
                     bot.SetGroup(squad);

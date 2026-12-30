@@ -63,6 +63,8 @@ class DSGProbe : DSGAssaultMission
         {
             if (!bot || !bot.IsAlive() || !CorrectFaction(bot, false))
                 return false;
+            if (!bot.eAI_IsTargetUnlimitedReload())
+                return false;
             GameInventory gear = bot.GetInventory();
             array<string> worn = new array<string>;
             for (int i = 0; i < gear.AttachmentCount(); i++)

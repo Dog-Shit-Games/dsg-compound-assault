@@ -2,6 +2,6 @@
   "minimumDefenders": 4,
   "additionalPlayerAttackerPercentage": 50,
   "groupSize": 4,
-  "accuracyMin": 0.15,
-  "accuracyMax": 0.35
+  "accuracyMin": 0.1875,
+  "accuracyMax": 0.4375
 }

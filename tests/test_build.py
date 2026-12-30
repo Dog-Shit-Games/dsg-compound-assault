@@ -105,6 +105,10 @@ class BuildTests(unittest.TestCase):
                         key = file.relative_to(ROOT/"mod").as_posix().replace("/", "\\")
                         self.assertEqual(files[key], file.read_bytes())
 
+    def test_bot_loadouts(self):
+        for kit in self.rules["attackers"]:
+            self.assertGreaterEqual(kit["spares"], 1, kit["weapon"])
+
     def test_settings(self):
         validate(self.rules)
         for key, bad in (("countdownSeconds", 0),

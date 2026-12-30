@@ -145,7 +145,9 @@ produce 16 bots. Each wave replaces only casualties on each route.
 Bots use weighted attacker weapons and wear a Nasdara desert hunting jacket,
 hunter pants, boonie hat and beige military boots. Human attackers keep
 their preset clothing. Set `accuracyMin` and `accuracyMax` between 0 and 1
-with the minimum no higher than the maximum. Defaults are 0.15 and 0.35.
+with the minimum no higher than the maximum. Defaults are 0.1875 and 0.4375.
+Bots have unlimited reloads against all targets. Keep at least one spare
+magazine in each attacker kit so Expansion can reload.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
 `attackers` array in `arenas.json` and at least two ordered `points`.
