@@ -125,6 +125,9 @@ class DSGAcceptance : DSGMission
         array<CargoBase> proxies = new array<CargoBase>;
         GetGame().GetObjectsAtPosition("512 38 512", 735, scene, proxies);
         int doors = 0;
+        int apartments = 0;
+        int brick = 0;
+        int wood = 0;
         int wallCount = 0;
         int bad = 0;
         foreach (Object obj : scene)
@@ -135,6 +138,12 @@ class DSGAcceptance : DSGMission
             if (building && building.GetDoorCount() > 0)
             {
                 doors += building.GetDoorCount();
+                if (obj.GetType() == "Land_Tenement_Small")
+                    apartments++;
+                if (obj.GetType() == "Land_House_2B01")
+                    brick++;
+                if (obj.GetType() == "Land_House_2W01")
+                    wood++;
                 if (!gatehouse && obj.GetType() == "Land_Mil_Guardhouse1" && !building.IsDoorLocked(0))
                 {
                     gatehouse = building;
@@ -187,8 +196,8 @@ class DSGAcceptance : DSGMission
                     bad++;
             }
         }
-        Print(string.Format("[DSG.TEST] walls=%1 doors=%2 blocked=%3",wallCount,doors,bad));
-        return gatehouse && wallCount == 109 && hits == 3 * wallCount && bad == 0 && doors > 0;
+        Print(string.Format("[DSG.TEST] walls=%1 blocked=%2 apartments=%3 brick=%4 wood=%5 doors=%6",wallCount,bad,apartments,brick,wood,doors));
+        return gatehouse && wallCount == 109 && hits == 3 * wallCount && bad == 0 && apartments == 2 && brick == 1 && wood == 1;
     }
 
     void Probe()
@@ -210,7 +219,7 @@ class DSGAcceptance : DSGMission
             float y = GetGame().SurfaceY(512, 512);
             Print(string.Format("[DSG.TEST] world=%1 y=%2 ready=%3", world, y, m_Operational));
             world.ToLower();
-            if (world != "sirocco" || Math.AbsFloat(y - 38) > 0.2 || m_Arena.objects.Count() != 1015)
+            if (world != "sirocco" || Math.AbsFloat(y - 38) > 0.2 || m_Arena.objects.Count() != 1044)
             {
                 Fail("world mismatch");
                 return;

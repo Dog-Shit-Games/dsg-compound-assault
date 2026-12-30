@@ -88,6 +88,31 @@ class BuildTests(unittest.TestCase):
                         self.assertTrue(abs(x+1.2*n-cx-a) >= w/2+1 or abs(z-cz-b) >= h/2+1,
                                         (route["gate"], n, label))
 
+    def test_compound_lanes(self):
+        self.assertEqual(self.spec["courtyard"], [90, 72])
+        layout, occupied = generate_layout(self.spec)
+        kinds = [part["kind"] for part in layout["objects"]]
+        self.assertEqual(kinds.count("Land_Tenement_Small"), 2)
+        self.assertIn("Land_House_2B01", kinds)
+        self.assertIn("Land_House_2W01", kinds)
+        routes = json.loads((ROOT/"ai/ai-assault.json").read_text())["routes"]
+        for route in routes:
+            path = [layout["attackers"][route["spawn"]], *route["points"]]
+            path = np.array(path) - self.spec["centre"]
+            # Test the entire leader path against each footprint expanded by
+            # one metre. Separating axes are X, Z and the segment normal.
+            for start, end in zip(path, path[1:]):
+                dx, dz = (end - start) / 2
+                x, z = (start + end) / 2
+                for a, b, w, h, label in occupied:
+                    if label == "spawn":
+                        continue
+                    rx, rz = w/2 + 1, h/2 + 1
+                    if abs(a-x) >= rx + abs(dx) or abs(b-z) >= rz + abs(dz):
+                        continue
+                    self.assertGreaterEqual(abs((a-x)*dz - (b-z)*dx), rx*abs(dz) + rz*abs(dx),
+                                            (route["gate"], start, end, label, a, b))
+
     def test_holding_field(self):
         layout, occupied = generate_layout(self.spec)
         sx, sz = layout["staging"]
@@ -129,7 +154,7 @@ class BuildTests(unittest.TestCase):
         a, _ = generate_layout(self.spec)
         b, _ = generate_layout(self.spec)
         self.assertEqual(a,b)
-        self.assertEqual(len(a["objects"]), 1015)
+        self.assertEqual(len(a["objects"]), 1044)
         self.spec["seed"] += 1
         self.assertNotEqual(a, generate_layout(self.spec)[0])
 

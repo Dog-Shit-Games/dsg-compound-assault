@@ -147,7 +147,7 @@ any remaining defects in the handoff.
   compiled files. Only the world compile is cached, keyed by source, compiler,
   game data and output digest. The first compile can take several minutes.
   See build/sirocco/binarize.log if it fails.
-- The mission assembles 1,015 placements from arena.json. The mod references
+- The mission assembles 1,044 placements from arena.json. The mod references
   installed models and materials. There is no baked object list, AI navigation
   or loot economy. The layout plan uses estimated envelopes.
 - Portable CI publishes terrain source. For a fresh Windows compile and
@@ -187,8 +187,9 @@ password and loopback ports 24582 and 24583. It exits automatically.
 
 Keep raw logs under build/engine private. The run's results.json gives the
 package digest, DayZ version, checks and frame counts. A pass requires the
-Sirocco load record, correct ground height, 1,015 placements, 327 panel
-raycasts, clear gates and spawns, a working guardhouse door, six kits,
+Sirocco load record, correct ground height, 1,044 placements, 327 panel
+raycasts, clear gates and spawns, a working guardhouse door, doors on both
+apartments and both two-storey houses, six kits,
 two round outcomes and resets, and clean shutdown. The server fixture
 substitutes player discovery and identity. It cannot measure network or
 rendering behavior. Its short update-rate samples use a 50 FPS cap.
@@ -234,6 +235,19 @@ sample artwork, base-game textures, credentials, signing keys or SDK code
 are included. The venue and player gear refer to installed DayZ classes by
 name. The game supplies those assets under the player's own installation.
 Review publication rights separately before any public release.
+
+The residential buildings use classes from the installed DayZ
+`structures_residential.pbo`. The two `Land_Tenement_Small` blocks replace
+the barracks. `Land_House_2B01` occupies the former infirmary lot and
+`Land_House_2W01` faces the southwest alley. The layout reserves 28 × 24,
+21 × 16 and 21 × 23 metres respectively, rounded up from model bounds of
+roughly 23.2 × 18.3, 17.7 × 11.8 and 17.0 × 19.6 metres.
+
+The north gate has staggered barrier wings, the south a divided inspection
+lane, the east a stepped loading approach and the west an offset checkpoint.
+`test_compound_lanes` checks one metre of clearance from declared footprints
+along each squad leader's route. Check actual geometry, stair access,
+upper-floor sightlines and four-bot movement through each gate in DayZ.
 
 - [DSG Design guidance](https://github.com/Dog-Shit-Games/dsg-design/blob/main/docs/licensing.md)
   informed the separation of original and referenced assets. No custom

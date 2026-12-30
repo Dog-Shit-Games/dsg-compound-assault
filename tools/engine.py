@@ -119,8 +119,8 @@ def verify(script, rpt, code):
                 r"no entry|cannot (load|open)|failed to load|missing addon|bad version", line, re.I):
             raise RuntimeError("Missing mod resource in RPT")
     markers = re.findall(r"\[DSG(?:\.TEST)?\] [^\r\n]+", script)
-    required = ["Loaded arena objects: 1015", "Lobby ready.", "world=Sirocco y=38 ready=1",
-                "panel hits=327", "walls=109 doors=48 blocked=0", "countdown, tie and team rules passed",
+    required = ["Loaded arena objects: 1044", "Lobby ready.", "world=Sirocco y=38 ready=1",
+                "panel hits=327", "walls=109 blocked=0 apartments=2 brick=1 wood=1", "countdown, tie and team rules passed",
                 "six deployed, 4/2 split", "converted and redeployed on wave", "door=Land_Mil_Guardhouse1 open=1",
                 "elimination win", "round two, cleanup and reassignment",
                 "disconnected defender returned as attacker", "late join and reconnect retained cooldown",
