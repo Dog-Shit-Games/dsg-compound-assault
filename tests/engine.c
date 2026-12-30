@@ -214,6 +214,17 @@ class DSGAcceptance : DSGMission
         int i;
         if (step == 0)
         {
+            // Force rain, then fog, without changing the gameplay draw stream.
+            m_WeatherDraw.state = 2;
+            GetGame().GetWorld().SetDate(2012, 6, 9, 23, 0);
+            KeepDaylight();
+            int year, month, day, hour, minute;
+            GetGame().GetWorld().GetDate(year, month, day, hour, minute);
+            if (hour != 12)
+            {
+                Fail("lobby daylight guard");
+                return;
+            }
             string world;
             GetGame().GetWorldName(world);
             float y = GetGame().SurfaceY(512, 512);
@@ -277,6 +288,11 @@ class DSGAcceptance : DSGMission
         }
         else if (step == 1 && m_Clock.phase == 2)
         {
+            if (GetGame().GetWeather().GetRain().GetActual() < 0.34 || GetGame().GetWeather().GetOvercast().GetActual() < 0.6)
+            {
+                Fail("rainy first round");
+                return;
+            }
             if (Defence() != 2 || m_Seats.Count() != 6)
             {
                 Fail("expected 4 attackers and 2 defenders");
@@ -371,6 +387,11 @@ class DSGAcceptance : DSGMission
         }
         else if (step == 5 && m_Clock.phase == 2 && m_Clock.roundNumber == 2)
         {
+            if (GetGame().GetWeather().GetFog().GetActual() < 0.17 || GetGame().GetWeather().GetRain().GetActual() > 0.01)
+            {
+                Fail("foggy second round or stale rain");
+                return;
+            }
             if (dropped || casualty || Defence() != 2 || !gatehouse.IsDoorClosed(0))
             {
                 Fail("loose item or roster survived reset");

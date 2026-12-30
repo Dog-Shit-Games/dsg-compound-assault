@@ -121,6 +121,18 @@ Keep all fields in both modes. Timings are whole seconds.
 `attachments` list and `spares` (0–6). Use compatible DayZ class names.
 Test changes in game to confirm items fit their slots.
 
+### Daylight and weather
+
+In both modes the server starts each round at noon on June 9 and selects
+clear skies, cloud cover, rain or fog with equal probability. Consecutive
+rounds can repeat. Rain intensity varies from 35–65% and fog density on
+foggy rounds from 18–35%. The server logs the chosen values and holds them
+until the next round. Weather uses its own random stream, so `seed` still
+controls team and gear draws independently.
+
+The server checks world time every two seconds, including in the lobby.
+Before 09:00 or from 17:00 onward it resets the clock to noon.
+
 ### AI teams, difficulty and routes
 
 One live human starts the countdown. Each round the server shuffles ready

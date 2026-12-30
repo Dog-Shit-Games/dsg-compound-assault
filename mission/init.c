@@ -1,7 +1,8 @@
 void main()
 {
     // No hive or Central Economy. This mission owns its roster and inventory.
-    GetGame().GetWorld().SetDate(2012, 6, 9, 15, 20);
+    // Clear initial lobby. DSGMission takes over at the first deployment.
+    GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
     Weather weather = GetGame().GetWeather();
     weather.MissionWeather(true);
     weather.GetOvercast().Set(0.05, 0, 86400);

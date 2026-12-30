@@ -11,6 +11,7 @@ class DSGMission : MissionServer
     protected ref DSGMap m_Arena;
     protected ref DSGClock m_Clock = new DSGClock;
     protected ref DSGDraw m_Draw = new DSGDraw;
+    protected ref DSGDraw m_WeatherDraw = new DSGDraw;
     protected ref map<string, ref DSGSeat> m_Seats = new map<string, ref DSGSeat>;
     protected ref array<PlayerBase> m_Corpses = new array<PlayerBase>;
     protected bool m_Operational;
@@ -38,8 +39,53 @@ class DSGMission : MissionServer
         m_Draw.state = m_Rules.seed;
         if (m_Draw.state == 0)
             m_Draw.state = Math.RandomInt(1, 1000000000);
+        m_WeatherDraw.state = Math.RandomInt(1, 1000000000);
         Print("[DSG] Lobby ready. Draw seed " + m_Draw.state.ToString());
         m_Operational = true;
+    }
+
+    void KeepDaylight()
+    {
+        int year, month, day, hour, minute;
+        GetGame().GetWorld().GetDate(year, month, day, hour, minute);
+        if (hour < 9 || hour >= 17)
+            GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
+    }
+
+    void RoundWeather()
+    {
+        int preset = m_WeatherDraw.Next(4);
+        float clouds = 0.05;
+        float rain = 0;
+        float fog = 0.025;
+        if (preset == 1)
+            clouds = 0.55;
+        else if (preset == 2)
+        {
+            clouds = 0.9;
+            rain = 0.35 + 0.01 * m_WeatherDraw.Next(31);
+        }
+        else if (preset == 3)
+        {
+            clouds = 0.45;
+            fog = 0.18 + 0.01 * m_WeatherDraw.Next(18);
+        }
+
+        GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
+        Weather weather = GetGame().GetWeather();
+        weather.MissionWeather(true);
+        // Pin each phenomenon until the next draw. Rain requires actual
+        // overcast inside the permitted range before it can start.
+        weather.SetRainThresholds(0.6, 1, 1);
+        weather.GetOvercast().SetLimits(clouds, clouds);
+        weather.GetOvercast().Set(clouds, 0, 86400);
+        weather.GetRain().SetLimits(rain, rain);
+        weather.GetRain().Set(rain, 0, 86400);
+        weather.GetFog().SetLimits(fog, fog);
+        weather.GetFog().Set(fog, 0, 86400);
+        if (weather.IsDynVolFogEnabled())
+            weather.SetDynVolFogDistanceDensity(fog, 0);
+        Print(string.Format("[DSG] round=%1 overcast=%2 rain=%3 fog=%4", m_Clock.roundNumber, clouds, rain, fog));
     }
 
     override void OnClientPrepareEvent(PlayerIdentity identity, out bool useDB, out vector pos, out float yaw, out int preloadTimeout)
@@ -317,7 +363,10 @@ class DSGMission : MissionServer
         m_NextTick = now + 200;
         bool heartbeat = now >= m_Heartbeat;
         if (heartbeat)
+        {
+            KeepDaylight();
             m_Heartbeat = now + 2000;
+        }
         array<Man> users = new array<Man>;
         CollectPlayers(users);
         array<DSGSeat> ready = new array<DSGSeat>;
@@ -389,6 +438,7 @@ class DSGMission : MissionServer
         }
         if (m_Clock.phase == 2 && oldPhase == 1)
         {
+            RoundWeather();
             Begin(ready);
             remaining = m_Clock.DefenceSize(ready.Count(), m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
         }
