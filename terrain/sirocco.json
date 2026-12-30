@@ -4,7 +4,7 @@
   "cellMetres": 2,
   "plateau": 38,
   "centre": [512, 512],
-  "staging": [112, 108],
+  "staging": [456, 398],
   "wall": "StaticObj_Wall_IndCnc_4",
   "courtyard": [90, 72],
   "gates": {"north": [-39,-33], "south": [15,21,27], "east": [33,39], "west": [-27,-21,-15]},

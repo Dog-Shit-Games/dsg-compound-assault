@@ -78,7 +78,7 @@ def generate_layout(spec):
             layout[team].append([cx+x, cz+z])
         if not layout[team]:
             raise ValueError("Missing " + team)
-    for x, z in layout["attackers"] + layout["defenders"] + [layout["staging"]]:
+    for x, z in layout["attackers"] + layout["defenders"]:
         if not 10 < x < 1014 or not 10 < z < 1014:
             raise ValueError("Bad spawn")
         for a, b, w, h, label in occupied:
@@ -87,6 +87,24 @@ def generate_layout(spec):
         occupied.append((x-cx, z-cz, 10, 10, "spawn"))
 
     lanes = road_map(spec, 1024, 7)
+    # HoldingPoint starts at the southwest corner. Reserve all 8 x 4 slots
+    # at 3 m intervals and a margin for the 2 m movement allowance.
+    sx, sz = layout["staging"]
+    if not (10 < sx and sx + 21 < 1014 and 10 < sz and sz + 9 < 1014):
+        raise ValueError("Staging outside map")
+    left, right = sx-3, sx+21+3
+    south, north = sz-3, sz+9+3
+    if left < cx+half_w and right > cx-half_w and south < cz+half_h and north > cz-half_h:
+        raise ValueError("Staging inside perimeter")
+    if lanes.crop((left, 1024-north, right+1, 1024-south+1)).getbbox():
+        raise ValueError("Staging on approach road")
+    x, z = (left+right)/2-cx, (south+north)/2-cz
+    width, depth = right-left, north-south
+    for a, b, w, h, label in occupied:
+        if abs(x-a) < (w+width)/2 and abs(z-b) < (h+depth)/2:
+            raise ValueError(f"Staging obstructed by {label}")
+    occupied.append((x, z, width, depth, "spawn"))
+
     islands = [(rng.randint(-435,435),rng.randint(-435,435)) for _ in range(145)]
     for i in range(spec["brushCount"]):
         for attempt in range(100):

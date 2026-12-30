@@ -404,6 +404,11 @@ class DSGAcceptance : DSGMission
                 return;
             }
             DSGSeat absent = m_Seats.Get("test" + forfeitedSlot.ToString());
+            if (seat.slot != absent.slot || vector.Distance(seat.body.GetPosition(), HoldingPoint(seat.slot)) > 2)
+            {
+                Fail("late join did not reuse vacant field position");
+                return;
+            }
             if (absent.defender || absent.deployed || absent.due <= now || Defence() != 1)
             {
                 Fail("disconnected defender kept a life");
@@ -431,6 +436,11 @@ class DSGAcceptance : DSGMission
                 return;
             }
             DSGSeat returning = m_Seats.Get("test" + forfeitedSlot.ToString());
+            if (seat.body && returning.body && seat.slot == returning.slot)
+            {
+                Fail("reconnecting players shared a field position");
+                return;
+            }
             if (returning.defender || (!returning.deployed && returning.due != forfeitedDue) || (returning.deployed && now < forfeitedDue))
             {
                 Fail("reconnecting defender regained benefits");

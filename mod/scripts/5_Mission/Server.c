@@ -47,7 +47,7 @@ class DSGMission : MissionServer
         useDB = false;
         yaw = 0;
         preloadTimeout = 10;
-        pos = "112 65 108";
+        pos = "456 39 398";
         if (m_Operational)
             pos = m_Arena.Ground(m_Arena.staging[0], m_Arena.staging[1]);
     }
@@ -79,6 +79,21 @@ class DSGMission : MissionServer
         if (seat && seat.body == player)
             LoseBody(seat);
         super.PlayerDisconnected(player, identity, uid);
+    }
+
+    // Keep round history by UID, but only connected bodies occupy field slots.
+    int FreeHoldingSlot()
+    {
+        array<int> occupied = new array<int>;
+        foreach (string uid, DSGSeat member : m_Seats)
+        {
+            if (UserKey(member.body) == uid)
+                occupied.Insert(member.slot);
+        }
+        int index = 0;
+        while (occupied.Find(index) != -1)
+            index++;
+        return index;
     }
 
     vector HoldingPoint(int index)
@@ -311,12 +326,12 @@ class DSGMission : MissionServer
             if (!seat)
             {
                 seat = new DSGSeat;
-                seat.slot = m_Seats.Count();
                 m_Seats.Set(id, seat);
             }
             if (seat.body != p)
             {
                 LoseBody(seat);
+                seat.slot = FreeHoldingSlot();
                 seat.body = p;
                 if (p.IsAlive())
                     Hold(seat);

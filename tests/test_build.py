@@ -10,7 +10,7 @@ import unittest
 import zipfile
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from build import ADDONS, MISSION, ROOT, build, package, validate
 from tools.terrain import generate_layout, generate
@@ -55,6 +55,29 @@ class BuildTests(unittest.TestCase):
         self.spec["attackers"][0] = [-164, -73]
         self.spec["defenders"][0] = [-58, 44]
         with self.assertRaisesRegex(ValueError, "Dispatch"):
+            generate_layout(self.spec)
+
+    def test_holding_field(self):
+        layout, occupied = generate_layout(self.spec)
+        sx, sz = layout["staging"]
+        cx, cz = self.spec["centre"]
+        lanes = Image.new("L", (1024, 1024))
+        routes = json.loads((ROOT/"ai/ai-assault.json").read_text())["routes"]
+        for route in routes:
+            path = [layout["attackers"][route["spawn"]], *route["points"]]
+            ImageDraw.Draw(lanes).line(list(map(tuple, path)), fill=255, width=20)
+        self.assertIsNone(lanes.crop((sx-3, sz-3, sx+25, sz+13)).getbbox())
+        for i in range(32):
+            x, z = sx + 3*(i%8), sz + 3*(i//8)
+            self.assertLess(z + 3, cz - self.spec["courtyard"][1])
+            for a, b, w, h, label in occupied:
+                if label != "spawn":
+                    self.assertTrue(abs(x-cx-a) >= w/2+3 or abs(z-cz-b) >= h/2+3, (i, label))
+            for a, b in layout["attackers"]:
+                self.assertGreater(np.hypot(x-a, z-b), 40)
+        # A prop at slot 31 must fail even when the origin is unobstructed.
+        self.spec["details"]["StaticObj_Misc_Pallets2"] = [[sx+21-cx, sz+9-cz, 0]]
+        with self.assertRaisesRegex(ValueError, "Staging obstructed"):
             generate_layout(self.spec)
 
     def test_engine_failures_cannot_pass(self):
@@ -103,6 +126,9 @@ class BuildTests(unittest.TestCase):
             self.assertGreater(heights.max(), 95)
             self.assertGreater(heights.min(), 0)
             self.assertTrue(np.all(heights[220:293,211:302] == 38))
+            sx, sz = layout["staging"]
+            field = heights[(sz-3)//2:(sz+13)//2+1, (sx-3)//2:(sx+25)//2+1]
+            self.assertLess(np.max(np.abs(field - self.spec["plateau"])), 0.5)
             for x,z in layout["attackers"] + layout["defenders"]:
                 self.assertEqual(heights[z//2,x//2],38)
             with Image.open(folder/"mask.png") as mask:
