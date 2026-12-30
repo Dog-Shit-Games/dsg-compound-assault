@@ -13,9 +13,9 @@ $profile = Join-Path $root 'profile'
 $dayz = $env:DSG_DAYZ
 if (!$dayz) { $dayz = Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\common\DayZ' }
 $diag = Join-Path $dayz 'DayZDiag_x64.exe'
+$python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
 if ($Action -eq 'Test') {
-    $python = Join-Path $root '.venv\Scripts\python.exe'
-    if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
     & $python (Join-Path $PSScriptRoot 'build.py')
     if ($LASTEXITCODE -ne 0) { throw 'Development build failed.' }
     & $python (Join-Path $PSScriptRoot 'tools\engine.py')
@@ -77,7 +77,7 @@ if (!(Test-Path -LiteralPath $mission)) {
 } else {
     Write-Output "Using existing mission files in $mission. Generated changes are not copied over edits."
 }
-python (Join-Path $PSScriptRoot 'build.py') --check-config (Join-Path $mission 'assault.json')
+& $python (Join-Path $PSScriptRoot 'build.py') --check-config (Join-Path $mission 'assault.json')
 if ($LASTEXITCODE -ne 0) { throw 'Config validation failed.' }
 New-Item -ItemType Directory -Force -Path $profile | Out-Null
 $arguments = @('-ip=127.0.0.1','-port=2402','-dologs','-adminlog',
