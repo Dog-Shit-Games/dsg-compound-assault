@@ -3,7 +3,6 @@
   "roundSeconds": 900,
   "resultSeconds": 15,
   "respawnSeconds": 30,
-  "respawnMode": "wave",
   "seed": 0,
   "attackers": [
     {

@@ -66,26 +66,25 @@ int main() {
     tick(99,0,0); assert(c.phase==0);
     tick(110,6,0); tick(210,6,0);
     assert(c.phase==2 && c.roundNumber==1 && c.start==30210 && c.until==31210);
-    assert(c.Eligible(215,100,true)==30210);
-    assert(c.Eligible(215,100,false)==30210);
-    assert(c.Eligible(30209,100,false)==30309);
-    assert(c.Eligible(30210,100,true)==30310);
+    assert(c.NextAIWave(215,100)==30210);
+    assert(c.NextAIWave(30210,100)==30310);
     DSGLife attacker;
-    attacker.Lose(c.start);
-    assert(!attacker.CanSpawn(30209) && attacker.CanSpawn(30210));
-    assert(c.Eligible(30310,100,true)==30410);
-    assert(c.Eligible(30215,100,false)==30315);
+    assert(!attacker.CanSpawn(30209,c.start) && attacker.CanSpawn(30210,c.start));
+    attacker.Assign(false);
+    assert(!attacker.CanSpawn(30211,c.start));
+    attacker.Lose();
+    assert(attacker.CanSpawn(30212,c.start));
     DSGLife life;
     life.Assign(true);
     assert(life.defender && life.deployed);
-    life.Lose(310);
-    life.Lose(420);
-    assert(!life.defender && !life.deployed && !life.CanSpawn(309) && life.CanSpawn(310));
+    life.Lose();
+    life.Lose(); // Death and body replacement can both report the loss.
+    assert(!life.defender && life.CanSpawn(30215,c.start));
     life.Assign(false);
-    assert(!life.defender && !life.CanSpawn(600));
+    assert(!life.defender && !life.CanSpawn(30216,c.start));
     DSGLife late;
-    late.Lose(700);
-    assert(!late.CanSpawn(699) && late.CanSpawn(700));
+    assert(late.CanSpawn(30217,c.start));
+    assert(c.NextAIWave(30217,100)==30310);
     tick(31209,1,1); assert(c.phase==2);
     tick(31210,4,0); assert(c.phase==3 && c.outcome==1);
     tick(31230,3,1); assert(c.outcome==1);
@@ -101,5 +100,5 @@ int main() {
         assert(r>=0 && r<100 && r==b.Next(100));
         if (!i) assert(r==7);
     }
-    std::puts("Shared integer rules passed: team sizes, phases, waves, cooldown, conversion, timer tie, reset and seeded draws");
+    std::puts("Shared integer rules passed: team sizes, phases, AI waves, immediate human respawns, conversion, timer tie, reset and seeded draws");
 }

@@ -120,17 +120,12 @@ class DSGMissionBase : MissionServer
         m_player.SetAllowDamage(false);
     }
 
-    int NextSpawn()
-    {
-        return m_Clock.Eligible(GetGame().GetTime(), m_Rules.respawnSeconds * 1000, m_Rules.respawnMode == "wave");
-    }
-
     void LoseBody(DSGSeat seat)
     {
         if (seat.body && !seat.body.IsAlive() && m_Corpses.Find(seat.body) == -1)
             m_Corpses.Insert(seat.body);
         if (m_Clock.phase == 2)
-            seat.Lose(NextSpawn());
+            seat.Lose();
         seat.body = null;
         seat.lastStatus = "";
     }
@@ -273,18 +268,9 @@ class DSGMissionBase : MissionServer
             ready[i] = ready[j];
             ready[j] = swap;
         }
-        foreach (string uid, DSGSeat seat : m_Seats)
-        {
-            if (!seat.body || !seat.body.IsAlive())
-                seat.Lose(NextSpawn());
-        }
-        for (int k = 0; k < count && m_Operational; k++)
-        {
-            if (k < defence)
-                Deploy(ready[k], true);
-            else
-                ready[k].Lose(m_Clock.start);
-        }
+        // Attackers remain in staging until the opening preparation ends.
+        for (int k = 0; k < defence && m_Operational; k++)
+            Deploy(ready[k], true);
     }
 
     void Clean()
@@ -342,12 +328,8 @@ class DSGMissionBase : MissionServer
             label = role + "   /   " + TimeLabel(m_Clock.until - now) + "   /   Defenders " + remaining.ToString();
             if (now < m_Clock.start)
                 label = role + "   /   Attack begins in " + TimeLabel(m_Clock.start - now);
-            if (seat.due >= 0 && (now >= m_Clock.start || seat.due > m_Clock.start || !seat.body.IsAlive()))
-            {
-                label += "   /   Spawn " + TimeLabel(seat.due - now);
-                if (!seat.body.IsAlive())
-                    label += "   /   Select Respawn";
-            }
+            if (!seat.body.IsAlive())
+                label += "   /   Select Respawn";
         }
         if (m_Clock.phase == 3)
         {
@@ -421,7 +403,7 @@ class DSGMissionBase : MissionServer
                 if (m_Corpses.Find(p) == -1)
                     m_Corpses.Insert(p);
                 if (m_Clock.phase == 2)
-                    seat.Lose(NextSpawn());
+                    seat.Lose();
                 continue;
             }
             ready.Insert(seat);
@@ -446,7 +428,7 @@ class DSGMissionBase : MissionServer
             }
             online++;
             if (participant.deployed && !participant.body.IsAlive())
-                participant.Lose(NextSpawn());
+                participant.Lose();
             if (participant.defender)
                 remaining++;
         }
@@ -474,7 +456,7 @@ class DSGMissionBase : MissionServer
                 continue;
             if (!m_Operational)
                 return;
-            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now))
+            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start))
                 Deploy(member, false);
             if (m_Clock.phase == 3 && member.body.IsAlive())
                 member.body.SetAllowDamage(false);

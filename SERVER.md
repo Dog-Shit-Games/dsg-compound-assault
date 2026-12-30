@@ -97,8 +97,7 @@ Keep all fields. Timings are whole seconds.
 | `countdownSeconds` | 20 | Wait before defenders deploy, 1–600. |
 | `roundSeconds` | 900 | Survival time after attackers deploy, 1–7200. |
 | `resultSeconds` | 15 | Result display before reset, 1–600. |
-| `respawnSeconds` | 30 | Wave interval or individual delay, 1–600. |
-| `respawnMode` | `"wave"` | Human attackers use `"wave"` or `"cooldown"`. AI reinforcements always use waves. |
+| `respawnSeconds` | 30 | AI reinforcement interval in seconds, 1–600. |
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
 `attackers` and `defenders` each need 1–100 kits. Set each kit's relative
@@ -134,7 +133,9 @@ waves start at that point. Losing the last defender still ends the round
 during preparation.
 
 Late arrivals and eliminated defenders join the attackers while the round
-continues. Human attackers use `respawnMode`. Each deployment assigns a
+continues. Once the attack begins, human attackers deploy with gear
+as soon as their character is available. The server ignores the legacy
+respawnMode setting. Each deployment assigns a
 separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.
 

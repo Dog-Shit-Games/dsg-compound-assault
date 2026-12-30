@@ -164,7 +164,7 @@ class DSGAssaultMission : DSGMissionBase
         if (now >= waveAt)
         {
             Wave();
-            waveAt = m_Clock.Eligible(now, m_Rules.respawnSeconds * 1000, true);
+            waveAt = m_Clock.NextAIWave(now, m_Rules.respawnSeconds * 1000);
         }
     }
 }

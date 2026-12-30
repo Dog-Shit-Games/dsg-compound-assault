@@ -21,8 +21,6 @@ def validate(rules):
         value = rules.get(key)
         if type(value) is not int or not low <= value <= high:
             raise ValueError(f"{key} must be an integer in {low}..{high}")
-    if rules.get("respawnMode") not in ("wave", "cooldown"):
-        raise ValueError("respawnMode must be wave or cooldown")
     for role in ("attackers", "defenders"):
         kits = rules.get(role)
         if not isinstance(kits, list) or not 1 <= len(kits) <= 100:

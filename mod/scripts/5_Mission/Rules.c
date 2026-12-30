@@ -33,12 +33,10 @@ class DSGClock
         return count - (excess * additionalPlayerAttackerPercentage + 99) / 100;
     }
 
-    int Eligible(int now, int interval, bool waves)
+    int NextAIWave(int now, int interval)
     {
-        if (now < start && (waves || now + interval < start))
+        if (now < start)
             return start;
-        if (!waves)
-            return now + interval;
         return now + interval - ((now - start) % interval);
     }
 
@@ -97,28 +95,22 @@ class DSGLife
 {
     bool defender = false;
     bool deployed = false;
-    int due = -1;
 
     void Assign(bool defence)
     {
         defender = defence;
         deployed = true;
-        due = -1;
     }
 
-    void Lose(int eligible)
+    void Lose()
     {
-        // Duplicate death, body replacement and logout events cannot postpone a wave.
-        if (!deployed && due >= 0)
-            return;
         defender = false;
         deployed = false;
-        due = eligible;
     }
 
-    bool CanSpawn(int now)
+    bool CanSpawn(int now, int attackStart)
     {
-        return !deployed && due >= 0 && now >= due;
+        return !deployed && now >= attackStart;
     }
 }
 
