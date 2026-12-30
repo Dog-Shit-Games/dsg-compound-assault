@@ -1,7 +1,7 @@
 # Windows only. Never launches a client or starts Steam.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Check','Start','Stop','Logs')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('Check','Test','Start','Stop','Logs')][string]$Action,
     [string]$ServerRoot = "${env:ProgramFiles(x86)}\Steam\steamapps\common\DayZServer"
 )
 $ErrorActionPreference = 'Stop'
@@ -10,8 +10,23 @@ $dist = Join-Path $PSScriptRoot 'dist'
 $exe = Join-Path $ServerRoot 'DayZServer_x64.exe'
 $state = Join-Path $root 'process.json'
 $profile = Join-Path $root 'profile'
+$dayz = $env:DSG_DAYZ
+if (!$dayz) { $dayz = Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\common\DayZ' }
+$diag = Join-Path $dayz 'DayZDiag_x64.exe'
+if ($Action -eq 'Test') {
+    python (Join-Path $PSScriptRoot 'build.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Development build failed.' }
+    python (Join-Path $PSScriptRoot 'tools\engine.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Diagnostic acceptance failed.' }
+    return
+}
 if ($Action -eq 'Check') {
-    foreach ($path in @($exe, "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo",
+    if (!(Test-Path -LiteralPath $exe)) {
+        Write-Output 'Standalone DayZ Server unavailable for Start. Test uses DayZDiag independently.'
+    } else {
+        Get-Item -LiteralPath $exe | Select-Object FullName, Length, @{n='Version';e={$_.VersionInfo.FileVersion}}
+    }
+    foreach ($path in @($diag, "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo",
                          "$dist\@DSG-Compound-Assault\Addons\dsg_sirocco.pbo",
                          "$dist\mpmissions\dayzOffline.Sirocco\arena.json")) {
         if (Test-Path -LiteralPath $path -PathType Leaf) {
@@ -52,7 +67,7 @@ $mission = Join-Path $ServerRoot 'mpmissions\dayzOffline.Sirocco'
 if (!(Test-Path -LiteralPath "$source\init.c")) { throw 'Run python build.py first.' }
 if (!(Test-Path -LiteralPath $mission)) {
     New-Item -ItemType Directory -Path $mission | Out-Null
-    foreach ($name in 'init.c','assault.json','arena.json') {
+    foreach ($name in 'init.c','assault.json','arena.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $mission
     }
 } elseif ((Get-FileHash -LiteralPath "$mission\init.c").Hash -ne (Get-FileHash -LiteralPath "$source\init.c").Hash) {

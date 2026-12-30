@@ -10,6 +10,7 @@ import zipfile
 
 from build import ADDONS, MISSION, ROOT, build, validate
 from tools.terrain import generate_layout
+from tools.engine import stage, verify
 
 
 def read_pbo(data):
@@ -51,11 +52,25 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Dispatch"):
             generate_layout(self.spec)
 
+    def test_engine_failures_cannot_pass(self):
+        rpt = "Loading landscape 'Sirocco'\nTermination successfully completed"
+        for failure in ("Virtual Machine Exception", "SCRIPT    (E): Bad mission", "[DSG.TEST] FAIL step=2"):
+            with self.subTest(failure=failure), self.assertRaisesRegex(RuntimeError, "script error"):
+                verify(failure + "\n[DSG.TEST] PASS", rpt, 0)
+        with self.assertRaisesRegex(RuntimeError, "shutdown"):
+            verify("[DSG.TEST] PASS", rpt, 1)
+        with self.assertRaisesRegex(RuntimeError, "world load"):
+            verify("[DSG.TEST] PASS", "Termination successfully completed", 0)
+        with self.assertRaisesRegex(RuntimeError, "mod resource"):
+            verify("", rpt + "\nCannot load dsg/sirocco/data/land_lco.paa", 0)
+        with self.assertRaisesRegex(RuntimeError, "Missing evidence"):
+            verify("[DSG.TEST] PASS", rpt, 0)
+
     def test_layout(self):
         a, _ = generate_layout(self.spec)
         b, _ = generate_layout(self.spec)
         self.assertEqual(a,b)
-        self.assertEqual(len(a["objects"]), 307)
+        self.assertEqual(len(a["objects"]), 347)
         self.spec["seed"] += 1
         self.assertNotEqual(a, generate_layout(self.spec)[0])
 
@@ -74,10 +89,17 @@ class BuildTests(unittest.TestCase):
             folder = Path(tmp)
             build(folder/"out", folder/"inspect")
             source = folder/"out/Sirocco-dev.zip"
+            mod = folder/"staged/@DSG-Compound-Assault"
+            mission = folder/"staged/dayzOffline.Sirocco"
+            _, manifest = stage(source, mod, mission)
+            self.assertNotIn("DSGAcceptance", (mission/"init.c").read_text())
+            self.assertEqual(len(list(mod.rglob("*.pbo"))), 2)
+            self.assertIn(ADDONS + "dsg_sirocco.pbo", manifest)
             with zipfile.ZipFile(source) as z:
                 names = set(z.namelist())
                 self.assertEqual(names, {ADDONS+"dsg_sirocco.pbo", ADDONS+"dsg_assault.pbo",
                     MISSION+"init.c", MISSION+"arena.json", MISSION+"assault.json",
+                    MISSION+"cfgundergroundtriggers.json", MISSION+"cfgeffectarea.json",
                     "LOCAL.md", "serverDZ.cfg", "SHA256SUMS"})
                 for line in z.read("SHA256SUMS").decode().splitlines():
                     digest, path = line.split("  ")

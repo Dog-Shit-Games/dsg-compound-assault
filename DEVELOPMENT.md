@@ -21,14 +21,14 @@ plan.svg and sat.png together. The drawing uses estimated building envelopes.
 ## Design
 
 - **World** — terrain/sirocco.json describes an original 1,024 m square
-  landscape, a level 180 × 140 m compound, entries, courtyards, spawn
+  landscape, a level 180 × 144 m compound, entries, courtyards, spawn
   locations, cover and seeded scrub. The generator checks coordinates, gate
   alignment, estimated clearances and role boundaries. Edit the inputs and
   rebuild. Do not edit dist in place.
 - **Terrain export** — tools/formats.py writes an OPRW 32 heightfield with a
   single gravel layer, an ENFI surface grid and empty road and model tables.
   The terrain material uses a generated ochre satellite texture and a flat
-  normal. The server places the 307 objects from arena.json once on mission
+  normal. The server places the 347 objects from arena.json once on mission
   initialization. An empty baked object table is intentional. The current
   world has no AI navigation or loot economy.
 - **Inspection** — build/ contains height.asc (southwest origin, 2 m cells,
@@ -51,6 +51,38 @@ plan.svg and sat.png together. The drawing uses estimated building envelopes.
   CI checks config, geometry, package contents, hashes, two identical builds
   and the shared rules. Windows runtime checks stay separate.
 
+## Headless acceptance on Windows
+
+Run `./local.ps1 Test` with DayZ closed. It builds the ZIP and runs
+`python tools/engine.py`. The latter command can test an already built
+ZIP. Both use the diagnostic executable bundled with DayZ. Set DSG_DAYZ
+to the folder containing DayZDiag_x64.exe for a nonstandard installation.
+A separate DayZ Server or DayZ Tools installation is unnecessary for this test.
+
+The runner follows the [Overland diagnostic workflow](https://github.com/Dog-Shit-Games/dsg-overland-vehicles/blob/b4c4cc46e58a2212422c4efdc7ee31dc26d40c68/tools/bench.py).
+It checks the archive manifest, stages unmodified PBOs and the mission in
+a fresh scratch directory, and adds a temporary server subclass to the
+scratch mission. The subclass supplies a roster of local DayZ characters
+and stable test IDs. No test commands are included in the mod. The server
+runs silently on a private desktop with its own profile, storage, generated
+password and loopback ports 24582 and 24583. It exits automatically.
+
+Keep raw logs under build/engine private. The run's results.json gives the
+package digest, DayZ version, checks and frame counts. A pass requires the
+Sirocco load record, correct ground height, 347 placements, 327 panel
+raycasts, clear gates and spawns, a working guardhouse door, six kits,
+two round outcomes and resets, and clean shutdown. The server fixture
+substitutes player discovery and identity. It cannot measure network or
+rendering behavior. Its short update-rate samples use a 50 FPS cap.
+
+A stock ChernarusPlus diagnostic run reproduced the PluginConfigDebugProfile
+startup trace and single BunkerBroadcastManager shutdown leak. The runner
+allows those signatures and fails on other script errors. Sirocco has no AI
+navigation mesh, so DayZ reports an unavailable mesh at startup. This PvP
+mission does not spawn infected or wildlife. See [Bohemia's navigation guide](https://community.bistudio.com/wiki/DayZ%3AGenerating_navigation_mesh)
+before adding any AI. Headless rendering and stock resource diagnostics
+remain in the raw RPT for inspection.
+
 ## Local server helper
 
 The following commands are for a later test session. Use an isolated copy of
@@ -68,7 +100,7 @@ its path and creation time. This mission has no persistent database.
 
 ## Acceptance still required
 
-Issue #4 remains open until DayZ loads a clean build. Verify the material,
+Verify the material appearance,
 world boundaries, original structure layout, door access, ramps, stairs, brush
 heights, line of sight, role spawns and HUD in the engine. The colour palette
 uses vanilla gravel and original procedural inputs. A visual pass may reveal

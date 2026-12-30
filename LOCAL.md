@@ -1,9 +1,11 @@
 # Sirocco local development build
 
 This unsigned build is for a private loopback server. Keep it off public servers.
-The terrain uses the new Sirocco exporter. Confirm that DayZ accepts the world,
-materials and scripts before relying on it. Never distribute server files or
-credentials with a client mod.
+The automated server tests use DayZDiag from a standard DayZ installation.
+From the source checkout, run `./local.ps1 Test` with DayZ closed. This
+builds and checks a private server with synthetic players and exits.
+It never launches the client. Keep mission and server files separate from
+the client mod.
 
 ## Run locally
 
