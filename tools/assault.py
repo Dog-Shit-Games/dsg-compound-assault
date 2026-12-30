@@ -126,7 +126,7 @@ def main():
     port = free_port()
     print(f"Local server 127.0.0.1:{port}", flush=True)
     password = secrets.token_hex(12)
-    config.write_text(cfg.replace("maxPlayers = 32;", "maxPlayers = 1;") +
+    config.write_text(cfg +
                       f'\nBattlEye=0;\nallowFilePatching=0;\nsteamQueryPort={port+3};\ninstanceId=919;\n'
                       f'password="{password}";\n')
     args = ["-server", "-headlessMode=1", "-noSound", "-noSplash", "-noBE", "-limitFPS=50",

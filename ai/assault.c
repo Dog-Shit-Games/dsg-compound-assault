@@ -8,6 +8,8 @@ class DSGRoute
 
 class DSGAssaultOptions
 {
+    int minimumDefenders = 4;
+    int additionalPlayerAttackerPercentage = 50;
     int groupSize;
     float accuracyMin;
     float accuracyMax;
@@ -44,13 +46,12 @@ class DSGPractice : DSGMission
         super.OnInit();
         if (!m_Operational)
             return;
-        m_Clock.minimumPlayers = 1;
         string reason;
         settings = new DSGAssaultOptions;
-        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena))
+        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena) || !m_Clock.ConfigurePractice(settings.minimumDefenders, settings.additionalPlayerAttackerPercentage))
         {
             m_Operational = false;
-            Error("[DSG.AI] Invalid routes or difficulty " + reason);
+            Error("[DSG.AI] Invalid ai-assault.json " + reason);
             return;
         }
         // The WRP is bare terrain. Refresh the arena after all runtime objects settle.
@@ -70,17 +71,35 @@ class DSGPractice : DSGMission
         super.Begin(ready);
         if (!m_Operational)
             return;
-        eAIGroup.GetGroupByLeader(ready[0].body).SetFaction(new eAIFactionWest());
         bots.Resize(settings.routes.Count() * settings.groupSize);
         waveAt = m_Clock.start;
-        Print("[DSG.AI] Defender deployed");
+        Print("[DSG.AI] Humans deployed " + ready.Count().ToString());
+    }
+
+    override vector DeploymentPoint(float x, float z, bool defence)
+    {
+        // Bot waves form a line along X at the attacker origin.
+        if (!defence)
+            z += 6;
+        return super.DeploymentPoint(x, z, defence);
     }
 
     override void Deploy(DSGSeat seat, bool defence)
     {
-        if (defence && m_Arena.defenders.Count() > 2)
-            m_DefenceSlot = 2;
         super.Deploy(seat, defence);
+        if (!m_Operational)
+            return;
+        // Expansion factions belong to groups. Never switch other members' teams.
+        eAIGroup group = seat.body.GetGroup();
+        if (!group || group.Count() > 1)
+        {
+            group = eAIGroup.CreateGroup();
+            seat.body.SetGroup(group);
+        }
+        if (defence)
+            group.SetFaction(new eAIFactionWest());
+        else
+            group.SetFaction(new eAIFactionEast());
         Print("[DSG.AI] Deployment position " + seat.body.GetPosition().ToString());
     }
 

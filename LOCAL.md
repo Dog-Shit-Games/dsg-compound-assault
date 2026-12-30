@@ -28,19 +28,21 @@ primary display session use ` .\local.ps1 Start -AI -Primary `. Exit the
 client completely to end the private diagnostic server. The standalone
 server and its Stop command are independent of this mode.
 
-One connected player starts a 20-second countdown inside the compound.
-Stay at the spawn point until the countdown ends. The server then issues
-the contractor kit. Survive 15 minutes against four pairs
-entering through the gates. Dead attackers return on 30-second waves.
-Your death ends the round. Select Respawn to play again. A new round
-starts after cleanup when a live player is ready.
+One connected player starts a 20-second countdown in the staging field.
+The local launcher opens one client. For multiplayer hosting, see
+[the AI server setup](SERVER.md#choose-one-mode). Up to four humans
+defend together by default. With six humans, five defend and one attacks.
+All four AI pairs attack. Defenders must survive 15 minutes. Losing the
+last defender ends the round. Select Respawn after death. If defenders
+remain, you return as an attacker on the default 30-second wave.
 
-Change group size, accuracy and ordered approach points in
+Change the human team split, group size, accuracy and ordered approach points in
 [ai/ai-assault.json](ai/ai-assault.json). Each route uses a zero-based
 attacker spawn index and absolute east/north coordinates in metres.
 Keep the four default pairs for the headless regression scenario.
 Edit timing and weighted kits in mission/assault.json and rebuild.
-The AI mission always uses synchronized waves. The ordinary PvP mission
+Bots always use synchronized waves. Human attackers follow respawnMode.
+The ordinary PvP mission
 retains its three-player minimum and both respawn modes.
 
 [tools/assault.py](tools/assault.py) verifies and stages the ZIP under

@@ -153,6 +153,11 @@ class DSGMission : MissionServer
         p.GetStatEnergy().Set(4000);
     }
 
+    vector DeploymentPoint(float x, float z, bool defence)
+    {
+        return m_Arena.Ground(x, z);
+    }
+
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
@@ -181,7 +186,7 @@ class DSGMission : MissionServer
         if (offset == 4) dz = -2;
         Strip(p);
         Restore(p);
-        p.SetPosition(m_Arena.Ground(origin[0]+dx, origin[1]+dz));
+        p.SetPosition(DeploymentPoint(origin[0]+dx, origin[1]+dz, defence));
         DSGKit kit = m_Rules.Choose(defence, m_Draw);
         if (!kit || !kit.Issue(p))
         {

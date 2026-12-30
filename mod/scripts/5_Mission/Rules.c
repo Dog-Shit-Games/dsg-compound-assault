@@ -2,16 +2,33 @@
 class DSGClock
 {
     int minimumPlayers = 3;
+    int minimumDefenders = 0; // Zero selects the standalone PvP ratios.
+    int additionalPlayerAttackerPercentage = 0;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
     int start = 0;
     int outcome = 0; // 1 attack, 2 defence, 3 abandoned
     int roundNumber = 0;
 
+    bool ConfigurePractice(int minimum, int percentage)
+    {
+        if (minimum < 1 || minimum > 32 || percentage < 0 || percentage > 100)
+            return false;
+        minimumPlayers = 1;
+        minimumDefenders = minimum;
+        additionalPlayerAttackerPercentage = percentage;
+        return true;
+    }
+
     int DefenceSize(int count, int cutoff, int small, int large)
     {
-        if (minimumPlayers == 1 && count == 1)
-            return 1;
+        if (minimumDefenders > 0)
+        {
+            if (count <= minimumDefenders)
+                return count;
+            int excess = count - minimumDefenders;
+            return count - (excess * additionalPlayerAttackerPercentage + 99) / 100;
+        }
         if (count < 3)
             return 0;
         int groupSize = large + 1;

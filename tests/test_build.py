@@ -57,6 +57,30 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Dispatch"):
             generate_layout(self.spec)
 
+    def test_practice_positions(self):
+        settings = json.loads((ROOT/"ai/ai-assault.json").read_text())
+        self.assertEqual(settings["minimumDefenders"], 4)
+        self.assertEqual(settings["additionalPlayerAttackerPercentage"], 50)
+        layout, occupied = generate_layout(self.spec)
+        cx, cz = self.spec["centre"]
+        # All five rotating slots per origin, including the human attacker offset.
+        positions = set()
+        for team, shift in (("defenders", 0), ("attackers", 6)):
+            self.assertGreaterEqual(5 * len(layout[team]), 32)
+            for x, z in layout[team]:
+                for dx, dz in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)):
+                    px, pz = x + dx, z + dz + shift
+                    self.assertNotIn((px, pz), positions)
+                    positions.add((px, pz))
+                    for a, b, w, h, label in occupied:
+                        if label != "spawn":
+                            self.assertTrue(abs(px-cx-a) >= w/2+1 or abs(pz-cz-b) >= h/2+1,
+                                            (px, pz, label))
+        for route in settings["routes"]:
+            x, z = layout["attackers"][route["spawn"]]
+            for n in range(settings["groupSize"]):
+                self.assertGreaterEqual(min(np.hypot(px-x-1.2*n, pz-z) for px, pz in positions), 4)
+
     def test_holding_field(self):
         layout, occupied = generate_layout(self.spec)
         sx, sz = layout["staging"]
