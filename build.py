@@ -53,6 +53,8 @@ def build(output, inspection):
     files = {
         ADDONS + "dsg_sirocco.pbo": pbo(r"dsg\sirocco", terrain),
         ADDONS + "dsg_assault.pbo": pbo(r"dsg\assault", scripts),
+        MISSION + "cfgundergroundtriggers.json": b'{"Triggers":[]}',
+        MISSION + "cfgeffectarea.json": b'{"Areas":[],"SafePositions":[]}',
         MISSION + "init.c": (ROOT/"mission/init.c").read_bytes(),
         MISSION + "arena.json": json.dumps(layout, indent=2).encode(),
         MISSION + "assault.json": (ROOT/"mission/assault.json").read_bytes(),

@@ -20,11 +20,14 @@ def generate_layout(spec):
     occupied = []
 
     def add(name, x, z, yaw, w, h, label):
-        if not re.fullmatch(r"(Land|StaticObj|BushHard|BushSoft)_\w+", name):
+        if not re.fullmatch(r"(Land|StaticObj|DSG_Scrub)_\w+", name):
             raise ValueError(name)
         if abs(x)+w/2 >= cx or abs(z)+h/2 >= cz or not 0 <= yaw < 360:
             raise ValueError(f"Invalid placement {label} {x},{z}")
         for a, b, width, depth, other in occupied:
+            # Adjacent perpendicular perimeter panels share a corner.
+            if label in ("east", "west") and other in ("north", "south"):
+                continue
             if abs(x-a) < (w+width)/2-0.01 and abs(z-b) < (h+depth)/2-0.01:
                 raise ValueError(f"{label} intersects {other} at {x},{z}")
         occupied.append((x, z, w, h, label))
@@ -34,21 +37,21 @@ def generate_layout(spec):
     for side, sign in (("north", 1), ("south", -1), ("east", 1), ("west", -1)):
         vertical = side in ("east", "west")
         span = half_h if vertical else half_w
-        segments = range(-span+5, span, 10)
+        segments = range(-span+3, span, 6)
         gaps = spec["gates"][side]
         if not gaps or not set(gaps) <= set(segments):
             raise ValueError("Invalid gate on " + side)
         for t in segments:
             if t not in gaps:
                 if vertical:
-                    add(spec["wall"], sign*half_w, t, 90, 0.4, 9.5, side)
+                    add(spec["wall"], sign*half_w, t, 90, 0.4, 5.98, side)
                 else:
-                    add(spec["wall"], t, sign*half_h, 0, 9.5, 0.4, side)
+                    add(spec["wall"], t, sign*half_h, 0, 5.98, 0.4, side)
     for label, name, x, z, yaw, width, depth in spec["structures"]:
         add(name, x, z, yaw, width, depth, label)
     for name, points in spec["cover"].items():
         for x, z, yaw in points:
-            size = 9.5 if name.endswith("_10") else 5.8 if name.endswith("_6m") else 2.8
+            size = 6 if name.endswith("_4") else 5.8 if name.endswith("_6m") else 2.8
             w, h = (1.2, size) if yaw == 90 else (size, 1.2)
             add(name, x, z, yaw, w, h, name)
 

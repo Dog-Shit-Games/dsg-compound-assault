@@ -83,14 +83,32 @@ class DSGMission : MissionServer
 
     vector HoldingPoint(int index)
     {
-        return m_Arena.Ground(m_Arena.staging[0] + 3 * (index % 8), m_Arena.staging[1] + 3 * (index / 8));
+        int column = index % 8;
+        int row = index / 8;
+        return m_Arena.Ground(m_Arena.staging[0] + 3 * column, m_Arena.staging[1] + 3 * row);
+    }
+
+    void Strip(PlayerBase player)
+    {
+        // Delete each inventory root once. Destroying a rifle also destroys its
+        // magazine and fittings, whose old inventory locations are then invalid.
+        EntityAI held = player.GetHumanInventory().GetEntityInHands();
+        if (held)
+            GetGame().ObjectDelete(held);
+        GameInventory inventory = player.GetInventory();
+        for (int i = inventory.AttachmentCount() - 1; i >= 0; i--)
+        {
+            EntityAI item = inventory.GetAttachmentFromIndex(i);
+            if (item && item.IsItemBase() && !item.IsInherited(SurvivorBase))
+                GetGame().ObjectDelete(item);
+        }
     }
 
     void Hold(DSGSeat seat)
     {
         PlayerBase p = seat.body;
         p.SetAllowDamage(false);
-        p.RemoveAllItems();
+        Strip(p);
         p.SetPosition(HoldingPoint(seat.slot));
     }
 
@@ -125,15 +143,17 @@ class DSGMission : MissionServer
             index = m_AttackSlot;
             m_AttackSlot++;
         }
-        array<float> origin = points[index % points.Count()];
-        int offset = (index / points.Count()) % 5;
+        int slotIndex = index % points.Count();
+        array<float> origin = points[slotIndex];
+        int cycle = index / points.Count();
+        int offset = cycle % 5;
         float dx = 0;
         float dz = 0;
         if (offset == 1) dx = 2;
         if (offset == 2) dx = -2;
         if (offset == 3) dz = 2;
         if (offset == 4) dz = -2;
-        p.RemoveAllItems();
+        Strip(p);
         Restore(p);
         p.SetPosition(m_Arena.Ground(origin[0]+dx, origin[1]+dz));
         DSGKit kit = m_Rules.Choose(defence, m_Draw);
@@ -153,7 +173,7 @@ class DSGMission : MissionServer
         int defence = m_Clock.DefenceSize(count, m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
         m_AttackSlot = m_Draw.Next(m_Arena.attackers.Count());
         m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
-        for (int i = count-1; i > 0; i--)
+        for (int i = count - 1; i > 0; i--)
         {
             int j = m_Draw.Next(i+1);
             DSGSeat swap = ready[i];
@@ -176,7 +196,7 @@ class DSGMission : MissionServer
             if (seat.body && seat.body.IsAlive())
                 Hold(seat);
         }
-        for (int i = m_Corpses.Count()-1; i >= 0; i--)
+        for (int i = m_Corpses.Count() - 1; i >= 0; i--)
         {
             PlayerBase corpse = m_Corpses[i];
             if (corpse && corpse.GetIdentity())
@@ -213,16 +233,16 @@ class DSGMission : MissionServer
     {
         string label = "LOBBY   /   " + ready.ToString() + " ready   /   Minimum 3";
         if (m_Clock.phase == 1)
-            label = "STARTING   /   " + TimeLabel(m_Clock.until-now);
+            label = "STARTING   /   " + TimeLabel(m_Clock.until - now);
         if (m_Clock.phase == 2)
         {
             string role = "ATTACK";
             if (seat.defender)
                 role = "DEFEND";
-            label = role + "   /   " + TimeLabel(m_Clock.until-now) + "   /   Defenders " + remaining.ToString();
+            label = role + "   /   " + TimeLabel(m_Clock.until - now) + "   /   Defenders " + remaining.ToString();
             if (seat.due >= 0)
             {
-                label += "   /   Spawn " + TimeLabel(seat.due-now);
+                label += "   /   Spawn " + TimeLabel(seat.due - now);
                 if (!seat.body.IsAlive())
                     label += "   /   Select Respawn";
             }
@@ -234,13 +254,27 @@ class DSGMission : MissionServer
                 label = "ATTACKERS WIN";
             if (m_Clock.outcome == 2)
                 label = "DEFENDERS WIN";
-            label += "   /   Reset " + TimeLabel(m_Clock.until-now);
+            label += "   /   Reset " + TimeLabel(m_Clock.until - now);
         }
         if (heartbeat || label != seat.lastStatus)
         {
-            GetGame().RPCSingleParam(null, DSG_STATUS_RPC, new Param1<string>(label), true, seat.body.GetIdentity());
+            PlayerIdentity recipient = seat.body.GetIdentity();
+            if (recipient)
+                GetGame().RPCSingleParam(null, DSG_STATUS_RPC, new Param1<string>(label), true, recipient);
             seat.lastStatus = label;
         }
+    }
+
+    void CollectPlayers(array<Man> users)
+    {
+        GetGame().GetPlayers(users);
+    }
+
+    string UserKey(PlayerBase player)
+    {
+        if (!player || !player.GetIdentity())
+            return "";
+        return player.GetIdentity().GetId();
     }
 
     override void OnUpdate(float timeslice)
@@ -254,14 +288,14 @@ class DSGMission : MissionServer
         if (heartbeat)
             m_Heartbeat = now + 2000;
         array<Man> users = new array<Man>;
-        GetGame().GetPlayers(users);
+        CollectPlayers(users);
         array<DSGSeat> ready = new array<DSGSeat>;
         foreach (Man man : users)
         {
             PlayerBase p = PlayerBase.Cast(man);
-            if (!p || !p.GetIdentity() || p.GetIdentity().GetId() == "")
+            string id = UserKey(p);
+            if (id == "")
                 continue;
-            string id = p.GetIdentity().GetId();
             DSGSeat seat = m_Seats.Get(id);
             if (!seat)
             {
@@ -298,7 +332,7 @@ class DSGMission : MissionServer
         int online = 0;
         foreach (string key, DSGSeat participant : m_Seats)
         {
-            if (!participant.body || !participant.body.GetIdentity())
+            if (UserKey(participant.body) != key)
             {
                 if (participant.deployed)
                     LoseBody(participant);
@@ -329,7 +363,7 @@ class DSGMission : MissionServer
         }
         foreach (string userId, DSGSeat member : m_Seats)
         {
-            if (!member.body || !member.body.GetIdentity())
+            if (UserKey(member.body) != userId)
                 continue;
             if (!m_Operational)
                 return;

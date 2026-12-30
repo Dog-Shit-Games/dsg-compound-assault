@@ -177,7 +177,18 @@ class DSGMap
                 return false;
             }
             obj.SetOrientation(Vector(row.yaw, 0, 0));
-            obj.PlaceOnSurface();
+            // World-space static models use their centre as the pivot.
+            // Seat them just below grade instead of burying half the mesh.
+            if (row.kind.IndexOf("StaticObj_") == 0)
+            {
+                vector box[2];
+                if (!obj.GetCollisionBox(box))
+                    return false;
+                float grade = GetGame().SurfaceY(row.x, row.z);
+                obj.SetPosition(Vector(row.x, grade - box[0][1] - 0.07, row.z));
+            }
+            else
+                obj.PlaceOnSurface();
         }
         Print(string.Format("[DSG] Loaded arena objects: %1", objects.Count()));
         return true;

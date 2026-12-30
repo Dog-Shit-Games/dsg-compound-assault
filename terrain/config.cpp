@@ -7,6 +7,24 @@ class CfgPatches
         weapons[] = {};
     };
 };
+// Vanilla bushes are CfgNonAIVehicles. Give their models spawnable static types.
+class CfgVehicles
+{
+    class HouseNoDestruct;
+    class DSG_Scrub_Dry: HouseNoDestruct
+    {
+        scope = 1;
+        model = "dz\plants\bush\b_naked_2s.p3d";
+    };
+    class DSG_Scrub_Rose: DSG_Scrub_Dry
+    {
+        model = "dz\plants\bush\b_rosaCanina_1s.p3d";
+    };
+    class DSG_Scrub_Thorn: DSG_Scrub_Dry
+    {
+        model = "dz\plants\bush\b_prunusSpinosa_1s.p3d";
+    };
+};
 class CfgMissions
 {
     class Cutscenes
@@ -40,6 +58,20 @@ class CfgWorlds
         cutscenes[] = {"SiroccoMenu"};
         longitude = 8;
         latitude = -31;
+        spaceObject = "DZ\Data\data\milkyway.p3d";
+        atmosphereObject = "DZ\Data\data\atmosphere.p3d";
+        farCloudObject = "DZ\Data\data\atmosphere.p3d";
+        nearCloudObject = "DZ\Data\data\atmosphere.p3d";
+        cloudObject = "DZ\Data\data\cloudObject.p3d";
+        horizonObject = "DZ\Data\data\horizont.p3d";
+        ilsPosition[] = {0,0};
+        ilsDirection[] = {0,0,1};
+        ilsTaxiIn[] = {};
+        ilsTaxiOff[] = {};
+        drawTaxiway = 0;
+        ceFiles = "";
+        navmeshName = "";
+        class Holes {};
         startTime = "15:20";
         startDate = "06/09/2012";
         centerPosition[] = {512,512,75};
