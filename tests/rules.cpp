@@ -7,6 +7,14 @@
 #undef class
 
 int main() {
+    DSGClock solo;
+    solo.minimumPlayers=1;
+    assert(solo.DefenceSize(1,6,2,3)==1);
+    solo.Tick(0,1,0,100,1000,50); assert(solo.phase==1);
+    solo.Tick(1,0,0,100,1000,50); assert(solo.phase==0);
+    solo.Tick(10,1,0,100,1000,50);
+    solo.Tick(110,1,0,100,1000,50); assert(solo.phase==2);
+    solo.Tick(111,1,0,100,1000,50); assert(solo.outcome==1);
     DSGClock c;
     for (int n=3; n<=128; ++n) {
         int d=c.DefenceSize(n,6,2,3);

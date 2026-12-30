@@ -25,7 +25,7 @@ class Child(ct.Structure):
     _fields_ = [('process', w.HANDLE), ('thread', w.HANDLE), ('pid', w.DWORD), ('tid', w.DWORD)]
 
 
-def run_hidden(exe, args, profile, timeout=75):
+def run_hidden(exe, args, profile, timeout=75, stop=None):
     """Private non-input desktop, as in the DSG vehicle bench. No visible fallback."""
     user = ct.WinDLL('user32', use_last_error=True)
     kernel = ct.WinDLL('kernel32', use_last_error=True)
@@ -58,7 +58,9 @@ def run_hidden(exe, args, profile, timeout=75):
                     if not kernel.GetExitCodeProcess(child.process, ct.byref(code)):
                         raise ct.WinError(ct.get_last_error())
                     return code.value
-                if "Can't compile" in logs(profile, "script*.log"):
+                if stop and stop.is_set():
+                    return None
+                if (not stop or _ < 60) and "Can't compile" in logs(profile, "script*.log"):
                     raise RuntimeError("Enforce compilation failed")
             raise TimeoutError("DayZ did not terminate")
         finally:
