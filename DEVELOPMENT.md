@@ -26,6 +26,7 @@ digests when inputs or tools change. The old digest identifies one build.
 | To change | Edit in source |
 | --- | --- |
 | Placement, roads, paving, brush, gates and spawns | [terrain/sirocco.json](terrain/sirocco.json) and [layout validation](tools/terrain.py) |
+| Hand-placed objects from VPP Object Builder | [Contributor handoff and proposed import workflow](VPP.md) |
 | Relief, surface selection and tile boundaries | [tools/landscape.py](tools/landscape.py), [ground.rvmat](terrain/ground.rvmat), [world config](terrain/config.cpp) |
 | World export, SDK compilation and packaging | [tools/formats.py](tools/formats.py), [tools/dayz.py](tools/dayz.py), [build.py](build.py) |
 | Kits, team ratios, waves and timers | [mission/assault.json](mission/assault.json) |

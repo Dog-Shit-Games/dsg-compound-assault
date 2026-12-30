@@ -14,6 +14,10 @@ are already in this checkout. The original brief below describes the goals.
    for visual review. Use the [server guide](LOCAL.md) for a multiplayer test.
    Solo inspection bypasses the three-player lobby.
 
+Editing Sirocco on a server with VPPAdminTools? Follow the
+[Object Builder handoff](VPP.md) to save a building set and submit it for
+inclusion in the default map.
+
 ## Original implementation brief
 
 DayZ Standalone mod — implementation brief for Codex
