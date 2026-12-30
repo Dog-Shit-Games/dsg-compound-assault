@@ -1,7 +1,7 @@
 void main()
 {
     // No hive or Central Economy. This mission owns its roster and inventory.
-    // Clear initial lobby. DSGMission takes over at the first deployment.
+    // Clear initial lobby. DSGMissionBase takes over at the first deployment.
     GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
     Weather weather = GetGame().GetWeather();
     weather.MissionWeather(true);
@@ -12,5 +12,5 @@ void main()
 
 Mission CreateCustomMission(string path)
 {
-    return new DSGMission();
+    return new DSGAssaultMission();
 }

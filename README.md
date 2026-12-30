@@ -3,7 +3,7 @@
 ## Start here
 
 Hosting [DSG Compound Assault on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3866568234)?
-See the [server administrator guide](SERVER.md) for PvP and Expansion AI
+See the [server administrator guide](SERVER.md) for required Expansion AI
 dependencies, load order, mission files and configuration.
 
 Sirocco is a generated DayZ world. The implementation and local build tools

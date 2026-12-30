@@ -1,8 +1,7 @@
 # Build Sirocco
 
-For a local defender session against Expansion AI, see the
-[optional AI assault instructions](LOCAL.md#play-against-expansion-ai).
-Only the AI launcher adds a navigation overlay and Workshop mods.
+Compound Assault requires [Expansion AI and its dependencies](SERVER.md#load-order).
+See the [local instructions](LOCAL.md#play-against-expansion-ai) for testing and play.
 
 ## Resume from the working map
 
@@ -29,7 +28,8 @@ digests when inputs or tools change. The old digest identifies one build.
 | Hand-placed objects from VPP Object Builder | [Contributor handoff and proposed import workflow](VPP.md) |
 | Relief, surface selection and tile boundaries | [tools/landscape.py](tools/landscape.py), [ground.rvmat](terrain/ground.rvmat), [world config](terrain/config.cpp) |
 | World export, SDK compilation and packaging | [tools/formats.py](tools/formats.py), [tools/dayz.py](tools/dayz.py), [build.py](build.py) |
-| Kits, team ratios, waves and timers | [mission/assault.json](mission/assault.json) |
+| Human team split, bots and routes | [ai/ai-assault.json](ai/ai-assault.json) |
+| Kits, waves and timers | [mission/assault.json](mission/assault.json) |
 | Object assembly, round logic, server and HUD | [mod/scripts/5_Mission](mod/scripts/5_Mission) |
 
 Edit the tracked inputs. Rebuild after every change that you want to see in
@@ -69,9 +69,10 @@ A separate DayZ Server install is only needed for the [live server](LOCAL.md).
 Get-FileHash .\dist\Sirocco-dev.zip -Algorithm SHA256
 ~~~
 
-The unsigned ZIP includes both PBOs, server and mission files, the local
-guide and a SHA-256 manifest. Only `@DSG-Compound-Assault` belongs on a
-multiplayer client. With DayZ closed, run `.\.venv\Scripts\python.exe tools/engine.py`
+The unsigned ZIP includes all three PBOs, server and mission files, the local
+guide and a SHA-256 manifest. Load `@DSG-Compound-Assault` after the five dependencies on clients.
+Keep DayZ closed during builds. A navigation cache miss starts a silent
+loopback DayZDiag server and NavMeshGenerator. With DayZ closed, run `.\.venv\Scripts\python.exe tools/engine.py`
 to [test this exact ZIP](#headless-acceptance-on-windows), or use
 `.\local.ps1 Test` to rebuild and test in one step.
 
@@ -144,12 +145,12 @@ any remaining defects in the handoff.
   compiler dependencies into build/sirocco/bin and DZ. **Keep those private.**
   Binarize produces the runtime world. ImageToPAA and CfgConvert convert the
   textures, materials and config. The existing PBO writer packages the
-  compiled files. Only the world compile is cached, keyed by source, compiler,
+  compiled files. The world compile is cached, keyed by source, compiler,
   game data and output digest. The first compile can take several minutes.
   See build/sirocco/binarize.log if it fails.
 - The mission assembles 1,044 placements from arena.json. The mod references
-  installed models and materials. There is no baked object list, AI navigation
-  or loot economy. The layout plan uses estimated envelopes.
+  installed models and materials. The navigation PBO supplies the mesh.
+  There is no baked object list or loot economy. The layout plan uses estimated envelopes.
 - Portable CI publishes terrain source. For a fresh Windows compile and
   package round trip, set `$env:DSG_TEST_SDK='1'` before running the tests.
   That test rebuilds twice using the same compiled world and checks byte
@@ -172,8 +173,8 @@ any remaining defects in the handoff.
 ## Headless acceptance on Windows
 
 Run `./local.ps1 Test` with DayZ closed. It builds the ZIP and runs
-`python tools/engine.py`. The latter command can test an already built
-ZIP. Both use the diagnostic executable bundled with DayZ. Set DSG_DAYZ
+`python tools/engine.py` for isolated lifecycle checks, then
+`python -m tools.assault test` for bot combat and human team assignment. Both use the diagnostic executable bundled with DayZ. Set DSG_DAYZ
 to the folder containing DayZDiag_x64.exe for a nonstandard installation.
 Testing an existing archive with tools/engine.py needs only DayZ.
 
@@ -196,18 +197,14 @@ rendering behavior. Its short update-rate samples use a 50 FPS cap.
 
 A stock ChernarusPlus diagnostic run reproduced the PluginConfigDebugProfile
 startup trace and single BunkerBroadcastManager shutdown leak. The runner
-allows those signatures and fails on other script errors. Sirocco has no AI
-navigation mesh, so DayZ reports an unavailable mesh at startup. This PvP
-mission does not spawn infected or wildlife. See [Bohemia's navigation guide](https://community.bistudio.com/wiki/DayZ%3AGenerating_navigation_mesh)
-before adding any AI. Headless rendering and stock resource diagnostics
-remain in the raw RPT for inspection.
+allows those signatures and fails on other script errors.
 
 ## Local server helper
 
 The following commands are for a later test session. Use an isolated copy of
 DayZ Server. Start copies the mission only if absent. It preserves existing
-configuration, so compare an existing arena.json and assault.json against dist
-after a rebuild. Only `Start -AI` launches a game client. Stop terminates
+configuration, so compare an existing arena.json, ai-assault.json and assault.json against dist
+after a rebuild. Only `Play` launches a game client. Stop terminates
 only the tracked standalone development process after verifying
 its path and creation time. This mission has no persistent database.
 

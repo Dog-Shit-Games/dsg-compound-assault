@@ -17,20 +17,19 @@ For a separate Workshop library, set `DSG_WORKSHOP` to its
 `steamapps\workshop\content\221100` directory. Close other DayZ processes.
 
 ~~~powershell
-.\.venv\Scripts\python.exe build.py
-.\local.ps1 Test -AI
-.\local.ps1 Start -AI
+.\local.ps1 Test
+.\local.ps1 Play
 ~~~
 
-Test runs headlessly against the latest built ZIP. Start opens a silent
+Test builds the ZIP and runs both headless checks. Play opens a silent
 window on the secondary display for interactive play. For an operator-requested
-primary display session use ` .\local.ps1 Start -AI -Primary `. Exit the
+primary display session use ` .\local.ps1 Play -Primary `. Exit the
 client completely to end the private diagnostic server. The standalone
-server and its Stop command are independent of this mode.
+server and its Stop command are independent of the diagnostic session.
 
 One connected player starts a 20-second countdown in the staging field.
 The local launcher opens one client. For multiplayer hosting, see
-[the AI server setup](SERVER.md#choose-one-mode). Up to four humans
+[server setup](SERVER.md#load-order). Up to four humans
 defend together by default. With six humans, five defend and one attacks.
 Four bots attack each gate by default. Defenders must survive 15 minutes. Losing the
 last defender ends the round. Select Respawn after death. If defenders
@@ -50,13 +49,12 @@ the next wave. It also checks all 16 East bots' uniforms and reports server
 updates per second. No clients connect during this test.
 Edit timing and weighted kits in mission/assault.json and rebuild.
 Bots always use synchronized waves. Human attackers follow respawnMode.
-The ordinary PvP mission starts with one ready player and supports both respawn modes.
 
-[tools/assault.py](tools/assault.py) verifies and stages the ZIP under
-`build/ai/`, then runs DayZDiag and NavMeshGenerator in console mode
+[tools/assault.py](tools/assault.py) generates navigation during the build under
+`build/ai/`. It runs DayZDiag and NavMeshGenerator in console mode
 on a cache miss. The cache key includes the terrain, gameplay PBO, arena
-and AI world configuration. Keep the generated mesh and all profiles
-private. The optional PBO supplies the mesh. The server refreshes the
+and AI world configuration. Keep profiles private. The required
+`dsg_ai.pbo` supplies the mesh. The server refreshes the
 path graph after assembling runtime objects. The staged mission disables
 ambient Expansion patrols. [ai/assault.c](ai/assault.c) controls groups
 and reinforcements. Bots use weighted attacker weapons and a Nasdara desert uniform.
@@ -69,16 +67,11 @@ starting at 2302. The startup log shows the chosen port.
 
 Use a separate DayZ Server installation for development. Keep the supplied
 mission in mpmissions/dayzOffline.Sirocco. Use the repository's local.ps1
-helper or unpack the archive into an empty staging directory, copy the mission
-to the server's mpmissions folder without overwriting existing work, and run
-the following command from the DayZ Server directory. Set $stage to the full
-staging directory first.
-
-~~~powershell
-.\DayZServer_x64.exe "-config=$stage\serverDZ.cfg" "-profiles=$stage\profile" "-mod=$stage\@DSG-Compound-Assault" -ip=127.0.0.1 -port=2402 -dologs -adminlog
-~~~
-
-Load the same @DSG-Compound-Assault folder on the client. Connect to
+helper with `./local.ps1 Check` and `./local.ps1 Start`. Start uses the
+same five Workshop dependencies as Play and copies the packaged mission
+on first use. Back up an older mission and move it aside before upgrading.
+Load the [same dependencies in order](SERVER.md#load-order) followed by
+the built @DSG-Compound-Assault folder on the client. Connect to
 127.0.0.1 port 2402. Only start a graphical client when the operator is
 ready and silent, windowed secondary display use is guaranteed without
 primary focus or input capture. Otherwise defer. The server has no hive.
@@ -88,8 +81,7 @@ Before changing configuration, copy the example files. Restart the server
 after edits. In assault.json, set respawnMode to wave or cooldown, adjust
 respawnSeconds and roundSeconds, and set seed to a positive integer to repeat
 draws for the same join and event order. Zero uses a random seed logged at
-start. smallRatio and largeRatio are attackers per defender. smallLobbyMax
-selects the cutoff. Change team spawn points in arena.json using pairs of
+start. Change team spawn points in arena.json using pairs of
 east and north coordinates in metres. The server supplies ground height.
 
 ## First live session
@@ -100,7 +92,7 @@ east and north coordinates in metres. The server supplies ground height.
 2. Check the four gates, stairs, ground, interior doors, wall seams, lighting
    and spawn clearance. Save screenshots and coordinates for defects.
 3. One ready player starts the countdown. Only an empty ready list cancels it.
-   Check solo defence, a 1/1 split with two players and 4/2 with six.
+   Check that one to four ready humans all defend. With six, five should defend and one should attack.
    Late arrivals queue as attackers. A defender
    stays a defender while unconscious. Death or disconnect forfeits the life.
    Select Respawn in DayZ after death. The server holds the fresh character

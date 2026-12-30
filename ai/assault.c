@@ -1,4 +1,4 @@
-// Server mission staged only with the local Expansion mod set.
+// Server mission requires Expansion AI.
 class DSGRoute
 {
     string gate;
@@ -35,7 +35,7 @@ class DSGAssaultOptions
     }
 }
 
-class DSGPractice : DSGMission
+class DSGAssaultMission : DSGMissionBase
 {
     ref DSGAssaultOptions settings;
     ref array<eAIBase> bots = new array<eAIBase>;
@@ -49,7 +49,7 @@ class DSGPractice : DSGMission
             return;
         string reason;
         settings = new DSGAssaultOptions;
-        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena) || !m_Clock.ConfigurePractice(settings.minimumDefenders, settings.additionalPlayerAttackerPercentage))
+        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena) || !m_Clock.ConfigureTeams(settings.minimumDefenders, settings.additionalPlayerAttackerPercentage))
         {
             m_Operational = false;
             Error("[DSG.AI] Invalid ai-assault.json " + reason);

@@ -1,4 +1,4 @@
-// Loaded only by the local assault launcher, after the original terrain.
+// Load the navigation mesh after the terrain.
 class CfgPatches
 {
     class DSG_Sirocco_AI

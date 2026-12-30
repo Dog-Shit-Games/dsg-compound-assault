@@ -1,7 +1,4 @@
 {
-  "smallLobbyMax": 6,
-  "smallRatio": 2,
-  "largeRatio": 3,
   "countdownSeconds": 20,
   "roundSeconds": 900,
   "resultSeconds": 15,

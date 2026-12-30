@@ -1,5 +1,5 @@
 // Synthetic identities, real Expansion groups and mission deployment.
-class DSGProbe : DSGPractice
+class DSGProbe : DSGAssaultMission
 {
     PlayerBase actor;
     ref array<PlayerBase> roster = new array<PlayerBase>;
