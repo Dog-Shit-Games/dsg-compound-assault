@@ -1,19 +1,22 @@
-# Host DSG Compound Assault
+# Host DSG Compound Assault on Deer Isle
 
-Use the signed [DayZ Workshop item **3866568234**](https://steamcommunity.com/sharedfiles/filedetails/?id=3866568234).
-Compound Assault always includes Expansion AI attackers. One ready human
-starts the countdown. The default mission sends 16 bots against the compound.
-See [local development](LOCAL.md) for unsigned builds.
+Use a **dedicated match instance**. Back up your mission, profile and server
+config. Select the supplied mission instead of merging its `init.c` into a
+survival mission. Use fresh storage and a separate profile. DSG owns spawning,
+inventory and rounds. It runs without the Central Economy and deletes loose
+inventory within the previous arena's cleanup radius on reset.
 
-**Pre-alpha.** Back up your mission and server configuration before updating.
-Use a matching mod and mission release. If your download still contains
-multiple templates, use only `ServerFiles/AI/` with multiplayer support
-(`minimumDefenders` in `ai-assault.json`). Older downloads may require
-an update before they support these rules.
+## Compatibility
+
+First confirm the server and clients can run stock DeerIsle with CF.
+On local Windows DayZDiag 1.30.164484, DeerIsle (1602372402) with CF alone
+failed before mission startup with unexpected `ref` in JMC_AreaTriggerEvents
+and AdmiralsDivingMod. Verify your server build separately. A compatible
+map and game version are required. No map scripts or overrides are shipped.
 
 ## Load order
 
-Load all six mods in order on both the server and clients. Use `-mod` on the server.
+Load all seven mods in order on both the server and clients. Use `-mod` on the server.
 
 | Order | Workshop item | ID | Example server folder |
 | --- | --- | --- | --- |
@@ -22,39 +25,42 @@ Load all six mods in order on both the server and clients. Use `-mod` on the ser
 | 3 | [DayZ-Expansion-Licensed](https://steamcommunity.com/sharedfiles/filedetails/?id=2116157322) | `2116157322` | `@ExpansionLicensed` |
 | 4 | [DayZ-Expansion-Core](https://steamcommunity.com/sharedfiles/filedetails/?id=2291785308) | `2291785308` | `@ExpansionCore` |
 | 5 | [DayZ-Expansion-AI](https://steamcommunity.com/sharedfiles/filedetails/?id=2792982069) | `2792982069` | `@ExpansionAI` |
-| 6 | [DSG Compound Assault](https://steamcommunity.com/sharedfiles/filedetails/?id=3866568234) | `3866568234` | `@DSG-Compound-Assault` |
+| 6 | [DeerIsle](https://steamcommunity.com/sharedfiles/filedetails/?id=1602372402) | `1602372402` | `@DeerIsle` |
+| 7 | [DSG Compound Assault](https://steamcommunity.com/sharedfiles/filedetails/?id=3866568234) | `3866568234` | `@DSG-Compound-Assault` |
 
 Copy each loaded mod's public `.bikey` into the server's `keys/` folder.
 Keep the `.bisign` files beside their PBOs. Use your installed folder names
 or paths in place of the example aliases.
 
 ```text
-"-mod=@CF;@DabsFramework;@ExpansionLicensed;@ExpansionCore;@ExpansionAI;@DSG-Compound-Assault"
+"-mod=@CF;@DabsFramework;@ExpansionLicensed;@ExpansionCore;@ExpansionAI;@DeerIsle;@DSG-Compound-Assault"
 ```
 
 ## Install the mission
 
-1. Stop the server. Locate the mission files inside the DSG download.
-2. Copy its entire `dayzOffline.Sirocco` directory to
-   `<server>/mpmissions/dayzOffline.Sirocco/`. Check that `init.c` is directly
-   inside that directory. Move the previous mission aside first
-   to avoid mixing files from different releases.
-3. Start with the supplied `serverDZ.example.cfg` or merge the settings
-   below into the existing file passed to `-config`. Set your hostname and
-   access settings. Preserve any unrelated host settings.
-4. Start the server with all six mods and check the logs below.
+1. Stop the server. Use the same release on both sides. The development
+   ZIP is unsigned. For signed hosting, sign the gameplay PBO and distribute
+   the matching mod and public key before deployment. Replace the DSG mod
+   folder as a unit so obsolete addons cannot load.
+2. Copy the complete `mpmissions/DSG.deerisle/` from the build or matching
+   Workshop server files to `<server>/mpmissions/DSG.deerisle/`. Verify
+   `init.c` is directly inside it. Leave the existing Deer Isle mission intact.
+3. Edit your existing server config as below. The bundled `serverDZ.cfg`
+   is only for unsigned loopback development. Keep signature verification
+   enabled when hosting.
+4. Start with all seven mods. Check the server logs and connect a client.
 
 ### Server configuration
 
 In the active server config, set the existing `class Missions` block to
-load Sirocco.
+load deerisle.
 
 ```cpp
 class Missions
 {
     class DayZ
     {
-        template = "dayzOffline.Sirocco";
+        template = "DSG.deerisle";
     };
 };
 ```
@@ -68,22 +74,22 @@ class Missions
 
 ## Mission configuration
 
-All paths below are relative to `mpmissions/dayzOffline.Sirocco/`.
+All paths below are relative to `mpmissions/DSG.deerisle/`.
 DSG reads its JSON from the active mission at startup. Edit the deployed
 copy and restart the server. No PBO rebuild or DSG profile directory is needed.
 
 | File | Purpose |
 | --- | --- |
-| `init.c` | Use the supplied entry point with Expansion AI and the matching navigation PBO. |
+| `init.c` | Use the supplied entry point with Expansion AI and the map-provided navigation. |
 | `assault.json` | Round rules and weighted loadouts. |
-| `arena.json` | Generated placements, staging point and team spawns. Keep matched to the terrain. AI routes reference attacker spawns by index. |
+| `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. AI routes reference attacker spawns by index. |
 | `cfgeffectarea.json`, `cfgundergroundtriggers.json` | Keep the supplied empty area and trigger lists. |
-| `ai-assault.json` | Human team split, group size, accuracy and approach routes. |
+| `ai-assault.json` | Human team split, group size and accuracy. |
 | `expansion/settings/AIPatrolSettings.json` | Keep `Enabled` at `0` to suppress ambient Expansion patrols. DSG controls the attacking groups. |
 
 ### Round rules and kits
 
-The [default assault.json](mission/assault.json) includes both kit pools.
+The default `assault.json` includes both kit pools.
 Keep all fields. Timings are whole seconds.
 
 | Field | Default | Effect and valid values |
@@ -126,8 +132,8 @@ continues. Human attackers use `respawnMode`. Each deployment assigns a
 separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.
 
-In [ai-assault.json](ai/ai-assault.json), `groupSize` (1–4, default 4)
-applies to each of the 1–4 entries in `routes`. The four default routes
+In `ai-assault.json`, `groupSize` (1–4, default 4)
+applies to each of the 1–4 entries in each arena’s `routes`. The four default routes
 produce 16 bots. Each wave replaces only casualties on each route.
 Bots use weighted attacker weapons and wear a Nasdara desert hunting jacket,
 hunter pants, boonie hat and beige military boots. Human attackers keep
@@ -135,22 +141,31 @@ their preset clothing. Set `accuracyMin` and `accuracyMax` between 0 and 1
 with the minimum no higher than the maximum. Defaults are 0.15 and 0.35.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
-`attackers` array in `arena.json` and at least two ordered `points`.
+`attackers` array in `arenas.json` and at least two ordered `points`.
 Each point is an absolute `[east, north]` pair in metres. Both coordinates
-must be greater than 0 and less than 1024.
+must be greater than 0 and less than 16384. The server uses the terrain height at each point.
+Keep spawns outdoors, clear of walls, water and raised floors. Allow room
+for the staging grid (21 m east by 9 m north), bot lines (3.6 m east)
+and human attackers (6 m north). `center` and `cleanupRadius` apply only
+to loose-item cleanup. They never restrict movement.
+
+The mission starts at the first entry in `arenas.json`. It advances once
+after each result and wraps around. A cancelled countdown keeps the same
+arena. Restarting begins at Military with the supplied config. Keep at
+least two distinct named arenas. For a quick rotation test set
+`roundSeconds` to 30 and `resultSeconds` to 5, then restore the defaults.
 
 ## Verify startup and updates
 
 Check the server profile's script logs for both `[DSG] Lobby ready` and
 `[DSG.AI] Ready`. After deployment look for `[DSG.AI] Spawned 16` with
-default settings. If these are missing, check the mission version, navigation
-PBO and mod load order before admitting players.
+default settings. If these are missing, check the mission version, DeerIsle installation and mod load order before admitting players.
 
 | Log message | Check first |
 | --- | --- |
 | `[DSG] Invalid assault.json` | Restore the matching kit and rule defaults, then reapply edits within the ranges above. |
-| `[DSG] Invalid arena.json or placement error` | Restore the arena from the same Workshop build as the loaded terrain. |
-| `[DSG.AI] Invalid ai-assault.json` | Check team settings, spawn indices, waypoints and accuracy bounds against the active mission. |
+| `[DSG] Invalid arenas.json` | Check names, coordinates, route indices and waypoint lists. |
+| `[DSG.AI] Invalid ai-assault.json` | Check team settings, group size and accuracy bounds against the active mission. |
 | `[DSG.AI] Missing bot clothing` | The mission stops before deployment. Verify the server installation includes the Nasdara character files and matches the client version. |
 
 After a Workshop update, compare the new mission template with your deployed

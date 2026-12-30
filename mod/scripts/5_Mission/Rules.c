@@ -19,6 +19,12 @@ class DSGClock
         return true;
     }
 
+    // Called before the first countdown and once per completed result.
+    int NextArena(int count)
+    {
+        return roundNumber % count;
+    }
+
     int DefenceSize(int count)
     {
         if (count <= minimumDefenders)

@@ -109,31 +109,36 @@ class DSGConfig
     }
 }
 
-class DSGPlacement
+class DSGRoute
 {
-    string kind;
-    float x;
-    float z;
-    float yaw;
+    string gate;
+    int spawn;
+    ref array<ref array<float>> points;
 }
 
 class DSGMap
 {
-    ref array<ref DSGPlacement> objects;
+    string name;
+    ref array<float> center;
+    float cleanupRadius;
     ref array<ref array<float>> attackers;
     ref array<ref array<float>> defenders;
     ref array<float> staging;
+    ref array<ref DSGRoute> routes;
 
     bool PointOK(array<float> point)
     {
-        return point && point.Count() == 2 && point[0] > 0 && point[0] < 1024 && point[1] > 0 && point[1] < 1024;
+        if (!point || point.Count() != 2)
+            return false;
+        float size = GetGame().GetWorld().GetWorldSize();
+        return point[0] > 0 && point[0] < size && point[1] > 0 && point[1] < size;
     }
 
     bool Valid()
     {
-        if (!objects || !attackers || !defenders || !PointOK(staging))
+        if (name == "" || !PointOK(center) || !PointOK(staging) || cleanupRadius < 1 || cleanupRadius > 750)
             return false;
-        if (objects.Count() < 1 || attackers.Count() < 1 || defenders.Count() < 1)
+        if (!attackers || !defenders || !routes || attackers.Count() < 1 || defenders.Count() < 1 || routes.Count() < 1 || routes.Count() > 4)
             return false;
         foreach (array<float> a : attackers)
         {
@@ -145,14 +150,14 @@ class DSGMap
             if (!PointOK(d))
                 return false;
         }
-        foreach (DSGPlacement obj : objects)
+        foreach (DSGRoute route : routes)
         {
-            if (!obj || obj.kind == "" || obj.x <= 0 || obj.x >= 1024 || obj.z <= 0 || obj.z >= 1024)
+            if (!route || route.spawn < 0 || route.spawn >= attackers.Count() || !route.points || route.points.Count() < 2)
                 return false;
-            if (!GetGame().ConfigIsExisting("CfgVehicles " + obj.kind))
+            foreach (array<float> point : route.points)
             {
-                Print("[DSG] Unknown object " + obj.kind);
-                return false;
+                if (!PointOK(point))
+                    return false;
             }
         }
         return true;
@@ -162,38 +167,23 @@ class DSGMap
     {
         return Vector(x, GetGame().SurfaceY(x, z) + 0.15, z);
     }
+}
 
-    bool Assemble()
+class DSGRotation
+{
+    ref array<ref DSGMap> arenas;
+
+    bool Valid()
     {
-        bool navigation = GetGame().ConfigIsExisting("CfgPatches DSG_Sirocco_AI");
-        foreach (DSGPlacement row : objects)
+        if (!arenas || arenas.Count() < 2)
+            return false;
+        array<string> names = new array<string>;
+        foreach (DSGMap arena : arenas)
         {
-            Object obj = GetGame().CreateObjectEx(row.kind, Ground(row.x, row.z), ECE_SETUP | ECE_PLACE_ON_SURFACE | ECE_NOLIFETIME | ECE_NOPERSISTENCY_WORLD);
-            if (!obj)
-            {
-                Print("[DSG] Failed to place " + row.kind);
+            if (!arena || !arena.Valid() || names.Find(arena.name) >= 0)
                 return false;
-            }
-            obj.SetOrientation(Vector(row.yaw, 0, 0));
-            // World-space static models use their centre as the pivot.
-            // Seat them just below grade instead of burying half the mesh.
-            if (row.kind.IndexOf("StaticObj_") == 0)
-            {
-                vector box[2];
-                if (!obj.GetCollisionBox(box))
-                {
-                    Print("[DSG] No collision bounds for " + row.kind);
-                    return false;
-                }
-                float grade = GetGame().SurfaceY(row.x, row.z);
-                obj.SetPosition(Vector(row.x, grade - box[0][1] - 0.07, row.z));
-            }
-            else
-                obj.PlaceOnSurface();
-            if (navigation)
-                obj.SetAffectPathgraph(true, false);
+            names.Insert(arena.name);
         }
-        Print(string.Format("[DSG] Loaded arena objects: %1", objects.Count()));
         return true;
     }
 }

@@ -5,11 +5,9 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import re
 import secrets
 from zipfile import ZipFile
 import subprocess
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +37,7 @@ def run_hidden(exe, args, profile, timeout=75, stop=None):
     kernel.TerminateProcess.argtypes = [w.HANDLE, w.UINT]
     kernel.GetExitCodeProcess.argtypes = [w.HANDLE, ct.POINTER(w.DWORD)]
     kernel.CloseHandle.argtypes = [w.HANDLE]
-    name = 'Sirocco_' + secrets.token_hex(12)
+    name = 'DSG_' + secrets.token_hex(12)
     desk = user.CreateDesktopW(name, None, None, 0, 0x1ff, None)
     if not desk:
         raise ct.WinError(ct.get_last_error())
@@ -79,12 +77,12 @@ def logs(profile, pattern):
 
 def stage(package, mod, mission):
     """Only load the allowlisted files from the archive being tested."""
-    paths = {f"{mod.name}/Addons/{name}.pbo": mod/"Addons"/f"{name}.pbo"
-             for name in ("dsg_assault", "dsg_sirocco", "dsg_ai")}
-    for filename in ("arena.json", "assault.json", "ai-assault.json", "expansion/settings/AIPatrolSettings.json", "cfgundergroundtriggers.json", "cfgeffectarea.json", "init.c"):
+    paths = {f"{mod.name}/Addons/dsg_assault.pbo": mod/"Addons/dsg_assault.pbo"}
+    for filename in ("arenas.json", "assault.json", "ai-assault.json", "expansion/settings/AIPatrolSettings.json",
+                     "cfgundergroundtriggers.json", "cfgeffectarea.json", "init.c"):
         paths[f"mpmissions/{mission.name}/{filename}"] = mission/filename
     with ZipFile(package) as archive:
-        allowed = set(paths) | {"serverDZ.cfg", "LOCAL.md", "SHA256SUMS"}
+        allowed = set(paths) | {"serverDZ.cfg", "SERVER.md", "workshop.json", "SHA256SUMS"}
         if set(archive.namelist()) != allowed or len(archive.namelist()) != len(allowed):
             raise ValueError("Unexpected development archive contents")
         manifest = {name: digest for digest, name in
@@ -97,106 +95,3 @@ def stage(package, mod, mission):
                 paths[name].parent.mkdir(parents=True, exist_ok=True)
                 paths[name].write_bytes(data)
         return archive.read("serverDZ.cfg").decode(), manifest
-
-
-def verify(script, rpt, code):
-    if code not in (0, 0xffffffff) or "Termination successfully completed" not in rpt:
-        raise RuntimeError("Unclean DayZ shutdown")
-    if "Loading landscape 'Sirocco'" not in rpt:
-        raise RuntimeError("Missing Sirocco world load")
-    # These two diagnostic-only traces also occur on a clean ChernarusPlus server.
-    errors = "\n".join(line.split("(E):", 1)[1].strip() for line in script.splitlines()
-                       if "SCRIPT" in line and "(E):" in line)
-    errors = re.sub(r"(?m)^-- Stack trace --\nGetPlugin\(\) scripts/4_World/plugins/pluginmanager.c : \d+\n"
-                    r"OnInit\(\) scripts/4_World/plugins/pluginbase/pluginitemdiagnostic.c : \d+\n"
-                    r"PluginsInit\(\) [^\n]+\nPluginManagerInit\(\) [^\n]+\nMissionBase\(\) [^\n]+\n"
-                    r"CreateCustomMission\(\) [^\n]+\n-+$", "", errors)
-    errors = errors.replace("Leaked 'BunkerBroadcastManager' script instance (1x)!\n==== Total Leaks (1x)! ====", "")
-    if errors.strip() or re.search(r"Virtual Machine Exception|Can't compile|\[DSG.TEST\] FAIL", script):
-        raise RuntimeError("Unexpected script error in private profile")
-    for line in rpt.splitlines():
-        if re.search(r"(dsg[\\/]|sirocco\.|DSG_Scrub|dayzoffline\.sirocco)", line, re.I) and re.search(
-                r"no entry|cannot (load|open)|failed to load|missing addon|bad version", line, re.I):
-            raise RuntimeError("Missing mod resource in RPT")
-    markers = re.findall(r"\[DSG(?:\.TEST)?\] [^\r\n]+", script)
-    required = ["Loaded arena objects: 1044", "Lobby ready.", "world=Sirocco y=38 ready=1",
-                "panel hits=327", "walls=109 blocked=0 apartments=2 brick=1 wood=1", "countdown, tie and team rules passed",
-                "six deployed, 5 defenders and 1 attacker", "converted and redeployed on wave", "door=Land_Mil_Guardhouse1 open=1",
-                "elimination win", "survivor health restored", "round two, cleanup and reassignment",
-                "disconnected defender returned as attacker", "late join and reconnect retained cooldown",
-                "timeout win", "[DSG.TEST] PASS"]
-    for marker in required:
-        if not any(marker in m for m in markers):
-            raise RuntimeError("Missing evidence for " + marker)
-    if script.count("[DSG.TEST] kit ") != 6:
-        raise RuntimeError("Incomplete equipment checks")
-    ticks = re.findall(r"\[DSG.TEST\] round=(\d+) frames=(\d+) elapsed_ms=(\d+)", script)
-    if [r for r, _, _ in ticks] != ["1", "2"]:
-        raise RuntimeError("Missing round measurements")
-    return {"version": re.search(r"Version ([\d.]+)", rpt).group(1), "checks": markers,
-            "server_updates_per_second": [round(int(n)*1000/int(ms), 2) for _, n, ms in ticks],
-            "client_connections": 0, "frame_limit": 50, "clean_shutdown": True}
-
-
-def main():
-    if os.name != "nt":
-        raise SystemExit("DayZDiag needs Windows")
-    game = Path(os.environ.get("DSG_DAYZ", Path(os.environ["ProgramFiles(x86)"])/"Steam/steamapps/common/DayZ"))
-    exe = game/"DayZDiag_x64.exe"
-    if not exe.is_file():
-        raise FileNotFoundError(exe)
-    running = subprocess.check_output(["tasklist", "/fo", "csv", "/nh"], creationflags=subprocess.CREATE_NO_WINDOW)
-    if re.search(rb'^"DayZ[^"]*\.exe"', running, re.I | re.M):
-        raise RuntimeError("Another DayZ process is running")
-    dist = ROOT/"dist"
-    base = ROOT/"build/engine"
-    base.mkdir(exist_ok=True, parents=True)
-    run = Path(tempfile.mkdtemp(dir=base))
-    if ";" in str(run):
-        raise ValueError("Mod paths must not contain semicolons")
-    print(run, flush=True)
-    mission = run/"dayzOffline.Sirocco"
-    profile = run/"profile"
-    profile.mkdir()
-    mod = run/"@DSG-Compound-Assault"
-    package = dist/"Sirocco-dev.zip"
-    digest = sha256(package.read_bytes()).hexdigest()
-    cfg, manifest = stage(package, mod, mission)
-    config = run/"serverDZ.cfg"
-    config.write_text(cfg + '\nBattlEye=0;\nallowFilePatching=0;\n'
-                      'steamQueryPort=24583;\ninstanceId=913;\npassword="' + secrets.token_hex(24) + '";\n')
-    init = mission/"init.c"
-    # Isolate the lifecycle fixture from live bot damage.
-    _, main_entry, body = init.read_text().partition("void main()")
-    template = main_entry + body
-    if not main_entry or template.count("new DSGAssaultMission()") != 1:
-        raise RuntimeError("Mission entry point changed")
-    fixture = (ROOT/"tests/engine.c").read_text()
-    init.write_text(fixture + "\n" + template.replace("new DSGAssaultMission()", "new DSGAcceptance()"))
-    args = ["-server", "-headlessMode=1", "-noSound", "-noSplash", "-noBE", "-limitFPS=50",
-            "-noPause", "-noCrashDialog", "-ip=127.0.0.1", "-port=24582", "-doLogs",
-            f"-config={config}", f"-mission={mission}", f"-profiles={profile}",
-            f"-storage={run/'storage'}", f"-mod={mod}"]
-    try:
-        code = run_hidden(exe, args, profile)
-    finally:
-        config.unlink(missing_ok=True)
-        script = logs(profile, "script*.log")
-        rpt = logs(profile, "*.RPT")
-        for line in script.splitlines():
-            if "[DSG" in line or "Reason:" in line or "Can't compile" in line:
-                print(line[:300])
-    print(f"code={code:#x}")
-    result = verify(script, rpt, code)
-    for pbo in mod.rglob("*.pbo"):
-        if sha256(pbo.read_bytes()).hexdigest() != manifest[pbo.relative_to(run).as_posix()]:
-            raise RuntimeError("Staged PBO changed")
-    if digest != sha256(package.read_bytes()).hexdigest():
-        raise RuntimeError("Archive changed during test")
-    result.update(zip_sha256=digest, files=manifest)
-    (run/"results.json").write_text(json.dumps(result, indent=2))
-    print("Verified", digest, result["server_updates_per_second"])
-
-
-if __name__ == "__main__":
-    main()

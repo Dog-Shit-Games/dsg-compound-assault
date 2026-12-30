@@ -7,6 +7,19 @@
 #undef class
 
 int main() {
+    DSGClock rotation;
+    for (int i=0; i<9; ++i) {
+        int now=100*i;
+        rotation.Tick(now,1,0,1,5,1);
+        rotation.Tick(now+1,0,0,1,5,1); // Cancelled countdown.
+        assert(rotation.NextArena(4)==i%4);
+        rotation.Tick(now+2,1,0,1,5,1);
+        rotation.Tick(now+3,1,0,1,5,1);
+        rotation.Tick(now+8,1,i%2,1,5,1);
+        rotation.Tick(now+9,1,0,1,5,1);
+        assert(rotation.phase==4 && rotation.NextArena(4)==(i+1)%4);
+        rotation.Tick(now+10,1,0,1,5,1);
+    }
     DSGClock solo;
     assert(!solo.ConfigureTeams(0,50));
     assert(!solo.ConfigureTeams(33,50));

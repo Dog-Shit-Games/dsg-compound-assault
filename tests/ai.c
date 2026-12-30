@@ -13,6 +13,7 @@ class DSGProbe : DSGAssaultMission
     eAIBase casualty;
     int waveDeadline;
     float exposedHealth;
+    Object dropped;
 
     override string UserKey(PlayerBase player)
     {
@@ -115,7 +116,21 @@ class DSGProbe : DSGAssaultMission
     {
         super.OnMissionStart();
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(Probe, 250, true);
-        deadline = GetGame().GetTime() + 120000;
+        deadline = GetGame().GetTime() + 200000;
+    }
+
+    override void Begin(array<DSGSeat> ready)
+    {
+        super.Begin(ready);
+        array<string> expected = {"Military", "Industrial", "Prison", "Airfield", "Military"};
+        int index = m_Clock.roundNumber - 1;
+        if (index >= expected.Count() || m_Arena.name != expected[index])
+            FailProbe("rotation order");
+        foreach (DSGSeat seat : ready)
+        {
+            if (vector.Distance(seat.body.GetPosition(), m_Arena.Ground(m_Arena.center[0], m_Arena.center[1])) > m_Arena.cleanupRadius)
+                FailProbe("wrong arena");
+        }
     }
 
     void Probe()
@@ -146,7 +161,11 @@ class DSGProbe : DSGAssaultMission
             }
             actor.SetAllowDamage(false);
             // Keep the probe out of sight until the four entry checks finish.
-            actor.SetPosition(m_Arena.Ground(112,108));
+            DSGMap distant = m_Rotation.arenas[1];
+            actor.SetPosition(distant.Ground(distant.center[0], distant.center[1]));
+            dropped = GetGame().CreateObject("Rag", m_Arena.Ground(m_Arena.center[0], m_Arena.center[1]));
+            if (!dropped)
+                FailProbe("cleanup fixture");
             step++;
         }
         else if (step == 2)
@@ -160,17 +179,17 @@ class DSGProbe : DSGAssaultMission
                 int flag = 1 << lane;
                 if (now > lastReport && i % settings.groupSize == 0)
                     Print("[DSG.AI] " + i.ToString() + " " + pos.ToString());
-                float dx = Math.AbsFloat(pos[0] - 512);
-                float dz = Math.AbsFloat(pos[2] - 512);
-                if ((entered & flag) == 0 && dx < 88 && dz < 70)
+                float dx = Math.AbsFloat(pos[0] - m_Arena.center[0]);
+                float dz = Math.AbsFloat(pos[2] - m_Arena.center[1]);
+                if ((entered & flag) == 0 && dx < 35 && dz < 35)
                 {
                     entered = entered | flag;
-                    Print("[DSG.AI] Entered " + settings.routes[lane].gate + " " + pos.ToString());
+                    Print("[DSG.AI] Entered " + m_Arena.routes[lane].gate + " " + pos.ToString());
                 }
             }
             if (now > lastReport)
                 lastReport = now + 5000;
-            if (entered == (1 << settings.routes.Count()) - 1 && bots[0] && bots[0].IsAlive())
+            if (entered == (1 << m_Arena.routes.Count()) - 1 && bots[0] && bots[0].IsAlive())
             {
                 casualty = bots[0];
                 casualty.SetHealth("", "Health", 0);
@@ -196,7 +215,7 @@ class DSGProbe : DSGAssaultMission
                 GetGame().ObjectDelete(helmet);
             // Expose the defender 12 m ahead of the replacement on its open approach.
             vector start = bots[0].GetPosition();
-            array<float> point = settings.routes[0].points[0];
+            array<float> point = m_Arena.routes[0].points[0];
             vector direction = vector.Direction(start, Vector(point[0], start[1], point[1]));
             direction.Normalize();
             vector target = start + direction * 12;
@@ -222,6 +241,11 @@ class DSGProbe : DSGAssaultMission
         }
         else if (step == 6 && m_Clock.outcome == 2 && bots.Count() == 0 && m_Clock.roundNumber == 2)
         {
+            if (dropped)
+            {
+                FailProbe("loose item left behind in Military");
+                return;
+            }
             Print("[DSG.AI] Solo timeout and cleanup");
             m_Rules.roundSeconds = 30;
             for (int slot = 1; slot < 6; slot++)
@@ -269,6 +293,28 @@ class DSGProbe : DSGAssaultMission
             }
             float rate = frames * 1000.0 / (now - sampleStart);
             Print(string.Format("[DSG.AI] Converted on wave, 4 West / 2 East, 16 uniformed East bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
+            m_Clock.until = now;
+            m_Rules.roundSeconds = 3;
+            step++;
+        }
+        else if (step == 10 && m_Clock.roundNumber == 4 && bots.Count())
+        {
+            if (!CheckBots() || !CheckHumans(5))
+            {
+                FailProbe("airfield deployment");
+                return;
+            }
+            foreach (PlayerBase survivor : roster)
+                survivor.SetAllowDamage(false);
+            step++;
+        }
+        else if (step == 11 && m_Clock.roundNumber == 5 && bots.Count())
+        {
+            if (!CheckBots() || !CheckHumans(5))
+            {
+                FailProbe("wraparound deployment");
+                return;
+            }
             Print("[DSG.AI] PASS");
             GetGame().RequestExit(0);
             step++;

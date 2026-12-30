@@ -6,12 +6,10 @@ from pathlib import Path
 import re
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
-from tools.assault import navigation
-from tools.dayz import compile_world
 from tools.formats import pbo
-from tools.terrain import ROOT, generate
 
-MISSION = "mpmissions/dayzOffline.Sirocco/"
+ROOT = Path(__file__).resolve().parent
+MISSION = "mpmissions/DSG.deerisle/"
 ADDONS = "@DSG-Compound-Assault/Addons/"
 
 
@@ -45,20 +43,43 @@ def validate(rules):
                     raise ValueError(f"{path} invalid class name {name!r}")
 
 
-def build(output, inspection):
-    rules = json.loads((ROOT/"mission/assault.json").read_text())
-    validate(rules)
-    layout, source = generate(inspection)
-    terrain = compile_world(inspection, source)
-    return package(output, layout, terrain)
+def validate_rotation(config):
+    arenas = config.get("arenas")
+    if not isinstance(arenas, list) or len(arenas) < 2:
+        raise ValueError("Rotation requires at least two arenas")
+    names = set()
+    for arena in arenas:
+        name = arena.get("name")
+        if not name or name in names:
+            raise ValueError("Missing or duplicate arena name")
+        names.add(name)
+        if not 1 <= arena.get("cleanupRadius", 0) <= 750:
+            raise ValueError(f"{name}: invalid cleanupRadius")
+        points = [arena.get("center"), arena.get("staging")]
+        for role in ("attackers", "defenders"):
+            if not arena.get(role):
+                raise ValueError(f"{name}: missing {role}")
+            points.extend(arena[role])
+        if not 1 <= len(arena.get("routes", [])) <= 4:
+            raise ValueError(f"{name}: expected 1..4 routes")
+        for route in arena["routes"]:
+            slot = route.get("spawn")
+            if type(slot) is not int or not 0 <= slot < len(arena["attackers"]) or len(route.get("points", [])) < 2:
+                raise ValueError(f"{name}: invalid route")
+            points.extend(route["points"])
+        for point in points:
+            if not isinstance(point, list) or len(point) != 2 or not all(
+                    type(v) in (int, float) and 0 < v < 16384 for v in point):
+                raise ValueError(f"{name}: invalid coordinate {point}")
 
 
-def package(output, layout, terrain, *, mesh=None):
-    """Pack the assault mission. Portable tests supply a navigation fixture."""
+def build(output):
+    validate(json.loads((ROOT/"mission/assault.json").read_text()))
+    arenas = (ROOT/"mission/arenas.json").read_bytes()
+    validate_rotation(json.loads(arenas))
     scripts = {p.relative_to(ROOT/"mod").as_posix(): p.read_bytes()
                for p in (ROOT/"mod").rglob("*") if p.suffix in (".c", ".layout", ".cpp")}
     files = {
-        ADDONS + "dsg_sirocco.pbo": pbo(r"dsg\sirocco", terrain),
         ADDONS + "dsg_assault.pbo": pbo(r"dsg\assault", scripts),
         MISSION + "cfgundergroundtriggers.json": b'{"Triggers":[]}',
         MISSION + "cfgeffectarea.json": b'{"Areas":[],"SafePositions":[]}',
@@ -66,19 +87,16 @@ def package(output, layout, terrain, *, mesh=None):
         MISSION + "ai-assault.json": (ROOT/"ai/ai-assault.json").read_bytes(),
         MISSION + "expansion/settings/AIPatrolSettings.json": json.dumps(
             {"m_Version": 32, "Enabled": 0, "Patrols": [], "LoadBalancingCategories": {}}).encode(),
-        MISSION + "arena.json": json.dumps(layout, indent=2).encode(),
+        MISSION + "arenas.json": arenas,
         MISSION + "assault.json": (ROOT/"mission/assault.json").read_bytes(),
         "serverDZ.cfg": (ROOT/"mission/serverDZ.cfg").read_bytes(),
-        "LOCAL.md": (ROOT/"LOCAL.md").read_bytes(),
+        "SERVER.md": (ROOT/"SERVER.md").read_bytes(),
+        "workshop.json": (ROOT/"workshop.json").read_bytes(),
     }
-    if mesh is None:
-        mesh = navigation(files, ADDONS, MISSION)
-    files[ADDONS + "dsg_ai.pbo"] = pbo(r"dsg\ai", {
-        "config.cpp": (ROOT/"ai/config.cpp").read_bytes(), "sirocco.nm": mesh})
     files["SHA256SUMS"] = "".join(f"{sha256(data).hexdigest()}  {path}\n"
                                for path, data in sorted(files.items())).encode()
     output.mkdir(parents=True, exist_ok=True)
-    with ZipFile(output/"Sirocco-dev.zip", "w", ZIP_STORED) as archive:
+    with ZipFile(output/"Compound-Assault.zip", "w", ZIP_STORED) as archive:
         for path, data in sorted(files.items()):
             target = output/path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -86,19 +104,16 @@ def package(output, layout, terrain, *, mesh=None):
             entry = ZipInfo(path)
             entry.create_system = 0
             archive.writestr(entry, data)
-    return len(layout["objects"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-config", type=Path)
-    parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
-    if args.source_only:
-        generate(ROOT/"build/sirocco")
-    elif args.check_config:
+    if args.check_config:
         validate(json.loads(args.check_config.read_text()))
-        print("Configuration structure OK. DayZ resolves class and slot compatibility at runtime.")
+        validate_rotation(json.loads(args.check_config.with_name("arenas.json").read_text()))
+        print("Configuration structure OK. DayZ resolves gear and terrain at runtime.")
     else:
-        count = build(ROOT/"dist", ROOT/"build/sirocco")
-        print(f"Built dist/Sirocco-dev.zip with {count} placements. No DayZ runtime test performed.")
+        build(ROOT/"dist/deerisle")
+        print("Built unsigned dist/deerisle/Compound-Assault.zip")
