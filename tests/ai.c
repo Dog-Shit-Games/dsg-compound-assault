@@ -49,7 +49,8 @@ class DSGProbe : DSGPractice
         else if (step == 1 && bots.Count() == 8 && m_Seats.Get("probe").defender)
         {
             actor.SetAllowDamage(false);
-            actor.SetPosition(HoldingPoint(0));
+            // Keep the probe out of sight until the four entry checks finish.
+            actor.SetPosition(m_Arena.Ground(112,108));
             step++;
         }
         else if (step == 2)

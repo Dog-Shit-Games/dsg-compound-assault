@@ -28,8 +28,9 @@ primary display session use ` .\local.ps1 Start -AI -Primary `. Exit the
 client completely to end the private diagnostic server. The standalone
 server and its Stop command are independent of this mode.
 
-One connected player starts a 20-second countdown. You deploy as a
-contractor inside the compound. Survive 15 minutes against four pairs
+One connected player starts a 20-second countdown inside the compound.
+Stay at the spawn point until the countdown ends. The server then issues
+the contractor kit. Survive 15 minutes against four pairs
 entering through the gates. Dead attackers return on 30-second waves.
 Your death ends the round. Select Respawn to play again. A new round
 starts after cleanup when a live player is ready.

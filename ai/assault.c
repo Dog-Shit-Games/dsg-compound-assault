@@ -45,6 +45,11 @@ class DSGPractice : DSGMission
         if (!m_Operational)
             return;
         m_Clock.minimumPlayers = 1;
+        // The sole defender waits inside the courtyard, clear of all approach lanes.
+        if (m_Arena.defenders.Count() > 2)
+            m_Arena.staging = m_Arena.defenders[2];
+        else
+            m_Arena.staging = m_Arena.defenders[0];
         string reason;
         settings = new DSGAssaultOptions;
         if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena))
@@ -74,6 +79,14 @@ class DSGPractice : DSGMission
         bots.Resize(settings.routes.Count() * settings.groupSize);
         waveAt = m_Clock.start;
         Print("[DSG.AI] Defender deployed");
+    }
+
+    override void Deploy(DSGSeat seat, bool defence)
+    {
+        if (defence && m_Arena.defenders.Count() > 2)
+            m_DefenceSlot = 2;
+        super.Deploy(seat, defence);
+        Print("[DSG.AI] Deployment position " + seat.body.GetPosition().ToString());
     }
 
     void RemoveBots()
