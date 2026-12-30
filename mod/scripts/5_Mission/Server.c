@@ -11,6 +11,7 @@ class DSGMission : MissionServer
     protected ref DSGMap m_Arena;
     protected ref DSGClock m_Clock = new DSGClock;
     protected ref DSGDraw m_Draw = new DSGDraw;
+    protected ref DSGDraw m_WeatherDraw = new DSGDraw;
     protected ref map<string, ref DSGSeat> m_Seats = new map<string, ref DSGSeat>;
     protected ref array<PlayerBase> m_Corpses = new array<PlayerBase>;
     protected bool m_Operational;
@@ -38,8 +39,53 @@ class DSGMission : MissionServer
         m_Draw.state = m_Rules.seed;
         if (m_Draw.state == 0)
             m_Draw.state = Math.RandomInt(1, 1000000000);
+        m_WeatherDraw.state = Math.RandomInt(1, 1000000000);
         Print("[DSG] Lobby ready. Draw seed " + m_Draw.state.ToString());
         m_Operational = true;
+    }
+
+    void KeepDaylight()
+    {
+        int year, month, day, hour, minute;
+        GetGame().GetWorld().GetDate(year, month, day, hour, minute);
+        if (hour < 9 || hour >= 17)
+            GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
+    }
+
+    void RoundWeather()
+    {
+        int preset = m_WeatherDraw.Next(4);
+        float clouds = 0.05;
+        float rain = 0;
+        float fog = 0.025;
+        if (preset == 1)
+            clouds = 0.55;
+        else if (preset == 2)
+        {
+            clouds = 0.9;
+            rain = 0.35 + 0.01 * m_WeatherDraw.Next(31);
+        }
+        else if (preset == 3)
+        {
+            clouds = 0.45;
+            fog = 0.18 + 0.01 * m_WeatherDraw.Next(18);
+        }
+
+        GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
+        Weather weather = GetGame().GetWeather();
+        weather.MissionWeather(true);
+        // Pin each phenomenon until the next draw. Rain requires actual
+        // overcast inside the permitted range before it can start.
+        weather.SetRainThresholds(0.6, 1, 1);
+        weather.GetOvercast().SetLimits(clouds, clouds);
+        weather.GetOvercast().Set(clouds, 0, 86400);
+        weather.GetRain().SetLimits(rain, rain);
+        weather.GetRain().Set(rain, 0, 86400);
+        weather.GetFog().SetLimits(fog, fog);
+        weather.GetFog().Set(fog, 0, 86400);
+        if (weather.IsDynVolFogEnabled())
+            weather.SetDynVolFogDistanceDensity(fog, 0);
+        Print(string.Format("[DSG] round=%1 overcast=%2 rain=%3 fog=%4", m_Clock.roundNumber, clouds, rain, fog));
     }
 
     override void OnClientPrepareEvent(PlayerIdentity identity, out bool useDB, out vector pos, out float yaw, out int preloadTimeout)
@@ -47,7 +93,7 @@ class DSGMission : MissionServer
         useDB = false;
         yaw = 0;
         preloadTimeout = 10;
-        pos = "112 65 108";
+        pos = "456 39 398";
         if (m_Operational)
             pos = m_Arena.Ground(m_Arena.staging[0], m_Arena.staging[1]);
     }
@@ -81,6 +127,21 @@ class DSGMission : MissionServer
         super.PlayerDisconnected(player, identity, uid);
     }
 
+    // Keep round history by UID, but only connected bodies occupy field slots.
+    int FreeHoldingSlot()
+    {
+        array<int> occupied = new array<int>;
+        foreach (string uid, DSGSeat member : m_Seats)
+        {
+            if (UserKey(member.body) == uid)
+                occupied.Insert(member.slot);
+        }
+        int index = 0;
+        while (occupied.Find(index) != -1)
+            index++;
+        return index;
+    }
+
     vector HoldingPoint(int index)
     {
         int column = index % 8;
@@ -107,24 +168,40 @@ class DSGMission : MissionServer
     void Hold(DSGSeat seat)
     {
         PlayerBase p = seat.body;
-        p.SetAllowDamage(false);
         Strip(p);
+        Restore(p);
+        p.SetAllowDamage(false);
         p.SetPosition(HoldingPoint(seat.slot));
     }
 
     void Restore(PlayerBase p)
     {
         p.SetAllowDamage(true);
-        p.SetFullHealth();
-        p.SetHealth("", "Blood", p.GetMaxHealth("", "Blood"));
-        p.SetHealth("", "Shock", p.GetMaxHealth("", "Shock"));
+        // PlayerBase.ResetPlayer is diagnostic-only. Clear the underlying
+        // damage and infections too, or modifiers can return on the next tick.
+        p.GetStomach().ClearContents();
+        DamageSystem.ResetAllZones(p);
+        p.GetModifiersManager().ResetAll();
+        if (p.GetBrokenLegs() != eBrokenLegs.NO_BROKEN_LEGS)
+            p.SetBrokenLegs(eBrokenLegs.NO_BROKEN_LEGS);
         if (p.GetBleedingManagerServer())
             p.GetBleedingManagerServer().RemoveAllSources();
-        p.GetModifiersManager().ResetAll();
+        p.RemoveAllAgents();
+        p.m_DiseaseCount = 0;
+        int bloodType = p.GetStatBloodType().Get();
+        p.GetPlayerStats().ResetAllStats();
+        p.GetStatBloodType().Set(bloodType);
+        if (p.GetStaminaHandler())
+            p.GetStaminaHandler().SetStamina(GameConstants.STAMINA_MAX);
         if (p.IsUnconscious())
             DayZPlayerSyncJunctures.SendPlayerUnconsciousness(p, false);
         p.GetStatWater().Set(4000);
         p.GetStatEnergy().Set(4000);
+    }
+
+    vector DeploymentPoint(float x, float z, bool defence)
+    {
+        return m_Arena.Ground(x, z);
     }
 
     void Deploy(DSGSeat seat, bool defence)
@@ -155,7 +232,7 @@ class DSGMission : MissionServer
         if (offset == 4) dz = -2;
         Strip(p);
         Restore(p);
-        p.SetPosition(m_Arena.Ground(origin[0]+dx, origin[1]+dz));
+        p.SetPosition(DeploymentPoint(origin[0]+dx, origin[1]+dz, defence));
         DSGKit kit = m_Rules.Choose(defence, m_Draw);
         if (!kit || !kit.Issue(p))
         {
@@ -286,7 +363,10 @@ class DSGMission : MissionServer
         m_NextTick = now + 200;
         bool heartbeat = now >= m_Heartbeat;
         if (heartbeat)
+        {
+            KeepDaylight();
             m_Heartbeat = now + 2000;
+        }
         array<Man> users = new array<Man>;
         CollectPlayers(users);
         array<DSGSeat> ready = new array<DSGSeat>;
@@ -300,12 +380,12 @@ class DSGMission : MissionServer
             if (!seat)
             {
                 seat = new DSGSeat;
-                seat.slot = m_Seats.Count();
                 m_Seats.Set(id, seat);
             }
             if (seat.body != p)
             {
                 LoseBody(seat);
+                seat.slot = FreeHoldingSlot();
                 seat.body = p;
                 if (p.IsAlive())
                     Hold(seat);
@@ -358,6 +438,7 @@ class DSGMission : MissionServer
         }
         if (m_Clock.phase == 2 && oldPhase == 1)
         {
+            RoundWeather();
             Begin(ready);
             remaining = m_Clock.DefenceSize(ready.Count(), m_Rules.smallLobbyMax, m_Rules.smallRatio, m_Rules.largeRatio);
         }

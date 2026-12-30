@@ -8,6 +8,8 @@ class DSGRoute
 
 class DSGAssaultOptions
 {
+    int minimumDefenders = 4;
+    int additionalPlayerAttackerPercentage = 50;
     int groupSize;
     float accuracyMin;
     float accuracyMax;
@@ -37,6 +39,7 @@ class DSGPractice : DSGMission
 {
     ref DSGAssaultOptions settings;
     ref array<eAIBase> bots = new array<eAIBase>;
+    ref array<string> botUniform = {"HuntingJacket_Desert", "HunterPants_Desert", "BoonieHat_Desert", "MilitaryBoots_Beige"};
     int waveAt;
 
     override void OnInit()
@@ -44,19 +47,22 @@ class DSGPractice : DSGMission
         super.OnInit();
         if (!m_Operational)
             return;
-        m_Clock.minimumPlayers = 1;
-        // The sole defender waits inside the courtyard, clear of all approach lanes.
-        if (m_Arena.defenders.Count() > 2)
-            m_Arena.staging = m_Arena.defenders[2];
-        else
-            m_Arena.staging = m_Arena.defenders[0];
         string reason;
         settings = new DSGAssaultOptions;
-        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena))
+        if (!JsonFileLoader<DSGAssaultOptions>.LoadFile("$mission:ai-assault.json", settings, reason) || !settings || !settings.Valid(m_Arena) || !m_Clock.ConfigurePractice(settings.minimumDefenders, settings.additionalPlayerAttackerPercentage))
         {
             m_Operational = false;
-            Error("[DSG.AI] Invalid routes or difficulty " + reason);
+            Error("[DSG.AI] Invalid ai-assault.json " + reason);
             return;
+        }
+        foreach (string piece : botUniform)
+        {
+            if (!GetGame().ConfigIsExisting("CfgVehicles " + piece))
+            {
+                m_Operational = false;
+                Error("[DSG.AI] Missing bot clothing " + piece);
+                return;
+            }
         }
         // The WRP is bare terrain. Refresh the arena after all runtime objects settle.
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(GetGame().UpdatePathgraphRegion, 200, false, Vector(310,0,310), Vector(714,100,714));
@@ -75,17 +81,35 @@ class DSGPractice : DSGMission
         super.Begin(ready);
         if (!m_Operational)
             return;
-        eAIGroup.GetGroupByLeader(ready[0].body).SetFaction(new eAIFactionWest());
         bots.Resize(settings.routes.Count() * settings.groupSize);
         waveAt = m_Clock.start;
-        Print("[DSG.AI] Defender deployed");
+        Print("[DSG.AI] Humans deployed " + ready.Count().ToString());
+    }
+
+    override vector DeploymentPoint(float x, float z, bool defence)
+    {
+        // Bot waves form a line along X at the attacker origin.
+        if (!defence)
+            z += 6;
+        return super.DeploymentPoint(x, z, defence);
     }
 
     override void Deploy(DSGSeat seat, bool defence)
     {
-        if (defence && m_Arena.defenders.Count() > 2)
-            m_DefenceSlot = 2;
         super.Deploy(seat, defence);
+        if (!m_Operational)
+            return;
+        // Expansion factions belong to groups. Never switch other members' teams.
+        eAIGroup group = seat.body.GetGroup();
+        if (!group || group.Count() > 1)
+        {
+            group = eAIGroup.CreateGroup();
+            seat.body.SetGroup(group);
+        }
+        if (defence)
+            group.SetFaction(new eAIFactionWest());
+        else
+            group.SetFaction(new eAIFactionEast());
         Print("[DSG.AI] Deployment position " + seat.body.GetPosition().ToString());
     }
 
@@ -118,7 +142,7 @@ class DSGPractice : DSGMission
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots[slot] = bot;
                 DSGKit kit = m_Rules.Choose(false, m_Draw);
-                if (!bot || !kit || !kit.Issue(bot))
+                if (!bot || !kit || !kit.Issue(bot, botUniform))
                 {
                     RemoveBots();
                     m_Operational = false;

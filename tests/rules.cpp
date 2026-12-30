@@ -8,8 +8,27 @@
 
 int main() {
     DSGClock solo;
-    solo.minimumPlayers=1;
-    assert(solo.DefenceSize(1,6,2,3)==1);
+    assert(!solo.ConfigurePractice(0,50));
+    assert(!solo.ConfigurePractice(33,50));
+    assert(!solo.ConfigurePractice(4,-1));
+    assert(!solo.ConfigurePractice(4,101));
+    assert(solo.minimumPlayers==3);
+    for (int minimum=1; minimum<=32; ++minimum) {
+        for (int percent=0; percent<=100; ++percent) {
+            assert(solo.ConfigurePractice(minimum,percent));
+            for (int n=1; n<=32; ++n) {
+                int d=solo.DefenceSize(n,6,2,3);
+                assert(d>=1 && d<=n);
+                int target=(n>minimum ? n-minimum : 0)*percent;
+                assert((n-d)*100>=target && (n-d-1)*100<target);
+            }
+        }
+    }
+    assert(solo.ConfigurePractice(4,50));
+    for (int n=1; n<=4; ++n) assert(solo.DefenceSize(n,6,2,3)==n);
+    assert(solo.DefenceSize(5,6,2,3)==4);
+    assert(solo.DefenceSize(6,6,2,3)==5);
+    assert(solo.DefenceSize(32,6,2,3)==18);
     solo.Tick(0,1,0,100,1000,50); assert(solo.phase==1);
     solo.Tick(1,0,0,100,1000,50); assert(solo.phase==0);
     solo.Tick(10,1,0,100,1000,50);

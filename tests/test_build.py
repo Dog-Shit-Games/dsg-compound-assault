@@ -10,7 +10,7 @@ import unittest
 import zipfile
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from build import ADDONS, MISSION, ROOT, build, package, validate
 from tools.terrain import generate_layout, generate
@@ -57,6 +57,85 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Dispatch"):
             generate_layout(self.spec)
 
+    def test_practice_positions(self):
+        settings = json.loads((ROOT/"ai/ai-assault.json").read_text())
+        self.assertEqual(settings["minimumDefenders"], 4)
+        self.assertEqual(settings["additionalPlayerAttackerPercentage"], 50)
+        self.assertEqual(settings["groupSize"], 4)
+        self.assertCountEqual([route["gate"] for route in settings["routes"]],
+                              ["north", "south", "east", "west"])
+        layout, occupied = generate_layout(self.spec)
+        cx, cz = self.spec["centre"]
+        # All five rotating slots per origin, including the human attacker offset.
+        positions = set()
+        for team, shift in (("defenders", 0), ("attackers", 6)):
+            self.assertGreaterEqual(5 * len(layout[team]), 32)
+            for x, z in layout[team]:
+                for dx, dz in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)):
+                    px, pz = x + dx, z + dz + shift
+                    self.assertNotIn((px, pz), positions)
+                    positions.add((px, pz))
+                    for a, b, w, h, label in occupied:
+                        if label != "spawn":
+                            self.assertTrue(abs(px-cx-a) >= w/2+1 or abs(pz-cz-b) >= h/2+1,
+                                            (px, pz, label))
+        for route in settings["routes"]:
+            x, z = layout["attackers"][route["spawn"]]
+            for n in range(settings["groupSize"]):
+                self.assertGreaterEqual(min(np.hypot(px-x-1.2*n, pz-z) for px, pz in positions), 4)
+                for a, b, w, h, label in occupied:
+                    if label != "spawn":
+                        self.assertTrue(abs(x+1.2*n-cx-a) >= w/2+1 or abs(z-cz-b) >= h/2+1,
+                                        (route["gate"], n, label))
+
+    def test_compound_lanes(self):
+        self.assertEqual(self.spec["courtyard"], [90, 72])
+        layout, occupied = generate_layout(self.spec)
+        kinds = [part["kind"] for part in layout["objects"]]
+        self.assertEqual(kinds.count("Land_Tenement_Small"), 2)
+        self.assertIn("Land_House_2B01", kinds)
+        self.assertIn("Land_House_2W01", kinds)
+        routes = json.loads((ROOT/"ai/ai-assault.json").read_text())["routes"]
+        for route in routes:
+            path = [layout["attackers"][route["spawn"]], *route["points"]]
+            path = np.array(path) - self.spec["centre"]
+            # Test the entire leader path against each footprint expanded by
+            # one metre. Separating axes are X, Z and the segment normal.
+            for start, end in zip(path, path[1:]):
+                dx, dz = (end - start) / 2
+                x, z = (start + end) / 2
+                for a, b, w, h, label in occupied:
+                    if label == "spawn":
+                        continue
+                    rx, rz = w/2 + 1, h/2 + 1
+                    if abs(a-x) >= rx + abs(dx) or abs(b-z) >= rz + abs(dz):
+                        continue
+                    self.assertGreaterEqual(abs((a-x)*dz - (b-z)*dx), rx*abs(dz) + rz*abs(dx),
+                                            (route["gate"], start, end, label, a, b))
+
+    def test_holding_field(self):
+        layout, occupied = generate_layout(self.spec)
+        sx, sz = layout["staging"]
+        cx, cz = self.spec["centre"]
+        lanes = Image.new("L", (1024, 1024))
+        routes = json.loads((ROOT/"ai/ai-assault.json").read_text())["routes"]
+        for route in routes:
+            path = [layout["attackers"][route["spawn"]], *route["points"]]
+            ImageDraw.Draw(lanes).line(list(map(tuple, path)), fill=255, width=20)
+        self.assertIsNone(lanes.crop((sx-3, sz-3, sx+25, sz+13)).getbbox())
+        for i in range(32):
+            x, z = sx + 3*(i%8), sz + 3*(i//8)
+            self.assertLess(z + 3, cz - self.spec["courtyard"][1])
+            for a, b, w, h, label in occupied:
+                if label != "spawn":
+                    self.assertTrue(abs(x-cx-a) >= w/2+3 or abs(z-cz-b) >= h/2+3, (i, label))
+            for a, b in layout["attackers"]:
+                self.assertGreater(np.hypot(x-a, z-b), 40)
+        # A prop at slot 31 must fail even when the origin is unobstructed.
+        self.spec["details"]["StaticObj_Misc_Pallets2"] = [[sx+21-cx, sz+9-cz, 0]]
+        with self.assertRaisesRegex(ValueError, "Staging obstructed"):
+            generate_layout(self.spec)
+
     def test_engine_failures_cannot_pass(self):
         rpt = "Loading landscape 'Sirocco'\nTermination successfully completed"
         for failure in ("Virtual Machine Exception", "SCRIPT    (E): Bad mission", "[DSG.TEST] FAIL step=2"):
@@ -75,7 +154,7 @@ class BuildTests(unittest.TestCase):
         a, _ = generate_layout(self.spec)
         b, _ = generate_layout(self.spec)
         self.assertEqual(a,b)
-        self.assertEqual(len(a["objects"]), 1015)
+        self.assertEqual(len(a["objects"]), 1044)
         self.spec["seed"] += 1
         self.assertNotEqual(a, generate_layout(self.spec)[0])
 
@@ -103,6 +182,9 @@ class BuildTests(unittest.TestCase):
             self.assertGreater(heights.max(), 95)
             self.assertGreater(heights.min(), 0)
             self.assertTrue(np.all(heights[220:293,211:302] == 38))
+            sx, sz = layout["staging"]
+            field = heights[(sz-3)//2:(sz+13)//2+1, (sx-3)//2:(sx+25)//2+1]
+            self.assertLess(np.max(np.abs(field - self.spec["plateau"])), 0.5)
             for x,z in layout["attackers"] + layout["defenders"]:
                 self.assertEqual(heights[z//2,x//2],38)
             with Image.open(folder/"mask.png") as mask:

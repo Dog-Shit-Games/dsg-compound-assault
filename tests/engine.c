@@ -15,6 +15,8 @@ class DSGAcceptance : DSGMission
     int forfeitedSlot;
     int forfeitedDue;
     PlayerBase casualty;
+    PlayerBase survivor;
+    int survivorBloodType;
 
     override void OnUpdate(float timeslice)
     {
@@ -123,6 +125,9 @@ class DSGAcceptance : DSGMission
         array<CargoBase> proxies = new array<CargoBase>;
         GetGame().GetObjectsAtPosition("512 38 512", 735, scene, proxies);
         int doors = 0;
+        int apartments = 0;
+        int brick = 0;
+        int wood = 0;
         int wallCount = 0;
         int bad = 0;
         foreach (Object obj : scene)
@@ -133,6 +138,12 @@ class DSGAcceptance : DSGMission
             if (building && building.GetDoorCount() > 0)
             {
                 doors += building.GetDoorCount();
+                if (obj.GetType() == "Land_Tenement_Small")
+                    apartments++;
+                if (obj.GetType() == "Land_House_2B01")
+                    brick++;
+                if (obj.GetType() == "Land_House_2W01")
+                    wood++;
                 if (!gatehouse && obj.GetType() == "Land_Mil_Guardhouse1" && !building.IsDoorLocked(0))
                 {
                     gatehouse = building;
@@ -185,8 +196,8 @@ class DSGAcceptance : DSGMission
                     bad++;
             }
         }
-        Print(string.Format("[DSG.TEST] walls=%1 doors=%2 blocked=%3",wallCount,doors,bad));
-        return gatehouse && wallCount == 109 && hits == 3 * wallCount && bad == 0 && doors > 0;
+        Print(string.Format("[DSG.TEST] walls=%1 blocked=%2 apartments=%3 brick=%4 wood=%5 doors=%6",wallCount,bad,apartments,brick,wood,doors));
+        return gatehouse && wallCount == 109 && hits == 3 * wallCount && bad == 0 && apartments == 2 && brick == 1 && wood == 1;
     }
 
     void Probe()
@@ -203,12 +214,23 @@ class DSGAcceptance : DSGMission
         int i;
         if (step == 0)
         {
+            // Force rain, then fog, without changing the gameplay draw stream.
+            m_WeatherDraw.state = 2;
+            GetGame().GetWorld().SetDate(2012, 6, 9, 23, 0);
+            KeepDaylight();
+            int year, month, day, hour, minute;
+            GetGame().GetWorld().GetDate(year, month, day, hour, minute);
+            if (hour != 12)
+            {
+                Fail("lobby daylight guard");
+                return;
+            }
             string world;
             GetGame().GetWorldName(world);
             float y = GetGame().SurfaceY(512, 512);
             Print(string.Format("[DSG.TEST] world=%1 y=%2 ready=%3", world, y, m_Operational));
             world.ToLower();
-            if (world != "sirocco" || Math.AbsFloat(y - 38) > 0.2 || m_Arena.objects.Count() != 1015)
+            if (world != "sirocco" || Math.AbsFloat(y - 38) > 0.2 || m_Arena.objects.Count() != 1044)
             {
                 Fail("world mismatch");
                 return;
@@ -266,6 +288,11 @@ class DSGAcceptance : DSGMission
         }
         else if (step == 1 && m_Clock.phase == 2)
         {
+            if (GetGame().GetWeather().GetRain().GetActual() < 0.34 || GetGame().GetWeather().GetOvercast().GetActual() < 0.6)
+            {
+                Fail("rainy first round");
+                return;
+            }
             if (Defence() != 2 || m_Seats.Count() != 6)
             {
                 Fail("expected 4 attackers and 2 defenders");
@@ -311,6 +338,20 @@ class DSGAcceptance : DSGMission
                 return;
             }
             Print("[DSG.TEST] converted and redeployed on wave");
+            survivor = seat.body;
+            survivorBloodType = survivor.GetStatBloodType().Get();
+            survivor.SetHealth("", "Health", 65);
+            survivor.SetHealth("", "Blood", 4200);
+            survivor.SetHealth("", "Shock", 70);
+            survivor.SetBrokenLegs(eBrokenLegs.BROKEN_LEGS);
+            survivor.GetBleedingManagerServer().DebugActivateBleedingSource(0);
+            survivor.GetStatToxicity().Set(25);
+            survivor.InsertAgent(eAgents.CHOLERA, 500);
+            if (!survivor.GetBleedingSourceCount() || !survivor.GetSingleAgentCount(eAgents.CHOLERA) || survivor.GetHealth("LeftLeg", "Health") > 1)
+            {
+                Fail("survivor injury and sickness fixture");
+                return;
+            }
             dropped = GetGame().CreateObjectEx("BandageDressing", "512 38 512", ECE_PLACE_ON_SURFACE);
             foreach (string uid, DSGSeat defender : m_Seats)
             {
@@ -346,12 +387,33 @@ class DSGAcceptance : DSGMission
         }
         else if (step == 5 && m_Clock.phase == 2 && m_Clock.roundNumber == 2)
         {
+            if (GetGame().GetWeather().GetFog().GetActual() < 0.17 || GetGame().GetWeather().GetRain().GetActual() > 0.01)
+            {
+                Fail("foggy second round or stale rain");
+                return;
+            }
             if (dropped || casualty || Defence() != 2 || !gatehouse.IsDoorClosed(0))
             {
                 Fail("loose item or roster survived reset");
                 return;
             }
             Print("[DSG.TEST] round two, cleanup and reassignment");
+            if (!survivor || !survivor.IsAlive() || survivor.GetHealth01("", "Health") < 1 || survivor.GetHealth01("", "Blood") < 1 || survivor.GetHealth01("", "Shock") < 1)
+            {
+                Fail("survivor vitals after reset");
+                return;
+            }
+            if (survivor.GetHealth01("LeftLeg", "Health") < 1 || survivor.GetBrokenLegs() != eBrokenLegs.NO_BROKEN_LEGS || survivor.GetBleedingSourceCount() || survivor.IsUnconscious())
+            {
+                Fail("survivor injuries after reset");
+                return;
+            }
+            if (survivor.GetSingleAgentCount(eAgents.CHOLERA) || survivor.HasDisease() || survivor.GetStatToxicity().Get() || survivor.GetStatBloodType().Get() != survivorBloodType)
+            {
+                Fail("survivor illness or changed blood type after reset");
+                return;
+            }
+            Print("[DSG.TEST] survivor health restored");
             for (i = 0; i < 6; i++)
             {
                 seat = m_Seats.Get(UserKey(roster[i]));
@@ -372,6 +434,11 @@ class DSGAcceptance : DSGMission
                 return;
             }
             DSGSeat absent = m_Seats.Get("test" + forfeitedSlot.ToString());
+            if (seat.slot != absent.slot || vector.Distance(seat.body.GetPosition(), HoldingPoint(seat.slot)) > 2)
+            {
+                Fail("late join did not reuse vacant field position");
+                return;
+            }
             if (absent.defender || absent.deployed || absent.due <= now || Defence() != 1)
             {
                 Fail("disconnected defender kept a life");
@@ -399,6 +466,11 @@ class DSGAcceptance : DSGMission
                 return;
             }
             DSGSeat returning = m_Seats.Get("test" + forfeitedSlot.ToString());
+            if (seat.body && returning.body && seat.slot == returning.slot)
+            {
+                Fail("reconnecting players shared a field position");
+                return;
+            }
             if (returning.defender || (!returning.deployed && returning.due != forfeitedDue) || (returning.deployed && now < forfeitedDue))
             {
                 Fail("reconnecting defender regained benefits");

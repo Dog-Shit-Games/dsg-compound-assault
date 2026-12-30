@@ -28,19 +28,29 @@ primary display session use ` .\local.ps1 Start -AI -Primary `. Exit the
 client completely to end the private diagnostic server. The standalone
 server and its Stop command are independent of this mode.
 
-One connected player starts a 20-second countdown inside the compound.
-Stay at the spawn point until the countdown ends. The server then issues
-the contractor kit. Survive 15 minutes against four pairs
-entering through the gates. Dead attackers return on 30-second waves.
-Your death ends the round. Select Respawn to play again. A new round
-starts after cleanup when a live player is ready.
+One connected player starts a 20-second countdown in the staging field.
+The local launcher opens one client. For multiplayer hosting, see
+[the AI server setup](SERVER.md#choose-one-mode). Up to four humans
+defend together by default. With six humans, five defend and one attacks.
+Four bots attack each gate by default. Defenders must survive 15 minutes. Losing the
+last defender ends the round. Select Respawn after death. If defenders
+remain, you return as an attacker on the default 30-second wave.
 
-Change group size, accuracy and ordered approach points in
+Change the human team split, group size, accuracy and ordered approach points in
 [ai/ai-assault.json](ai/ai-assault.json). Each route uses a zero-based
 attacker spawn index and absolute east/north coordinates in metres.
-Keep the four default pairs for the headless regression scenario.
+The headless test checks entry on every route and replacement on the next
+wave. To shorten the wait for a real hit, the test raises the replacement
+bot's accuracy to 0.95–1.0 and removes the synthetic defender's vest and
+helmet. It requires a drop in health before forcing elimination. After
+checking cleanup and a solo timeout, it deploys six synthetic players at
+distinct positions. With the default settings it checks five West defenders
+and one East attacker, then verifies that a fallen defender returns East on
+the next wave. It also checks all 16 East bots' uniforms and reports server
+updates per second. No clients connect during this test.
 Edit timing and weighted kits in mission/assault.json and rebuild.
-The AI mission always uses synchronized waves. The ordinary PvP mission
+Bots always use synchronized waves. Human attackers follow respawnMode.
+The ordinary PvP mission
 retains its three-player minimum and both respawn modes.
 
 [tools/assault.py](tools/assault.py) verifies and stages the ZIP under
@@ -50,8 +60,8 @@ and AI world configuration. Keep the generated mesh and all profiles
 private. The optional PBO supplies the mesh. The server refreshes the
 path graph after assembling runtime objects. The staged mission disables
 ambient Expansion patrols. [ai/assault.c](ai/assault.c) controls groups
-and reinforcements, using the same round clock and loadouts as PvP.
-Only Test stages [tests/ai.c](tests/ai.c) with a synthetic player and
+and reinforcements. Bots use weighted attacker weapons and a Nasdara desert uniform.
+Only Test stages [tests/ai.c](tests/ai.c) with synthetic players and
 accelerated timings. Inspect the session's profile and client log folders
 for diagnostics. The play server binds to 127.0.0.1 on a free port
 starting at 2302. The startup log shows the chosen port.

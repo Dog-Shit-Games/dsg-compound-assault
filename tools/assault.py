@@ -126,7 +126,7 @@ def main():
     port = free_port()
     print(f"Local server 127.0.0.1:{port}", flush=True)
     password = secrets.token_hex(12)
-    config.write_text(cfg.replace("maxPlayers = 32;", "maxPlayers = 1;") +
+    config.write_text(cfg +
                       f'\nBattlEye=0;\nallowFilePatching=0;\nsteamQueryPort={port+3};\ninstanceId=919;\n'
                       f'password="{password}";\n')
     args = ["-server", "-headlessMode=1", "-noSound", "-noSplash", "-noBE", "-limitFPS=50",
@@ -156,7 +156,7 @@ def main():
         else:
             code += "\n" + (ROOT/"tests/ai.c").read_text()
             entry.write_text(code + "\n" + template.replace("new DSGMission()", "new DSGProbe()"))
-            result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 100)
+            result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 150)
             script = logs(profile, "script*.log")
             if ("[DSG.AI] PASS" not in script or result not in (0, 0xffffffff)
                     or "Virtual Machine Exception" in script or "[DSG.AI] FAIL" in script):

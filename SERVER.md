@@ -13,10 +13,11 @@ server configuration before updating. Live multiplayer testing is still underway
 | Mode | Players | Folder inside the Workshop download | Additional mods |
 | --- | --- | --- | --- |
 | PvP | Countdown starts at 3 players | `ServerFiles/PvP/` | None |
-| AI practice | 1 human defender against 8 bots by default | `ServerFiles/AI/` | All five dependencies below |
+| AI practice | 1–32 humans with 16 attacking bots by default | `ServerFiles/AI/` | All five dependencies below |
 
-For friends playing together, choose **PvP**. Raising the AI slot count
-does not turn the solo mission into co-op.
+Multiplayer AI requires the updated mission and matching gameplay mod.
+Check for `minimumDefenders` in the supplied AI template before enabling
+multiple slots. Older solo releases should stay at one slot.
 
 ## Load order
 
@@ -79,7 +80,7 @@ class Missions
 
 | Top-level setting | Workshop example | Administrator guidance |
 | --- | --- | --- |
-| `maxPlayers` | PvP `32`, AI `1` | Allow at least 3 slots for PvP. The sample 32 slots are unbenchmarked. Keep AI at 1. |
+| `maxPlayers` | PvP `32`, AI `1` | Use 3–32 slots for PvP or 1–32 for multiplayer AI. Performance at 32 is unverified. |
 | `verifySignatures`, `forceSameBuild` | `2`, `1` | Keep signature checks enabled. The repository's development config disables them. |
 | `respawnTime` | `1` | Keep the engine delay short. Configure attacker timing in `assault.json`. |
 | `disableVoN`, `disable3rdPerson`, `disableCrosshair` | All `1` | The examples disable voice, third person and crosshairs. |
@@ -96,7 +97,7 @@ copy and restart the server. No PBO rebuild or DSG profile directory is needed.
 | `assault.json` | Round rules and weighted loadouts for both modes. |
 | `arena.json` | Generated placements, staging point and team spawns. Keep matched to the terrain. AI routes reference attacker spawns by index. |
 | `cfgeffectarea.json`, `cfgundergroundtriggers.json` | Keep the supplied empty area and trigger lists. |
-| `ai-assault.json` | AI only. Group size, accuracy and approach routes. |
+| `ai-assault.json` | AI only. Human team split, group size, accuracy and approach routes. |
 | `expansion/settings/AIPatrolSettings.json` | AI only. Keep `Enabled` at `0` to suppress ambient Expansion patrols. DSG controls the attacking groups. |
 
 ### Round rules and kits
@@ -120,11 +121,38 @@ Keep all fields in both modes. Timings are whole seconds.
 `attachments` list and `spares` (0–6). Use compatible DayZ class names.
 Test changes in game to confirm items fit their slots.
 
-### AI difficulty and routes
+### Daylight and weather
 
-In [ai-assault.json](ai/ai-assault.json), `groupSize` (1–4, default 2)
+In both modes the server starts each round at noon on June 9 and selects
+clear skies, cloud cover, rain or fog with equal probability. Consecutive
+rounds can repeat. Rain intensity varies from 35–65% and fog density on
+foggy rounds from 18–35%. The server logs the chosen values and holds them
+until the next round. Weather uses its own random stream, so `seed` still
+controls team and gear draws independently.
+
+The server checks world time every two seconds, including in the lobby.
+Before 09:00 or from 17:00 onward it resets the clock to noon.
+
+### AI teams, difficulty and routes
+
+One live human starts the countdown. Each round the server shuffles ready
+humans and fills up to `minimumDefenders` defensive slots (1–32, default 4).
+Of the remaining humans, `additionalPlayerAttackerPercentage` percent
+(0–100, default 50) attack, rounded up. The rest defend. Six humans give
+five defenders and one attacker. Set the percentage to 0 for everyone
+to start on defence. Bots always attack and never count toward this split.
+
+Late arrivals and eliminated defenders join the attackers while the round
+continues. Human attackers use `respawnMode`. Each deployment assigns a
+separate Expansion group to anyone in a shared group and sets West for
+defenders or East for attackers. Teams are drawn again next round.
+
+In [ai-assault.json](ai/ai-assault.json), `groupSize` (1–4, default 4)
 applies to each of the 1–4 entries in `routes`. The four default routes
-produce eight attackers. Set `accuracyMin` and `accuracyMax` between 0 and 1
+produce 16 bots. Each wave replaces only casualties on each route.
+Bots use weighted attacker weapons and wear a Nasdara desert hunting jacket,
+hunter pants, boonie hat and beige military boots. Human attackers keep
+their preset clothing. Set `accuracyMin` and `accuracyMax` between 0 and 1
 with the minimum no higher than the maximum. Defaults are 0.15 and 0.35.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
@@ -136,13 +164,14 @@ must be greater than 0 and less than 1024.
 
 Check the server profile's script logs for `[DSG] Lobby ready`. AI also
 requires `[DSG.AI] Ready`. With one defender deployed and default routes,
-look for `[DSG.AI] Spawned 8`. A PvP lobby waits for three players.
+look for `[DSG.AI] Spawned 16`. A PvP lobby waits for three players.
 
 | Log message | Check first |
 | --- | --- |
 | `[DSG] Invalid assault.json` | Restore the matching kit and rule defaults, then reapply edits within the ranges above. |
 | `[DSG] Invalid arena.json or placement error` | Restore the arena from the same Workshop build as the loaded terrain. |
-| `[DSG.AI] Invalid routes or difficulty` | Check spawn indices, waypoints and accuracy bounds against the active mission. |
+| `[DSG.AI] Invalid ai-assault.json` | Check team settings, spawn indices, waypoints and accuracy bounds against the active mission. |
+| `[DSG.AI] Missing bot clothing` | AI practice stops before deployment. Verify the server installation includes the Nasdara character files and matches the client version. |
 
 After a Workshop update, compare the new mode template with your deployed
 mission. Updating the mod leaves the separate copy in `mpmissions/` unchanged.

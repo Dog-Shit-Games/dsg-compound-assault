@@ -28,9 +28,11 @@ class DSGKit
         return compatible.Find(magazine) >= 0 && GetGame().ConfigIsExisting("CfgMagazines " + magazine);
     }
 
-    bool Issue(PlayerBase player)
+    bool Issue(PlayerBase player, array<string> uniform = null)
     {
-        foreach (string piece : clothes)
+        if (!uniform)
+            uniform = clothes;
+        foreach (string piece : uniform)
         {
             if (!player.GetInventory().CreateAttachment(piece))
                 return false;
