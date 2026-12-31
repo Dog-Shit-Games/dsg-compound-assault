@@ -5,6 +5,13 @@ to coordinate work and repository issues to record scope, decisions and evidence
 Read the [implementation brief](README.md) and [tracking issue #1](https://github.com/Dog-Shit-Games/dsg-compound-assault/issues/1)
 before choosing work. Follow the operator's explicit task and authorization limits.
 
+## Server administration
+
+For mission or arena changes on a deployed server, follow
+[SERVER-ADMIN.md](SERVER-ADMIN.md). Edit the active instance's
+`DSG-Compound-Assault.json` and preserve unrelated settings. The repository
+template and arena catalog serve as references for these tasks.
+
 ## GitHub CLI and operator authentication
 
 Use `gh` for GitHub operations, including issues, Projects, pull requests and CI.

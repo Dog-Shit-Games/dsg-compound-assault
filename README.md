@@ -80,6 +80,7 @@ arena if it just hosted the other mode and another arena is available.
 The HUD names the current arena. The mission uses existing buildings and
 map navigation. There is no out-of-bounds rule.
 
+- [Enable or disable missions and arenas](SERVER-ADMIN.md)
 - [Host on Deer Isle and check compatibility](SERVER.md)
 - [Build and test](DEVELOPMENT.md)
 - [Run locally](LOCAL.md)

@@ -76,6 +76,9 @@ class Missions
 
 ## Server profile
 
+See the [server administration guide](https://github.com/Dog-Shit-Games/dsg-compound-assault/blob/main/SERVER-ADMIN.md)
+for mission toggles, arena exclusions, a complete three-mode example and rollback.
+
 At first startup DSG copies `mpmissions/DSG.deerisle/default-profile.json`
 into the server's `-profiles` directory as **`DSG-Compound-Assault.json`**.
 Edit the profile and restart. Upgrades leave existing profiles intact.
