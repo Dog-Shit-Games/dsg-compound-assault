@@ -104,7 +104,7 @@ def server_args(run, profile, mission, cfg, password=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["test", "play"])
+    parser.add_argument("action", choices=["test", "spawns", "play"])
     parser.add_argument("--window", type=int, nargs=4)
     options = parser.parse_args()
     game = Path(os.environ.get("DSG_DAYZ", Path(os.environ["ProgramFiles(x86)"])/"Steam/steamapps/common/DayZ"))
@@ -131,7 +131,8 @@ def main():
             play(game, run, args, profile, password, options.window, port)
         else:
             entry = mission/"init.c"
-            probe = (ROOT/"tests/ai.c").read_text()
+            script_name = "spawns.c" if options.action == "spawns" else "ai.c"
+            probe = (ROOT/"tests"/script_name).read_text()
             template = entry.read_text().replace("void main()", probe + "\nvoid main()")
             entry.write_text(template.replace("new DSGAssaultMission()", "new DSGProbe()"))
             result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 810)

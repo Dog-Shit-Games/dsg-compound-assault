@@ -179,11 +179,14 @@ class DSGProbe : DSGAssaultMission
         return super.Occupied(point);
     }
 
-    array<float> ExpectedStart(DSGRoute route)
+    bool InPool(DSGRoute route, vector pos)
     {
-        if (route.aiStart)
-            return route.aiStart;
-        return m_Arena.attackers[route.spawn];
+        foreach (array<float> point : route.spawnPool)
+        {
+            if (vector.Distance(pos, m_Arena.Ground(point[0], point[1])) < 0.25)
+                return true;
+        }
+        return false;
     }
 
     override void Deploy(DSGSeat seat, bool defence)
@@ -196,10 +199,7 @@ class DSGProbe : DSGAssaultMission
             vector pos = seat.body.GetPosition();
             foreach (DSGRoute route : m_Arena.routes)
             {
-                array<float> origin = ExpectedStart(route);
-                float dx = pos[0] - origin[0];
-                float dz = pos[2] - origin[1];
-                if (dx >= -0.2 && dx <= 2.2 && Math.AbsFloat(dz - 4) < 0.2)
+                if (InPool(route, pos))
                     return;
             }
             FailProbe("human attacker outside AI start");
@@ -230,8 +230,7 @@ class DSGProbe : DSGAssaultMission
             // Hold a survivor on each original position as wave two arrives.
             foreach (int slot, eAIBase previous : survivors)
             {
-                array<float> start = ExpectedStart(m_Arena.routes[slot]);
-                previous.SetPosition(m_Arena.Ground(start[0], start[1]));
+                previous.SetPosition(m_Arena.AttackPoint(slot, 0));
             }
         }
         super.Wave();
@@ -239,8 +238,7 @@ class DSGProbe : DSGAssaultMission
         {
             foreach (int lane, DSGRoute route : m_Arena.routes)
             {
-                array<float> origin = ExpectedStart(route);
-                if (vector.Distance(bots[lane].GetPosition(), m_Arena.Ground(origin[0], origin[1])) > 0.2)
+                if (lane >= bots.Count() || !InPool(route, bots[lane].GetPosition()))
                     FailProbe("incorrect initial AI spawn");
             }
         }
@@ -325,9 +323,6 @@ class DSGProbe : DSGAssaultMission
 
     override void Begin(array<DSGSeat> ready)
     {
-        // Test a valid route without aiStart in the second, solo round.
-        if (m_Clock.roundNumber == 2)
-            m_Arena.routes[0].aiStart = null;
         super.Begin(ready);
         array<string> expected = {
             "Military", "Fairgrounds", "Dairy Farm", "Apartments",
@@ -346,9 +341,7 @@ class DSGProbe : DSGAssaultMission
         }
         foreach (int lane, DSGRoute route : m_Arena.routes)
         {
-            vector point = DeploymentPoint(lane, false);
-            array<float> origin = ExpectedStart(route);
-            if (Math.AbsFloat(point[0] - origin[0]) > 0.2 || Math.AbsFloat(point[2] - origin[1] - 4) > 0.2)
+            if (!InPool(route, DeploymentPoint(lane, false)))
                 FailProbe("incorrect attacker route start");
         }
     }
@@ -376,10 +369,11 @@ class DSGProbe : DSGAssaultMission
             return;
         if (step == 0)
         {
-            busySlots = 32;
+            int capacity = m_Arena.routes.Count() * DSGRoute.POOL_SIZE;
+            busySlots = capacity;
             if (FindAttackSlot() || busySlots != 0 || !FindAttackSlot())
                 FailProbe("occupied attack grid or retry");
-            busySlots = 31;
+            busySlots = capacity - 1;
             if (!FindAttackSlot() || busySlots != 0)
                 FailProbe("last attack slot");
             CheckPool(m_Rules.attackers);

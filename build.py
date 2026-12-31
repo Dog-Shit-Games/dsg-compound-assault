@@ -97,6 +97,11 @@ def validate_rotation(config):
                 raise ValueError(f"{name}: invalid route")
             if "aiStart" in route:
                 points.append(route["aiStart"])
+            if "spawnPool" in route:
+                pool = route["spawnPool"]
+                if not isinstance(pool, list) or len(pool) != 16:
+                    raise ValueError(f"{name}: expected 16 attacker positions per route")
+                points.extend(pool)
             points.extend(route["points"])
         for point in points:
             if not isinstance(point, list) or len(point) != 2 or not all(

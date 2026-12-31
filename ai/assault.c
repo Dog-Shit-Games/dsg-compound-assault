@@ -166,24 +166,19 @@ class DSGAssaultMission : DSGMissionBase
         waveIndex++;
         int lanes = m_Arena.routes.Count();
         int spawned = 0;
-        // Search one extra row beyond a full wave. Skip blocked places
-        // instead of stacking units or carrying a backlog into the next wave.
-        int laneSlots = (profileSettings.ai.maxWave + lanes - 1) / lanes + 4;
         // Start the next uneven wave where this one left off.
         for (int offset = 0; offset < lanes && offset < count; offset++)
         {
             int lane = (nextLane + offset) % lanes;
             DSGRoute route = m_Arena.routes[lane];
-            array<float> origin = m_Arena.RouteStart(lane);
+            int first = Math.RandomInt(0, DSGRoute.POOL_SIZE);
             eAIGroup squad = null;
             eAIGroup brawlers = null;
             int assigned = 0;
-            for (int n = 0; n < laneSlots && offset + assigned * lanes < count; n++)
+            for (int n = 0; n < DSGRoute.POOL_SIZE && offset + assigned * lanes < count; n++)
             {
-                int row = n / 4;
-                int column = n % 4;
-                vector pos = m_Arena.Ground(origin[0] + 1.2 * column, origin[1] - 2 * row);
-                if (Occupied(pos))
+                vector pos = m_Arena.AttackPoint(lane, (first + n) % DSGRoute.POOL_SIZE);
+                if (!AttackClear(pos))
                     continue;
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots.Insert(bot);
