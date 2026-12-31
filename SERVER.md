@@ -232,7 +232,10 @@ magazine in each attacker firearm kit so Expansion can reload.
 Each route has a `gate` label, a zero-based `spawn` index into the
 `attackers` array in `arenas.json` and at least two ordered `points`.
 Each supplied route includes a `spawnPool` of 16 surveyed outdoor positions
-shared by AI, human attackers and converted defenders. Coordinates are
+shared by AI, human attackers and converted defenders. Each arena alternates
+two close routes (60 m) and two far routes (100 m). Distances are measured
+horizontally from the arena center. Individual positions vary by up to 4 m
+to allow room for the group on clear ground. Coordinates are
 absolute `[east, north]` pairs in metres, both greater than 0 and less than
 16384. Install the matching mission including `arenas.json` and `init.c`
 with the gameplay PBO. Back up local changes first.
