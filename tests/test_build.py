@@ -108,6 +108,28 @@ class BuildTests(unittest.TestCase):
                         key = file.relative_to(ROOT/"mod").as_posix().replace("/", "\\")
                         self.assertEqual(files[key], file.read_bytes())
 
+    def test_packaged_hud_contract(self):
+        # Synthetic DayZ players have no network identity. Check both ends
+        # of the targeted RPC in the shipped PBO independently of the cache.
+        with tempfile.TemporaryDirectory() as tmp:
+            build(Path(tmp))
+            with zipfile.ZipFile(Path(tmp)/"Compound-Assault.zip") as package:
+                _, files = read_pbo(package.read(ADDONS+"dsg_assault.pbo"))
+        server = files[r"scripts\5_Mission\Server.c"].decode()
+        client = files[r"scripts\5_Mission\Hud.c"].decode()
+        layout = files[r"gui\assault.layout"].decode()
+        self.assertIn("PlayerIdentity recipient = seat.body.GetIdentity()", server)
+        self.assertIn("RPCSingleParam(null, DSG_STATUS_RPC, new Param2<string, string>(label, kills), true, recipient)",
+                      " ".join(server.split()))
+        self.assertIn("rpcType != DSG_STATUS_RPC", client)
+        self.assertIn("Param2<string, string> message", client)
+        self.assertIn("ctx.Read(message)", client)
+        self.assertIn('CreateWidgets("dsg/assault/gui/assault.layout")', client)
+        for widget, field, param in [("Status", "m_DSGText", 1), ("Kills", "m_DSGKills", 2)]:
+            self.assertIn(f"TextWidgetClass {widget} {{", layout)
+            self.assertIn(f'{field} = TextWidget.Cast(m_DSGRoot.FindAnyWidget("{widget}"))', client)
+            self.assertIn(f"{field}.SetText(message.param{param})", client)
+
     def test_faction_presets(self):
         # SHA-256 of sorted, newline-joined items (including duplicates) from
         # jsirianni/dayz_config@3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits.

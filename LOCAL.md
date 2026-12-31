@@ -34,5 +34,14 @@ percentage to 100. Check both start at zero. Have the defender kill a
 bot and then the human attacker. Only the defender should see AI kills 1
 and Player kills 1. After respawning, have the attacker kill the defender.
 Confirm the attacker sees 0 and 1 through the result and both clients
-see zero after reset. With another defender still alive, repeat and check
-the original defender retains both counts on conversion and reconnect.
+see zero after reset.
+
+For conversion, start three ready clients with minimumDefenders set to 2
+and additionalPlayerAttackerPercentage set to 100. Repeat the two kills,
+then let the attacker kill the scoring defender while the other defender
+survives. Check the scorer still sees 1 and 1 after respawning as an
+attacker and again after reconnecting during that round.
+
+The headless probe checks scoring and server-side formatting using synthetic
+identities. The portable package test checks the RPC and widget bindings
+statically. Only connected clients exercise delivery and rendering.
