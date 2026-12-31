@@ -124,6 +124,19 @@ class DSGLife
     bool defender = false;
     bool deployed = false;
 
+    int aiKills = 0;
+    int playerKills = 0;
+
+    void CreditKill(bool victimAI, bool victimDefender)
+    {
+        if (!deployed || defender == victimDefender)
+            return;
+        if (victimAI)
+            aiKills++;
+        else
+            playerKills++;
+    }
+
     void Assign(bool defence)
     {
         defender = defence;

@@ -2,7 +2,7 @@ PanelWidgetClass DSGPanel {
  ignorepointer 1
  color 0.055 0.062 0.067 0.84
  position 0.2 0.028
- size 0.6 0.042
+ size 0.6 0.071
  halign left_ref
  valign top_ref
  hexactpos 0
@@ -15,7 +15,7 @@ PanelWidgetClass DSGPanel {
    ignorepointer 1
    color 0.98 0.88 0.67 1
    position 0.015 0.04
-   size 0.97 0.92
+   size 0.97 0.52
    hexactpos 0
    vexactpos 0
    hexactsize 0
@@ -26,6 +26,22 @@ PanelWidgetClass DSGPanel {
    "text valign" center
    "exact text" 0
    "text size" 0.64
+  }
+  TextWidgetClass Kills {
+   ignorepointer 1
+   color 0.93 0.95 0.97 1
+   position 0.015 0.55
+   size 0.97 0.41
+   hexactpos 0
+   vexactpos 0
+   hexactsize 0
+   vexactsize 0
+   text ""
+   font "gui/fonts/sdf_MetronBook24"
+   "text halign" center
+   "text valign" center
+   "exact text" 0
+   "text size" 0.66
   }
  }
 }

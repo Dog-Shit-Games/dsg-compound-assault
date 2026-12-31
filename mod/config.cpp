@@ -15,9 +15,14 @@ class CfgMods
     {
         type = "mod";
         name = "DSG Compound Assault";
-        dependencies[] = {"Mission"};
+        dependencies[] = {"World", "Mission"};
         class defs
         {
+            class worldScriptModule
+            {
+                value = "";
+                files[] = {"dsg/assault/scripts/4_World"};
+            };
             class missionScriptModule
             {
                 value = "";

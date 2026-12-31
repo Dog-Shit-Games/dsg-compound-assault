@@ -3,6 +3,7 @@ class DSGSeat : DSGLife
     PlayerBase body;
     int slot;
     string lastStatus;
+    string lastKills;
 }
 
 class DSGMissionBase : MissionServer
@@ -51,6 +52,30 @@ class DSGMissionBase : MissionServer
         m_WeatherDraw.state = Math.RandomInt(1, 1000000000);
         Print("[DSG] Lobby ready. Draw seed " + m_Draw.state.ToString());
         m_Operational = true;
+        DSGDeaths.Insert(RecordKill);
+    }
+
+    override void OnMissionFinish()
+    {
+        DSGDeaths.Remove(RecordKill);
+        super.OnMissionFinish();
+    }
+
+    void RecordKill(PlayerBase victim, PlayerBase shooter)
+    {
+        if (!m_Operational || m_Clock.phase != 2 || GetGame().GetTime() < m_Clock.start)
+            return;
+        DSGSeat scorer = m_Seats.Get(UserKey(shooter));
+        if (!scorer || scorer.body != shooter)
+            return;
+        if (victim.Expansion_IsAI())
+        {
+            scorer.CreditKill(true, false);
+            return;
+        }
+        DSGSeat targetSeat = m_Seats.Get(UserKey(victim));
+        if (targetSeat && targetSeat.body == victim && targetSeat.deployed)
+            scorer.CreditKill(false, targetSeat.defender);
     }
 
     // roundNumber counts rounds started. Select only at startup and after results.
@@ -377,12 +402,14 @@ class DSGMissionBase : MissionServer
             label += "   /   Reset " + TimeLabel(m_Clock.until - now);
         }
         label = m_Arena.name + "   /   " + label;
-        if (heartbeat || label != seat.lastStatus)
+        string kills = "AI kills  " + seat.aiKills.ToString() + "     /     Player kills  " + seat.playerKills.ToString();
+        if (heartbeat || label != seat.lastStatus || kills != seat.lastKills)
         {
             PlayerIdentity recipient = seat.body.GetIdentity();
             if (recipient)
-                GetGame().RPCSingleParam(null, DSG_STATUS_RPC, new Param1<string>(label), true, recipient);
+                GetGame().RPCSingleParam(null, DSG_STATUS_RPC, new Param2<string, string>(label, kills), true, recipient);
             seat.lastStatus = label;
+            seat.lastKills = kills;
         }
     }
 
