@@ -8,6 +8,7 @@ class DSGProbe : DSGAssaultMission
     int frames;
     int sampleStart;
     int step;
+    int nextDeployment = 4;
     int deadline;
     int lastReport;
     int entered;
@@ -210,13 +211,19 @@ class DSGProbe : DSGAssaultMission
     {
         super.OnMissionStart();
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(Probe, 250, true);
-        deadline = GetGame().GetTime() + 350000;
+        deadline = GetGame().GetTime() + 770000;
     }
 
     override void Begin(array<DSGSeat> ready)
     {
         super.Begin(ready);
-        array<string> expected = {"Military", "Industrial", "Prison", "Airfield", "Military"};
+        array<string> expected = {
+            "Military", "Fairgrounds", "Dairy Farm", "Apartments",
+            "Industrial", "Red Church", "Rail Station", "Hospital",
+            "Prison", "Sawmill", "Hotel", "Radio Hill",
+            "Airfield", "Schoolyard", "Power Station", "Castle Gates",
+            "Military"
+        };
         int index = m_Clock.roundNumber - 1;
         if (index >= expected.Count() || m_Arena.name != expected[index])
             FailProbe("rotation order");
@@ -414,22 +421,18 @@ class DSGProbe : DSGAssaultMission
             m_Rules.roundSeconds = 3;
             step++;
         }
-        else if (step == 10 && m_Clock.roundNumber == 4 && bots.Count())
+        else if (step == 10 && m_Clock.roundNumber == nextDeployment && bots.Count())
         {
             if (!CheckBots() || !CheckHumans(5))
             {
-                FailProbe("airfield deployment");
+                FailProbe("deployment at " + m_Arena.name);
                 return;
             }
-            foreach (PlayerBase survivor : roster)
-                survivor.SetAllowDamage(false);
-            step++;
-        }
-        else if (step == 11 && m_Clock.roundNumber == 5 && bots.Count())
-        {
-            if (!CheckBots() || !CheckHumans(5))
+            if (nextDeployment <= m_Rotation.arenas.Count())
             {
-                FailProbe("wraparound deployment");
+                foreach (PlayerBase survivor : roster)
+                    survivor.SetAllowDamage(false);
+                nextDeployment++;
                 return;
             }
             Print("[DSG.AI] PASS");

@@ -28,17 +28,17 @@ int main() {
     assert(nextRound.aiKills==0 && nextRound.playerKills==0);
 
     DSGClock rotation;
-    for (int i=0; i<9; ++i) {
+    for (int i=0; i<33; ++i) {
         int now=30100*i;
         rotation.Tick(now,1,0,1,5,1);
         rotation.Tick(now+1,0,0,1,5,1); // Cancelled countdown.
-        assert(rotation.NextArena(4)==i%4);
+        assert(rotation.NextArena(16)==i%16);
         rotation.Tick(now+2,1,0,1,5,1);
         rotation.Tick(now+3,1,0,1,5,1);
         assert(rotation.start==now+30003 && rotation.until==now+30008);
         rotation.Tick(now+30008,1,i%2,1,5,1);
         rotation.Tick(now+30009,1,0,1,5,1);
-        assert(rotation.phase==4 && rotation.NextArena(4)==(i+1)%4);
+        assert(rotation.phase==4 && rotation.NextArena(16)==(i+1)%16);
         rotation.Tick(now+30010,1,0,1,5,1);
     }
     DSGClock solo;
