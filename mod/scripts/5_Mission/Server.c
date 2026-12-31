@@ -98,7 +98,11 @@ class DSGMissionBase : MissionServer
         m_Entry = entry;
         m_Mode = entry.mode;
         m_Arena = arena;
-        m_Clock.town = m_Mode.Town();
+        if (m_Clock.town != m_Mode.Town())
+        {
+            m_Clock.town = m_Mode.Town();
+            KeepMissionTime(true);
+        }
         m_Clock.minimumPlayers = m_Mode.minimumPlayers;
         m_Clock.attackDelaySeconds = m_Mode.attackDelaySeconds;
         if (m_Clock.town)
@@ -152,17 +156,25 @@ class DSGMissionBase : MissionServer
             pole.DSGSetFlag(raise);
     }
 
-    void KeepDaylight()
+    void KeepMissionTime(bool reset = false)
     {
         int year, month, day, hour, minute;
         GetGame().GetWorld().GetDate(year, month, day, hour, minute);
-        if (hour < 9 || hour >= 17)
+        if (m_Clock.town)
+        {
+            // Keep preparation, combat and overtime in the midnight hour
+            // even when the host accelerates world time.
+            if (reset || hour != 0)
+                GetGame().GetWorld().SetDate(2012, 6, 9, 0, 0);
+        }
+        else if (reset || hour < 9 || hour >= 17)
             GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
     }
 
     void RoundWeather()
     {
-        int preset = m_WeatherDraw.Next(4);
+        KeepMissionTime(true);
+        int preset = m_WeatherDraw.WeatherPreset(m_Clock.town);
         float clouds = 0.05;
         float rain = 0;
         float fog = 0.025;
@@ -179,7 +191,6 @@ class DSGMissionBase : MissionServer
             fog = 0.18 + 0.01 * m_WeatherDraw.Next(18);
         }
 
-        GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
         Weather weather = GetGame().GetWeather();
         weather.MissionWeather(true);
         // Pin each phenomenon until the next draw. Rain requires actual
@@ -652,7 +663,7 @@ class DSGMissionBase : MissionServer
         bool heartbeat = now >= m_Heartbeat;
         if (heartbeat)
         {
-            KeepDaylight();
+            KeepMissionTime();
             m_Heartbeat = now + 2000;
         }
         array<Man> users = new array<Man>;

@@ -7,6 +7,18 @@
 #undef class
 
 int main() {
+    // Seeds 1..4 cover each first draw exactly once.
+    int night[4] = {}, day[4] = {};
+    for (int seed=1; seed<=4; ++seed) {
+        DSGDraw weather;
+        weather.state=seed;
+        day[weather.WeatherPreset(false)]++;
+        weather.state=seed;
+        night[weather.WeatherPreset(true)]++;
+    }
+    for (int count : day) assert(count==1);
+    assert(night[0]==1 && night[1]==1 && night[2]==2 && night[3]==0);
+
     DSGWaveSettings waves;
     assert(waves.Valid() && waves.enable && waves.intervalSeconds==30);
     assert(waves.minWave==4 && waves.maxWave==16 && waves.maxActive==32);

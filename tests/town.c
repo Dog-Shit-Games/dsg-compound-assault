@@ -113,6 +113,34 @@ class DSGProbe : DSGAssaultMission
         }
     }
 
+    override void RoundWeather()
+    {
+        // Force transitions between clear defense rounds and both wet and
+        // dry assaults. Seeds 1..4 draw presets 3, 2, 1, 0 respectively.
+        m_WeatherDraw.state = 4;
+        if (m_Clock.town)
+            m_WeatherDraw.state = checked + 1;
+        super.RoundWeather();
+    }
+
+    void CheckWeather()
+    {
+        int year, month, day, hour, minute;
+        GetGame().GetWorld().GetDate(year, month, day, hour, minute);
+        bool night = GetGame().GetWorld().IsNight();
+        float rain = GetGame().GetWeather().GetRain().GetActual();
+        Print(string.Format("[DSG.AI] Weather round=%1 hour=%2 night=%3 rain=%4", m_Clock.roundNumber, hour, night, rain));
+        if (night != m_Clock.town || (night && hour != 0) || (!night && hour != 12))
+            Fail("wrong time of day");
+        if (m_Clock.town && checked < 2)
+        {
+            if (rain < 0.349 || rain > 0.651)
+                Fail("rain outside configured range");
+        }
+        else if (rain > 0.001)
+            Fail("rain persisted into a dry round");
+    }
+
     void Probe()
     {
         int now = GetGame().GetTime();
@@ -129,6 +157,11 @@ class DSGProbe : DSGAssaultMission
         }
         if (!m_Clock.town)
         {
+            if (m_Clock.phase == 2 && now >= m_Clock.start + 500 && previousRound != m_Clock.roundNumber)
+            {
+                CheckWeather();
+                previousRound = m_Clock.roundNumber;
+            }
             if (m_Clock.phase == 2 && (!waveIndex || !bots.Count()))
                 Fail("missing defense wave");
             if (m_Pole)
@@ -188,6 +221,12 @@ class DSGProbe : DSGAssaultMission
         {
             if (seals || defenders != 2)
                 Fail("preparation");
+            if (!sawPreparation)
+            {
+                // Simulate a server clock jumping into daytime.
+                GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
+                m_Heartbeat = 0;
+            }
             sawPreparation = true;
             return;
         }
@@ -195,6 +234,7 @@ class DSGProbe : DSGAssaultMission
             return;
         if (step == 0)
         {
+            CheckWeather();
             if (!sawPreparation || seals != 3 || defenders != 2)
             {
                 Fail("initial teams");
