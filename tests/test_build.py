@@ -165,7 +165,7 @@ class BuildTests(unittest.TestCase):
 
     def test_faction_presets(self):
         # SHA-256 of sorted, newline-joined items (including duplicates) from
-        # jsirianni/dayz_config@3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits.
+        # jsirianni/dayz_config@163a6f288ee4f98375f80cb3cb91e20307ba2ccc/loadouts_kits.
         presets = {
             "attackers": {  # OpFor
                 "Heavy": "949f92292d2646a9d760dfb7adb6eac8df5b4f380e9372f8fd75df1619704572",
@@ -174,9 +174,12 @@ class BuildTests(unittest.TestCase):
                 "Rifleman": "82c7e59d4ac2208062b2c265e504ee08a8c8a9636f638fdd520a13c8b4dd3d51",
             },
             "defenders": {  # Operators
-                "Heavy": "e263c8729cbb7f4d2103b9194bc34e9523da74a3d8c2cbe9c6c76daeab594aad",
-                "Marksman": "ba2a33961f37ac0f3fbeb3eb98565c7f1f6956797ba5587726a7b310bdebf4f1",
-                "Medic": "fcd5f75df2c7213cfb5d4f0c64ea220e8e3d9f9a1327ccb6ffc5a988a7c7eeb6",
+                "DMR": "8fba0a99c40f0edb333a5c55dabb2b40b9d6df0f8e9f672e4bd4012f948c3d2e",
+                "Doorkicker": "1f733da5b71552359b7e1fe5d37a18b663e1e768dd394c3a7ae2a9c0971ae768",
+                "Engineer": "597a84a5d760242bb5a34ea79be89d322d84d22d7c9d1fd9b0b37ca8511a9224",
+                "Heavy": "d903f52c4c39382e1b85077fefc665f6858920bdb362919d7d329db651f7641c",
+                "Marksman": "ce73122cece3e87d421b2ea7b47513b477f7131cc2b45c62d058aec5ad05c8af",
+                "Medic": "4e1ffc837ce9c415ff3ac2b50d80ce5583dd542803749727ed39563b27daab49",
                 "Rifleman": "51cd1715b9da02e5275acd0975ad4a803cc285072605f390b120c415683f1792",
             },
         }
@@ -189,20 +192,37 @@ class BuildTests(unittest.TestCase):
                     items = [kit["weapon"], *kit["clothes"], *kit["attachments"], *kit["cargo"]]
                     items += [kit["magazine"]] * (1 + kit["spares"])
                     items += [part["item"] for part in kit["mounts"]]
-                    # Undo only the approved supply changes before comparing to the source kits.
                     role = kit["role"]
-                    if role == "Medic" and team == "defenders":
-                        self.assertNotIn("BloodBagIV", items)
-                        items.extend(["BloodBagIV"] * 2)
+                    self.assertNotIn("BloodBagIV", items)
+                    self.assertIn("BandageDressing", kit["cargo"])
+                    if team == "defenders" and role != "Rifleman":
+                        pistol = kit["sidearm"]
+                        self.assertEqual(pistol["spares"], 4 if role == "Marksman" else 5)
+                        items.append(pistol["weapon"])
+                        items += [pistol["magazine"]] * (1 + pistol["spares"])
+                        for _ in range(2):
+                            items.remove(pistol["magazine"])
+                    else:
+                        self.assertNotIn("sidearm", kit)
+                    # Reverse only the Compound Assault additions for source comparison.
+                    if team == "defenders":
+                        if role == "Medic":
+                            items.extend(["BloodBagIV"] * 2)
+                        if role == "Marksman":
+                            items.remove("FOG_Bag_CommsBag_MC")  # retained from #40
+                        if role in ("Heavy", "Engineer", "Doorkicker"):
+                            items.remove("BandageDressing")
+                        extra_mags = {"DMR": 3, "Engineer": 3, "Doorkicker": 4}.get(role, 2)
+                        for _ in range({"Rifleman": 1, "Engineer": 3}.get(role, 0)):
+                            items.remove("M18SmokeGrenade_Green")
+                    else:
+                        if role != "Medic":
+                            items.remove("BandageDressing")
+                        extra_mags = 3 if role in ("Rifleman", "Heavy") else 2
                     if role == "Heavy":
                         items.remove("Ammo_40mm_Explosive")
                         for _ in range(2 if team == "defenders" else 1):
                             items.remove("Ammo_40mm_Smoke_Green")
-                    if role == "Rifleman" and team == "defenders":
-                        items.remove("M18SmokeGrenade_Green")
-                    elif role != "Medic":
-                        items.remove("BandageDressing")
-                    extra_mags = 3 if team == "attackers" and role in ("Rifleman", "Heavy") else 2
                     for _ in range(extra_mags):
                         items.remove(kit["magazine"])
                     digest = hashlib.sha256("\n".join(sorted(items)).encode()).hexdigest()
@@ -225,9 +245,19 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(dict(self.rules, attackers=[self.rules["attackers"][0], dict(kits[0], spares=1)]))
 
+    def test_bad_sidearms(self):
+        kit = next(k for k in self.rules["defenders"] if k["role"] == "Marksman")
+        for change in ({"weapon": ""}, {"magazine": "bad name"}, {"holster": "missing"},
+                       {"spares": -1}, {"spares": 12}, {"spares": True}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate(dict(self.rules, defenders=[dict(kit, sidearm=dict(kit["sidearm"], **change))]))
+        brawler = next(k for k in self.rules["attackers"] if k.get("brawler"))
+        with self.assertRaises(ValueError):
+            validate(dict(self.rules, attackers=self.rules["attackers"] + [dict(brawler, sidearm=kit["sidearm"])]))
+
     def test_bad_loadouts(self):
         kit = self.rules["attackers"][0]
-        for field, value in (("spares", 0), ("spares", 9), ("role", ""), ("cargo", ["bad name"]),
+        for field, value in (("spares", 0), ("spares", 12), ("role", ""), ("cargo", ["bad name"]),
                              ("mounts", list(reversed(kit["mounts"]))), ("mounts", [None]),
                              ("attachments", ["part", "part"])):
             with self.subTest(field=field), self.assertRaises(ValueError):

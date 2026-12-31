@@ -4,6 +4,14 @@ class DSGMount
     string item;
 }
 
+class DSGSidearm
+{
+    string weapon;
+    string magazine;
+    int spares;
+    string holster;
+}
+
 class DSGKit
 {
     string role;
@@ -16,10 +24,17 @@ class DSGKit
     string magazine;
     int spares;
     bool brawler;
+    ref DSGSidearm sidearm;
+
+    // DayZ can instantiate an empty object for an omitted JSON field.
+    bool HasSidearm()
+    {
+        return sidearm && (sidearm.weapon != "" || sidearm.magazine != "" || sidearm.holster != "" || sidearm.spares != 0);
+    }
 
     bool Valid()
     {
-        if (!clothes || clothes.Count() == 0 || weight < 1 || weight > 10000 || spares < 0 || spares > 8)
+        if (!clothes || clothes.Count() == 0 || weight < 1 || weight > 10000 || spares < 0 || spares > 11)
             return false;
         if (role == "" || !attachments || !mounts || !cargo)
             return false;
@@ -47,11 +62,25 @@ class DSGKit
             if (supply == "" || (!GetGame().ConfigIsExisting("CfgVehicles " + supply) && !GetGame().ConfigIsExisting("CfgMagazines " + supply)))
                 return false;
         }
+        if (HasSidearm())
+        {
+            if (brawler || sidearm.spares < 0 || sidearm.spares > 11)
+                return false;
+            if (sidearm.holster != "" && parents.Find(sidearm.holster) < 0)
+                return false;
+            if (!Compatible(sidearm.weapon, sidearm.magazine))
+                return false;
+        }
         if (brawler)
             return weapon != "" && GetGame().ConfigIsExisting("CfgVehicles " + weapon) && magazine == "" && spares == 0 && !attachments.Count() && !mounts.Count();
+        return Compatible(weapon, magazine);
+    }
+
+    bool Compatible(string gunName, string magName)
+    {
         TStringArray compatible = new TStringArray;
-        GetGame().ConfigGetTextArray("CfgWeapons " + weapon + " magazines", compatible);
-        return compatible.Find(magazine) >= 0 && GetGame().ConfigIsExisting("CfgMagazines " + magazine);
+        GetGame().ConfigGetTextArray("CfgWeapons " + gunName + " magazines", compatible);
+        return compatible.Find(magName) >= 0 && GetGame().ConfigIsExisting("CfgMagazines " + magName);
     }
 
     bool Prepare(EntityAI entity, string name)
@@ -74,6 +103,7 @@ class DSGKit
     bool Issue(PlayerBase player)
     {
         // Resolve each mount against this deployment only, in configuration order.
+        array<EntityAI> pouches = new array<EntityAI>;
         map<string, EntityAI> parents = new map<string, EntityAI>;
         foreach (string piece : clothes)
         {
@@ -88,17 +118,25 @@ class DSGKit
             if (!melee || !melee.Expansion_IsMeleeWeapon())
                 return false;
         }
-        else if (!IssueFirearm(player, parents))
+        else if (!IssueFirearm(player, parents, pouches))
             return false;
         foreach (string supply : cargo)
         {
-            if (!Prepare(player.GetInventory().CreateInInventory(supply), supply))
+            EntityAI item = player.GetInventory().CreateInInventory(supply);
+            // Player inventory search can skip nested vest storage.
+            foreach (EntityAI pouch : pouches)
+            {
+                if (item)
+                    break;
+                item = pouch.GetInventory().CreateInInventory(supply);
+            }
+            if (!Prepare(item, supply))
                 return false;
         }
         return true;
     }
 
-    bool IssueFirearm(PlayerBase player, map<string, EntityAI> parents)
+    bool IssueFirearm(PlayerBase player, map<string, EntityAI> parents, array<EntityAI> pouches)
     {
         Weapon_Base gun = Weapon_Base.Cast(player.GetHumanInventory().CreateInHands(weapon));
         if (!gun || !gun.SpawnAmmo(magazine))
@@ -122,10 +160,33 @@ class DSGKit
             if (!Prepare(child, mount.item))
                 return false;
             parents.Set(mount.item, child);
+            // Repeated pouches share a class name but have separate inventories.
+            if (child.GetInventory().GetCargo())
+                pouches.Insert(child);
         }
-        for (int i = 0; i < spares; i++)
+        if (HasSidearm())
         {
-            if (!Prepare(player.GetInventory().CreateInInventory(magazine), magazine))
+            EntityAI pistol;
+            if (sidearm.holster != "")
+                pistol = parents.Get(sidearm.holster).GetInventory().CreateAttachment(sidearm.weapon);
+            else
+                pistol = player.GetInventory().CreateInInventory(sidearm.weapon);
+            Weapon_Base secondary = Weapon_Base.Cast(pistol);
+            if (!secondary || !secondary.SpawnAmmo(sidearm.magazine))
+                return false;
+            if (!Prepare(secondary.GetMagazine(0), sidearm.magazine))
+                return false;
+        }
+        if (!IssueSpares(player, magazine, spares))
+            return false;
+        return !HasSidearm() || IssueSpares(player, sidearm.magazine, sidearm.spares);
+    }
+
+    bool IssueSpares(PlayerBase player, string magName, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (!Prepare(player.GetInventory().CreateInInventory(magName), magName))
                 return false;
         }
         return true;
