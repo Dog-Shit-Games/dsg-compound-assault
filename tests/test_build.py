@@ -94,16 +94,24 @@ class BuildTests(unittest.TestCase):
                     self.assertLessEqual(math.dist(point, arena["center"]), 22)
                     self.assertTrue(all(math.dist(point, other) >= 2 for other in pool[:i]))
 
-    def test_ai_starts(self):
+    def test_attacker_ranges(self):
         for arena in self.rotation["arenas"]:
-            cx, cz = arena["center"]
+            center = arena["center"]
+            ranges = []
             for route in arena["routes"]:
                 with self.subTest(arena=arena["name"], lane=route["gate"]):
-                    x, z = arena["attackers"][route["spawn"]]
-                    ax, az = route["aiStart"]
-                    self.assertEqual((ax-cx, az-cz), (1.5*(x-cx), 1.5*(z-cz)))
-                    for n in range(4):
-                        self.assertLess((ax+1.2*n-cx)**2 + (az-cz)**2, arena["cleanupRadius"]**2)
+                    start = route["aiStart"]
+                    self.assertEqual(start, arena["attackers"][route["spawn"]])
+                    self.assertIn(start, route["spawnPool"])
+                    distance = math.dist(center, start)
+                    target = 60 if distance < 80 else 100
+                    ranges.append(target)
+                    self.assertAlmostEqual(distance, target, delta=0.5)
+                    for point in route["spawnPool"]:
+                        self.assertAlmostEqual(math.dist(center, point), target, delta=4)
+                        self.assertLess(math.dist(center, route["points"][0]), math.dist(center, point))
+            self.assertIn(ranges, ([60, 100, 60, 100], [100, 60, 100, 60]))
+
         route["aiStart"] = [0, 1]
         with self.assertRaises(ValueError):
             validate_rotation(self.rotation)
@@ -117,11 +125,9 @@ class BuildTests(unittest.TestCase):
             for route in arena["routes"]:
                 pool = route["spawnPool"]
                 self.assertEqual(len(pool), 16)
-                radius = math.dist(center, route["aiStart"])
                 for point in pool:
                     with self.subTest(arena=arena["name"], route=route["gate"], point=point):
                         self.assertLess(math.dist(center, point), arena["cleanupRadius"])
-                        self.assertLessEqual(abs(math.dist(center, point) - radius), 15)
                         self.assertTrue(all(math.dist(point, other) >= 2 for other in positions))
                         self.assertTrue(all(math.dist(point, other) <= 14 for other in pool))
                     positions.append(point)

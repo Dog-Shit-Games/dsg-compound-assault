@@ -3,7 +3,8 @@
 A round-based DayZ mission on unmodified DeerIsle. One ready player starts
 the countdown. Up to four friends defend together by default. Defenders
 get 30 seconds to move into position before human attackers and the first
-four Expansion AI deploy from the outer routes. Fresh waves arrive every
+four Expansion AI deploy from two close routes (60 m) and two far routes (100 m).
+Fresh waves arrive every
 30 seconds, growing by four up to 16 per wave with at most 32 live AI.
 Hosts can [tune waves or turn them off](SERVER.md#server-profile).
 Survive the next 15 minutes to win. If you die while another
