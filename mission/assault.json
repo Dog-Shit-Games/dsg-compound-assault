@@ -134,54 +134,113 @@
       ]
     },
     {
-      "role": "Slugger",
+      "role": "Habibi",
       "weight": 1,
-      "brawler": true,
-      "weapon": "BaseballBat",
-      "spares": 0,
+      "weapon": "AKM",
+      "magazine": "Mag_AKM_30Rnd",
+      "spares": 5,
       "clothes": [
-        "TShirt_Red",
-        "Jeans_Blue",
-        "AthleticShoes_Black"
+        "FOG_Zypher_Boots_RG_NoSocks",
+        "RobeVest_Green",
+        "MensShalwarPants_Beige",
+        "Keffiyeh_Brown",
+        "KameezShirt_Olive",
+        "Keffiyeh_Brown",
+        "WoolGlovesFingerless_Green"
       ],
-      "attachments": [],
+      "attachments": [
+        "AK_WoodHndgrd",
+        "AK_WoodBttstck"
+      ],
       "mounts": [],
       "cargo": [
+        "Rope",
+        "Rope",
+        "OrientalMachete",
         "BandageDressing"
       ]
     },
     {
-      "role": "Axeman",
+      "role": "Habibi 2",
       "weight": 1,
-      "brawler": true,
-      "weapon": "FirefighterAxe",
-      "spares": 0,
+      "weapon": "Mosin9130",
+      "magazine": "Ammo_762x54",
+      "spares": 6,
       "clothes": [
-        "TShirt_Green",
-        "Jeans_Brown",
-        "AthleticShoes_Brown"
+        "RobeVest_Navy",
+        "KameezShirt_White",
+        "MensShalwarPants_White",
+        "TurbanHat_NavyBlue",
+        "SandalsShoes_BlueNavy",
+        "FOG_Beard_Handlebar_Black"
       ],
       "attachments": [],
       "mounts": [],
       "cargo": [
+        "Rope",
+        "Rope",
+        "OrientalMachete",
         "BandageDressing"
       ]
     },
     {
-      "role": "Smasher",
+      "role": "Habibi 3",
       "weight": 1,
-      "brawler": true,
-      "weapon": "SledgeHammer",
-      "spares": 0,
+      "weapon": "SKS",
+      "magazine": "Ammo_762x39",
+      "spares": 6,
       "clothes": [
-        "TShirt_Grey",
-        "Jeans_Black",
-        "AthleticShoes_Grey"
+        "MensShalwarPants_Black",
+        "KameezShirt_Black",
+        "RobeVest_Grey",
+        "Keffiyeh_Black",
+        "Keffiyeh_Black",
+        "SandalsShoes_Black",
+        "LeatherSack_Black"
       ],
       "attachments": [],
       "mounts": [],
       "cargo": [
+        "OrientalMachete",
+        "RemoteDetonator",
+        "RemoteDetonator",
+        "RemoteDetonator",
+        "Plastic_Explosive",
+        "Plastic_Explosive",
+        "Plastic_Explosive",
+        "Rope",
+        "Rope",
         "BandageDressing"
+      ]
+    },
+    {
+      "role": "Habibi 4",
+      "weight": 1,
+      "weapon": "CZ61",
+      "magazine": "Mag_CZ61_20Rnd",
+      "spares": 5,
+      "clothes": [
+        "KameezShirt_Yellow",
+        "MensShalwarPants_Grey",
+        "SandalsShoes_Grey",
+        "RobeVest_Grey",
+        "TurbanHat_Yellow",
+        "FurImprovisedBag"
+      ],
+      "attachments": [],
+      "mounts": [],
+      "cargo": [
+        "Splint",
+        "Splint",
+        "BandageDressing",
+        "BandageDressing",
+        "SalineBagIV",
+        "SalineBagIV",
+        "Rope",
+        "Rope",
+        "OrientalMachete",
+        "PainkillerTablets",
+        "PainkillerTablets"
       ]
     },
     {
@@ -533,6 +592,107 @@
         "weapon": "Glock19",
         "magazine": "Mag_Glock_15Rnd",
         "spares": 5
+      }
+    },
+    {
+      "role": "Seal",
+      "weight": 1,
+      "weapon": "GCGN_HK416",
+      "magazine": "Mag_CMAG_30Rnd",
+      "spares": 8,
+      "clothes": [
+        "FOG_Pants_Crye_G3_MCB",
+        "FOG_AEM01_Jacket_Black",
+        "FOG_BISON_Belt_Black",
+        "FOG_PIGFDT_Gloves_Black",
+        "FOG_Arcteryx_Balaclava_Black",
+        "FOG_Operator_Boots_Black",
+        "FOG_Helmet_Exfil_Black",
+        "FOG_Vest_MMAC_MCB",
+        "FOG_Glasses_ESS_Black",
+        "GCGN_BenelliM4"
+      ],
+      "attachments": [
+        "SNAFU_Standardized_Suppressor_Black",
+        "SNAFU_EOTech_EXPS3",
+        "SNAFU_FGKAC_Grip",
+        "UniversalLight"
+      ],
+      "mounts": [
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"},
+        {"parent": "UniversalLight", "item": "Battery9V"},
+        {"parent": "GCGN_BenelliM4", "item": "SNAFU_Standardized_Suppressor_Black"},
+        {"parent": "GCGN_BenelliM4", "item": "SNAFU_EOTech_EXPS3"},
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"},
+        {"parent": "FOG_Helmet_Exfil_Black", "item": "FOG_FastMT_RAC_Black"},
+        {"parent": "FOG_Helmet_Exfil_Black", "item": "FOG_GPNVG_Elite"},
+        {"parent": "FOG_Helmet_Exfil_Black", "item": "FOG_FC_Torus_BattPack_MCB"},
+        {"parent": "FOG_Helmet_Exfil_Black", "item": "FOG_Small_Patch_US_IR"},
+        {"parent": "FOG_Helmet_Exfil_Black", "item": "FOG_HMTL_Light_Black"},
+        {"parent": "FOG_GPNVG_Elite", "item": "Battery9V"},
+        {"parent": "FOG_FC_Torus_BattPack_MCB", "item": "Battery9V"},
+        {"parent": "FOG_HMTL_Light_Black", "item": "Battery9V"},
+        {"parent": "FOG_BISON_Belt_Black", "item": "FOG_RTGFB_Holster_Black"},
+        {"parent": "FOG_BISON_Belt_Black", "item": "FOG_Pouch_Dump_MCB"},
+        {"parent": "FOG_BISON_Belt_Black", "item": "FOG_TV110T_FastMag_Black"},
+        {"parent": "FOG_BISON_Belt_Black", "item": "FOG_Pouch_Esstac_Black"},
+        {"parent": "FOG_BISON_Belt_Black", "item": "FOG_Pouch_LBT_MCB"},
+        {"parent": "FOG_BISON_Belt_Black", "item": "FOG_Pouch_FannyPack_MCB"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_TV110T_AdminPouch_Black"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_Pouch_Mutant_Black"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_TV110T_AdminPouch_Black"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_Pouch_TraumaRoll_Black"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_TV110T_AdminPouch_Black"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_Big_Patch_US_IR"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_Tourniquet"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_Pouch_Mag_Dope_MCB"},
+        {"parent": "FOG_Vest_MMAC_MCB", "item": "FOG_FC_Panel_Black_Flag_US"}
+      ],
+      "cargo": [
+        "Handcuffs",
+        "Handcuffs",
+        "Handcuffs",
+        "Plastic_Explosive",
+        "Plastic_Explosive",
+        "Plastic_Explosive",
+        "M18SmokeGrenade_White",
+        "M18SmokeGrenade_White",
+        "BandageDressing",
+        "SalineBagIV",
+        "Epinephrine",
+        "Epinephrine",
+        "Morphine",
+        "M18SmokeGrenade_White",
+        "M18SmokeGrenade_White",
+        "FlashGrenade",
+        "M67Grenade",
+        "FlashGrenade",
+        "FlashGrenade",
+        "FlashGrenade",
+        "Chemlight_Red",
+        "Chemlight_Red",
+        "Chemlight_Red",
+        "Chemlight_Red",
+        "Chemlight_Red",
+        "Chemlight_Red",
+        "Chemlight_Red",
+        "Lockpick",
+        "RemoteDetonator",
+        "RemoteDetonator",
+        "RemoteDetonator",
+        "Ammo_12gaSlug",
+        "Ammo_12gaSlug",
+        "Ammo_12gaSlug",
+        "Ammo_12gaSlug",
+        "M18SmokeGrenade_White",
+        "M18SmokeGrenade_White"
+      ],
+      "sidearm": {
+        "weapon": "FNX45",
+        "magazine": "Mag_FNX45_15Rnd",
+        "spares": 7,
+        "holster": "FOG_RTGFB_Holster_Black",
+        "suppressor": "PistolSuppressor"
       }
     }
   ]

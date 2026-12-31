@@ -218,14 +218,20 @@ class BuildTests(unittest.TestCase):
     def test_faction_presets(self):
         # SHA-256 of sorted, newline-joined items (including duplicates) from
         # jsirianni/dayz_config@12be2a17abb30dcbb4d62c1d36f77f2458ee1eb9/loadouts_kits.
+        # Seal and Habibi variants come from 0d1fb5644c5ad328019ad1b07faee1e8eaaa53cf.
         presets = {
             "attackers": {  # OpFor
+                "Habibi 2": "30946664d08223ec08360bb329b5bfd1d3534017afb2f68c4d8753c468a8aaa9",
+                "Habibi 3": "f6bb66c4c1232306b07779dd8b9ea3cf761fcd9f1e9f2345574d9d0dda340169",
+                "Habibi 4": "1769339431312ce7d5beebb89d6ec05e2a6d7d609a62132c8a21f88a31352c44",
+                "Habibi": "31a7899dfd0d751329b59cae5e460077ba5c3fcec9f5cda4c581897a473ed0ca",
                 "Heavy": "7d23feedb08d7fae0454a5d6b7196114a5d5f38c7d9cc944ad2a147054c44e74",
                 "Marksman": "21ae990228fe1750305bb7f4b8604b782317260ca3c214eb862d8c6f76f4e82e",
                 "Medic": "efc72757c122052e54fd51027852dd0837c1923e0d43042f2085ec456f10dd84",
                 "Rifleman": "82c7e59d4ac2208062b2c265e504ee08a8c8a9636f638fdd520a13c8b4dd3d51",
             },
             "defenders": {  # Operators
+                "Seal": "9c7c35cb3a01ab04a3754100478b6471bb57aa1c8ee6d1e14f011670f38180e5",
                 "DMR": "8fba0a99c40f0edb333a5c55dabb2b40b9d6df0f8e9f672e4bd4012f948c3d2e",
                 "Doorkicker": "1f733da5b71552359b7e1fe5d37a18b663e1e768dd394c3a7ae2a9c0971ae768",
                 "Engineer": "597a84a5d760242bb5a34ea79be89d322d84d22d7c9d1fd9b0b37ca8511a9224",
@@ -242,19 +248,25 @@ class BuildTests(unittest.TestCase):
             for kit in firearms:
                 with self.subTest(team=team, role=kit["role"]):
                     items = [kit["weapon"], *kit["clothes"], *kit["attachments"], *kit["cargo"]]
-                    items += [kit["magazine"]] * (1 + kit["spares"])
+                    fitted = not kit["magazine"].startswith("Ammo_")
+                    items += [kit["magazine"]] * (fitted + kit["spares"])
                     items += [part["item"] for part in kit["mounts"]]
                     role = kit["role"]
                     self.assertNotIn("BloodBagIV", items)
                     self.assertIn("BandageDressing", kit["cargo"])
                     if team == "defenders":
                         pistol = kit["sidearm"]
-                        self.assertEqual(pistol["weapon"], "Glock19")
-                        self.assertEqual(pistol["magazine"], "Mag_Glock_15Rnd")
-                        self.assertEqual(pistol["spares"], 4 if role in ("Rifleman", "Marksman") else 5)
+                        if role == "Seal":
+                            self.assertEqual(pistol["holster"], "FOG_RTGFB_Holster_Black")
+                            self.assertEqual(pistol["spares"], 7)
+                            items.append(pistol["suppressor"])
+                        else:
+                            self.assertEqual(pistol["weapon"], "Glock19")
+                            self.assertEqual(pistol["magazine"], "Mag_Glock_15Rnd")
+                            self.assertEqual(pistol["spares"], 4 if role in ("Rifleman", "Marksman") else 5)
                         items.append(pistol["weapon"])
                         items += [pistol["magazine"]] * (1 + pistol["spares"])
-                        for _ in range(2):
+                        for _ in range(3 if role == "Seal" else 2):
                             items.remove(pistol["magazine"])
                     else:
                         self.assertNotIn("sidearm", kit)
@@ -266,16 +278,19 @@ class BuildTests(unittest.TestCase):
                             items.remove("FOG_Bag_CommsBag_MC")  # retained from #40
                         if role in ("Heavy", "Engineer", "Doorkicker"):
                             items.remove("BandageDressing")
-                        extra_mags = {"DMR": 3, "Engineer": 3, "Doorkicker": 4}.get(role, 2)
+                        extra_mags = {"DMR": 3, "Engineer": 3, "Doorkicker": 4, "Seal": 3}.get(role, 2)
                         for _ in range({"Rifleman": 1, "Engineer": 3}.get(role, 0)):
                             items.remove("M18SmokeGrenade_Green")
                     else:
-                        if role != "Medic":
+                        if role not in ("Medic", "Habibi 4"):
                             items.remove("BandageDressing")
                         if role == "Marksman":
                             # Restore the two incompatible rail optics from the source list.
                             items.extend(["SNAFU_HuntingOptic"] * 2)
                         extra_mags = 3 if role in ("Rifleman", "Marksman") else 2
+                    if role == "Seal":
+                        items.remove("M18SmokeGrenade_White")
+                        items.remove("M18SmokeGrenade_White")
                     if role == "Heavy":
                         items.remove("Ammo_40mm_Explosive")
                         for _ in range(2 if team == "defenders" else 1):
@@ -287,14 +302,10 @@ class BuildTests(unittest.TestCase):
 
     def test_brawlers(self):
         kits = [k for k in self.rules["attackers"] if k.get("brawler")]
-        self.assertCountEqual([k["weapon"] for k in kits], ["BaseballBat", "FirefighterAxe", "SledgeHammer", "Sword"])
-        for kit in kits:
-            self.assertEqual(kit["cargo"], ["BandageDressing"])
-            if kit["weapon"] == "Sword":
-                self.assertTrue({"GreatHelm", "Chestplate", "Chainmail", "Chainmail_Leggings", "MedievalBoots"}
-                                <= set(kit["clothes"]))
-            else:
-                self.assertEqual([item.split("_")[0] for item in kit["clothes"]], ["TShirt", "Jeans", "AthleticShoes"])
+        self.assertEqual([(k["role"], k["weapon"]) for k in kits], [("Knight", "Sword")])
+        self.assertEqual(kits[0]["cargo"], ["BandageDressing"])
+        self.assertTrue({"GreatHelm", "Chestplate", "Chainmail", "Chainmail_Leggings", "MedievalBoots"}
+                        <= set(kits[0]["clothes"]))
         with self.assertRaises(ValueError):
             validate(dict(self.rules, attackers=kits))
         with self.assertRaises(ValueError):
@@ -304,7 +315,7 @@ class BuildTests(unittest.TestCase):
 
     def test_bad_sidearms(self):
         kit = next(k for k in self.rules["defenders"] if k["role"] == "Marksman")
-        for change in ({"weapon": ""}, {"magazine": "bad name"}, {"holster": "missing"},
+        for change in ({"weapon": ""}, {"magazine": "bad name"}, {"holster": "missing"}, {"suppressor": "bad name"},
                        {"spares": -1}, {"spares": 12}, {"spares": True}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate(dict(self.rules, defenders=[dict(kit, sidearm=dict(kit["sidearm"], **change))]))
