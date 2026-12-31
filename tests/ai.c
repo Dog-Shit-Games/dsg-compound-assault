@@ -9,6 +9,7 @@ class DSGProbe : DSGAssaultMission
     int sampleStart;
     int step;
     int nextDeployment = 4;
+    int busySlots;
     int deadline;
     int lastReport;
     int entered;
@@ -154,11 +155,41 @@ class DSGProbe : DSGAssaultMission
         return false;
     }
 
+    override bool Occupied(vector point)
+    {
+        if (busySlots > 0)
+        {
+            busySlots--;
+            return true;
+        }
+        return super.Occupied(point);
+    }
+
+    array<float> ExpectedStart(DSGRoute route)
+    {
+        if (route.aiStart)
+            return route.aiStart;
+        return m_Arena.attackers[route.spawn];
+    }
+
     override void Deploy(DSGSeat seat, bool defence)
     {
         super.Deploy(seat, defence);
         if (!TeamGear(seat.body, defence))
             FailProbe("wrong or incomplete player kit");
+        if (!defence)
+        {
+            vector pos = seat.body.GetPosition();
+            foreach (DSGRoute route : m_Arena.routes)
+            {
+                array<float> origin = ExpectedStart(route);
+                float dx = pos[0] - origin[0];
+                float dz = pos[2] - origin[1];
+                if (dx >= -0.2 && dx <= 2.2 && Math.AbsFloat(dz - 4) < 0.2)
+                    return;
+            }
+            FailProbe("human attacker outside AI start");
+        }
     }
 
     override void Wave()
@@ -166,6 +197,11 @@ class DSGProbe : DSGAssaultMission
         // The duel has only one bot slot until the server processes elimination.
         if (step == 4 || step == 5)
             return;
+        foreach (PlayerBase human : roster)
+        {
+            if (human && human.IsAlive() && !m_Seats.Get(UserKey(human)).deployed)
+                FailProbe("wave before human deployment");
+        }
         array<eAIBase> survivors = new array<eAIBase>;
         foreach (eAIBase unit : bots)
         {
@@ -175,17 +211,48 @@ class DSGProbe : DSGAssaultMission
         // The first draw from seed 1 is 16807, selecting the knight (7 of 0..7).
         if (step == 3)
             m_Draw.state = 1;
-        super.Wave();
-        foreach (eAIBase bot : bots)
+        if (m_Clock.roundNumber == 17 && waveIndex == 1)
         {
-            if (survivors.Find(bot) < 0 && !TeamGear(bot, false))
+            // Hold a survivor on each original position as wave two arrives.
+            foreach (int slot, eAIBase previous : survivors)
+            {
+                array<float> start = ExpectedStart(m_Arena.routes[slot]);
+                previous.SetPosition(m_Arena.Ground(start[0], start[1]));
+            }
+        }
+        super.Wave();
+        if (waveIndex == 1)
+        {
+            foreach (int lane, DSGRoute route : m_Arena.routes)
+            {
+                array<float> origin = ExpectedStart(route);
+                if (vector.Distance(bots[lane].GetPosition(), m_Arena.Ground(origin[0], origin[1])) > 0.2)
+                    FailProbe("incorrect initial AI spawn");
+            }
+        }
+        if (m_Clock.roundNumber == 17)
+        {
+            array<int> totals = {4, 12, 24, 32, 32};
+            if (waveIndex > totals.Count() || bots.Count() != totals[waveIndex - 1])
+                FailProbe("overlapping waves or active cap");
+        }
+        foreach (int index, eAIBase bot : bots)
+        {
+            if (survivors.Find(bot) >= 0)
+                continue;
+            for (int i = 0; i < index; i++)
+            {
+                if (vector.Distance(bots[i].GetPosition(), bot.GetPosition()) < 1)
+                    FailProbe("wave spawned on occupied position");
+            }
+            if (!TeamGear(bot, false))
                 FailProbe("wrong or incomplete OpFor kit");
         }
     }
 
     bool CheckBots()
     {
-        if (bots.Count() != 16)
+        if (bots.Count() != 4)
             return false;
         foreach (eAIBase bot : bots)
         {
@@ -244,13 +311,16 @@ class DSGProbe : DSGAssaultMission
 
     override void Begin(array<DSGSeat> ready)
     {
+        // Test a valid route without aiStart in the second, solo round.
+        if (m_Clock.roundNumber == 2)
+            m_Arena.routes[0].aiStart = null;
         super.Begin(ready);
         array<string> expected = {
             "Military", "Fairgrounds", "Dairy Farm", "Apartments",
             "Industrial", "Red Church", "Rail Station", "Hospital",
             "Prison", "Sawmill", "Hotel", "Radio Hill",
             "Airfield", "Schoolyard", "Power Station", "Castle Gates",
-            "Military"
+            "Military", "Fairgrounds"
         };
         int index = m_Clock.roundNumber - 1;
         if (index >= expected.Count() || m_Arena.name != expected[index])
@@ -259,6 +329,13 @@ class DSGProbe : DSGAssaultMission
         {
             if (vector.Distance(seat.body.GetPosition(), m_Arena.Ground(m_Arena.center[0], m_Arena.center[1])) > m_Arena.cleanupRadius)
                 FailProbe("wrong arena");
+        }
+        foreach (int lane, DSGRoute route : m_Arena.routes)
+        {
+            vector point = DeploymentPoint(lane, false);
+            array<float> origin = ExpectedStart(route);
+            if (Math.AbsFloat(point[0] - origin[0]) > 0.2 || Math.AbsFloat(point[2] - origin[1] - 4) > 0.2)
+                FailProbe("incorrect attacker route start");
         }
     }
 
@@ -280,11 +357,17 @@ class DSGProbe : DSGAssaultMission
             }
             return;
         }
-        // Human deployment runs on the 200 ms server tick, AI on frame updates.
+        // Allow one 200 ms server tick for deployment.
         if (m_Clock.phase == 2 && now < m_Clock.start + 250)
             return;
         if (step == 0)
         {
+            busySlots = 32;
+            if (FindAttackSlot() || busySlots != 0 || !FindAttackSlot())
+                FailProbe("occupied attack grid or retry");
+            busySlots = 31;
+            if (!FindAttackSlot() || busySlots != 0)
+                FailProbe("last attack slot");
             CheckPool(m_Rules.attackers);
             CheckPool(m_Rules.defenders);
             Print("[DSG.AI] Checked both kit pools and full supplies");
@@ -292,7 +375,11 @@ class DSGProbe : DSGAssaultMission
             m_WeatherDraw.state = 4; // Clear sky for the solo damage check.
             m_Rules.countdownSeconds = 1;
             m_Rules.resultSeconds = 1;
-            m_Rules.respawnSeconds = 5;
+            if (!LoadProfile() || m_Clock.attackDelaySeconds != 30 || profileSettings.ai.intervalSeconds != 30 || !profileSettings.ai.enable)
+                FailProbe("generated profile");
+            // Keep a single bot per lane while testing navigation and melee.
+            profileSettings.ai.intervalSeconds = 5;
+            profileSettings.ai.maxActive = 4;
             actor = ActorAt(0);
             roster.Insert(actor);
             step++;
@@ -320,9 +407,9 @@ class DSGProbe : DSGAssaultMission
                 if (!unit || !unit.IsAlive())
                     continue;
                 vector pos = unit.GetPosition();
-                int lane = i / settings.groupSize;
+                int lane = i;
                 int flag = 1 << lane;
-                if (now > lastReport && i % settings.groupSize == 0)
+                if (now > lastReport)
                     Print("[DSG.AI] " + i.ToString() + " " + pos.ToString());
                 float dx = Math.AbsFloat(pos[0] - m_Arena.center[0]);
                 float dz = Math.AbsFloat(pos[2] - m_Arena.center[1]);
@@ -342,7 +429,7 @@ class DSGProbe : DSGAssaultMission
                 step++;
             }
         }
-        else if (step == 3 && bots[0] && bots[0] != casualty && bots[0].IsAlive() && now >= waveDeadline)
+        else if (step == 3 && now >= waveDeadline && bots.Find(casualty) < 0)
         {
             if (!CheckBots())
             {
@@ -352,14 +439,14 @@ class DSGProbe : DSGAssaultMission
             if (m_Seats.Get("probe0").aiKills != 1 || !m_Seats.Get("probe0").lastKills.Contains("AI kills  1"))
                 FailProbe("AI kill credit or HUD");
             Print("[DSG.AI] Replacement arrived");
-            duelist = bots[0];
+            duelist = bots[bots.Count() - 1];
             if (duelist.GetGroup().GetFaction().Type() != eAIFactionBrawlers)
             {
                 FailProbe("expected a Brawler replacement");
                 return;
             }
             // Remove all other attackers before bringing the defender back.
-            for (int other = bots.Count() - 1; other > 0; other--)
+            for (int other = bots.Count() - 2; other >= 0; other--)
             {
                 GetGame().ObjectDelete(bots[other]);
                 bots.RemoveOrdered(other);
@@ -371,7 +458,7 @@ class DSGProbe : DSGAssaultMission
             if (helmet)
                 GetGame().ObjectDelete(helmet);
             // Expose the defender 12 m ahead of the replacement on its open approach.
-            vector start = bots[0].GetPosition();
+            vector start = duelist.GetPosition();
             array<float> point = m_Arena.routes[0].points[0];
             vector direction = vector.Direction(start, Vector(point[0], start[1], point[1]));
             direction.Normalize();
@@ -404,6 +491,7 @@ class DSGProbe : DSGAssaultMission
             actor = ActorAt(0);
             roster[0] = actor;
             m_Rules.roundSeconds = 2;
+            m_Clock.attackDelaySeconds = 2;
             step++;
         }
         else if (step == 6 && m_Clock.outcome == 2 && bots.Count() == 0 && m_Clock.roundNumber == 2)
@@ -428,7 +516,7 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("initial deployment, factions or bot uniform");
                 return;
             }
-            Print("[DSG.AI] Six distinct deployments, 5 West / 1 East, 16 OpFor bots");
+            Print("[DSG.AI] Six distinct deployments, 5 West / 1 East, 4 OpFor bots");
             foreach (PlayerBase human : roster)
                 human.SetAllowDamage(false);
             sampleStart = now;
@@ -464,9 +552,10 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("personal PvP kill credit or HUD");
             Print("[DSG.AI] Kill counts passed");
             float rate = frames * 1000.0 / (now - sampleStart);
-            Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 16 OpFor bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
+            Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 4 OpFor bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
             m_Clock.until = now;
-            m_Rules.roundSeconds = 3;
+            m_Rules.roundSeconds = 2;
+            m_Clock.attackDelaySeconds = 0;
             step++;
         }
         else if (step == 10 && m_Clock.roundNumber == nextDeployment && bots.Count())
@@ -476,13 +565,49 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("deployment at " + m_Arena.name);
                 return;
             }
-            if (nextDeployment <= m_Rotation.arenas.Count())
+            foreach (PlayerBase survivor : roster)
+                survivor.SetAllowDamage(false);
+            nextDeployment++;
+            if (nextDeployment > m_Rotation.arenas.Count())
+                step++;
+        }
+        else if (step == 11 && m_Clock.phase == 3)
+        {
+            if (!LoadProfile())
+                FailProbe("profile reload");
+            profileSettings.ai.intervalSeconds = 2;
+            m_Clock.attackDelaySeconds = 0;
+            m_Rules.roundSeconds = 15;
+            step++;
+        }
+        else if (step == 12 && m_Clock.roundNumber == 17 && bots.Count())
+        {
+            if (!CheckBots() || !CheckHumans(5))
             {
-                foreach (PlayerBase survivor : roster)
-                    survivor.SetAllowDamage(false);
-                nextDeployment++;
+                FailProbe("wraparound deployment");
                 return;
             }
+            foreach (PlayerBase participant : roster)
+                participant.SetAllowDamage(false);
+            step++;
+        }
+        else if (step == 13 && waveIndex == 5)
+        {
+            m_Clock.until = now;
+            m_Rules.roundSeconds = 3;
+            m_Clock.attackDelaySeconds = 2;
+            profileSettings.ai.enable = false;
+            profileSettings.ai.intervalSeconds = 1;
+            step++;
+        }
+        else if (step == 14 && m_Clock.roundNumber == 18 && now >= m_Clock.start + 1500)
+        {
+            if (waveIndex || bots.Count() || !CheckHumans(5))
+            {
+                FailProbe("AI disabled or human deployment");
+                return;
+            }
+            Print("[DSG.AI] AI disabled, human attack active");
             Print("[DSG.AI] PASS");
             GetGame().RequestExit(0);
             step++;

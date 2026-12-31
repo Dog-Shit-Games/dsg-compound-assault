@@ -235,19 +235,63 @@ class DSGMissionBase : MissionServer
         p.GetStatEnergy().Set(4000);
     }
 
-    vector DeploymentPoint(float x, float z, bool defence)
+    vector DeploymentPoint(int index, bool defence)
     {
-        return m_Arena.Ground(x, z);
+        if (!defence)
+        {
+            int lanes = m_Arena.routes.Count();
+            array<float> start = m_Arena.RouteStart(index % lanes);
+            // Cycle through 32 human slots across the routes. On the supplied
+            // maps this keeps both rows in the clear strip north of the bots.
+            int cycle = index / lanes;
+            int perLane = (32 + lanes - 1) / lanes;
+            int slot = cycle % perLane;
+            int row = slot / 4;
+            int column = slot % 4;
+            return m_Arena.Ground(start[0] + 2 * column, start[1] + 4 + 2 * row);
+        }
+        int count = m_Arena.defenders.Count();
+        array<float> origin = m_Arena.defenders[index % count];
+        int repeat = index / count;
+        int offset = repeat % 5;
+        float dx = 0;
+        float dz = 0;
+        if (offset == 1) dx = 2;
+        if (offset == 2) dx = -2;
+        if (offset == 3) dz = 2;
+        if (offset == 4) dz = -2;
+        return m_Arena.Ground(origin[0] + dx, origin[1] + dz);
+    }
+
+    bool Occupied(vector point)
+    {
+        foreach (string uid, DSGSeat seat : m_Seats)
+        {
+            if (seat.deployed && seat.body && seat.body.IsAlive() && vector.Distance(point, seat.body.GetPosition()) < 1)
+                return true;
+        }
+        return false;
+    }
+
+    bool FindAttackSlot()
+    {
+        // If the entire grid is occupied, keep the player protected in
+        // staging and retry on the next server tick, independently of waves.
+        for (int attempt = 0; attempt < 32; attempt++)
+        {
+            if (!Occupied(DeploymentPoint(m_AttackSlot, false)))
+                return true;
+            m_AttackSlot++;
+        }
+        return false;
     }
 
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
-        array<ref array<float>> points = m_Arena.attackers;
         int index;
         if (defence)
         {
-            points = m_Arena.defenders;
             index = m_DefenceSlot;
             m_DefenceSlot++;
         }
@@ -256,19 +300,9 @@ class DSGMissionBase : MissionServer
             index = m_AttackSlot;
             m_AttackSlot++;
         }
-        int slotIndex = index % points.Count();
-        array<float> origin = points[slotIndex];
-        int cycle = index / points.Count();
-        int offset = cycle % 5;
-        float dx = 0;
-        float dz = 0;
-        if (offset == 1) dx = 2;
-        if (offset == 2) dx = -2;
-        if (offset == 3) dz = 2;
-        if (offset == 4) dz = -2;
         Strip(p);
         Restore(p);
-        p.SetPosition(DeploymentPoint(origin[0]+dx, origin[1]+dz, defence));
+        p.SetPosition(DeploymentPoint(index, defence));
         DSGKit kit = m_Rules.Choose(defence, m_Draw);
         if (!kit || !kit.Issue(p))
         {
@@ -284,7 +318,7 @@ class DSGMissionBase : MissionServer
     {
         int count = ready.Count();
         int defence = m_Clock.DefenceSize(count);
-        m_AttackSlot = m_Draw.Next(m_Arena.attackers.Count());
+        m_AttackSlot = m_Draw.Next(m_Arena.routes.Count());
         m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
         for (int i = count - 1; i > 0; i--)
         {
@@ -353,6 +387,8 @@ class DSGMissionBase : MissionServer
             label = role + "   /   " + TimeLabel(m_Clock.until - now) + "   /   Defenders " + remaining.ToString();
             if (now < m_Clock.start)
                 label = role + "   /   Attack begins in " + TimeLabel(m_Clock.start - now);
+            else if (!seat.deployed && seat.body.IsAlive())
+                label = "ATTACK   /   Waiting for a clear spawn";
             if (!seat.body.IsAlive())
                 label += "   /   Select Respawn";
         }
@@ -387,6 +423,11 @@ class DSGMissionBase : MissionServer
         if (!player || !player.GetIdentity())
             return "";
         return player.GetIdentity().GetId();
+    }
+
+    // Run waves on the same server tick as human deployment and win checks.
+    void UpdateWaves(int now)
+    {
     }
 
     override void OnUpdate(float timeslice)
@@ -483,11 +524,13 @@ class DSGMissionBase : MissionServer
                 continue;
             if (!m_Operational)
                 return;
-            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start))
+            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot())
                 Deploy(member, false);
             if (m_Clock.phase == 3 && member.body.IsAlive())
                 member.body.SetAllowDamage(false);
             Status(member, now, remaining, ready.Count(), heartbeat);
         }
+        if (m_Operational)
+            UpdateWaves(now);
     }
 }

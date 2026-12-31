@@ -2,7 +2,6 @@
   "countdownSeconds": 20,
   "roundSeconds": 900,
   "resultSeconds": 15,
-  "respawnSeconds": 30,
   "seed": 0,
   "attackers": [
     {

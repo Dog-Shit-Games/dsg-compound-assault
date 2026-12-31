@@ -16,7 +16,7 @@ ADDONS = "@DSG-Compound-Assault/Addons/"
 def validate(rules):
     for key, low, high in (
         ("seed", 0, 2147483646), ("roundSeconds", 1, 7200), ("resultSeconds", 1, 600),
-        ("countdownSeconds", 1, 600), ("respawnSeconds", 1, 600)
+        ("countdownSeconds", 1, 600)
     ):
         value = rules.get(key)
         if type(value) is not int or not low <= value <= high:

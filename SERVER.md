@@ -71,14 +71,55 @@ class Missions
 | --- | --- | --- |
 | `maxPlayers` | 32 in development | Use 1 to 32 human slots. Performance at 32 is unverified. |
 | `verifySignatures`, `forceSameBuild` | `2`, `1` | Keep signature checks enabled. The repository's development config disables them. |
-| `respawnTime` | `1` | Keep the engine delay short. Configure attacker timing in `assault.json`. |
+| `respawnTime` | `1` | Keep the engine delay short. Human respawns are independent of AI waves. |
 | `disableVoN`, `disable3rdPerson`, `disableCrosshair` | All `1` | The examples disable voice, third person and crosshairs. |
+
+## Server profile
+
+At first startup DSG creates **`DSG-Compound-Assault.json`** in the server's
+`-profiles` directory. Edit it there and restart. Existing files survive
+mission updates. The generated file contains these defaults.
+
+```json
+{
+  "ai": {
+    "enable": 1,
+    "minWave": 4,
+    "maxWave": 16,
+    "intervalSeconds": 30,
+    "maxActive": 32
+  },
+  "attackDelaySeconds": 30
+}
+```
+
+- Set `ai.enable` to `false` or `0` to disable all DSG bots. DayZ writes booleans as
+  `1` or `0`. Keep Expansion AI loaded for human team assignments.
+  For two-player PvP also set `minimumDefenders` to `1` in the mission's
+  `ai-assault.json` and leave `additionalPlayerAttackerPercentage` at `50`.
+- `attackDelaySeconds` (0–600) gives defenders time to move before human
+  attackers and the first enabled AI wave deploy. Zero deploys both teams
+  together. This delay applies even when AI is off.
+- `minWave` and `maxWave` (1–64, minimum ≤ maximum) count **new bots across
+  all routes**. Each round starts at the minimum. Each wave adds four to
+  the previous target until it reaches the maximum. Equal values fix the size.
+- `intervalSeconds` (1–600) sets the gap between waves. Surviving bots
+  stay in combat. `maxActive` (1–128) caps living bots across all waves.
+  With no losses the first five default waves add 4, 8, 12, 8 and 0 bots.
+  Excess is skipped. If three bots then die, the next wave adds up to three.
+  Bots use the next free position on their route and skip spawns when the
+  route's grid is occupied.
+  Test higher limits on your hardware before hosting.
+
+Use whole numbers. Invalid ranges or unreadable JSON suspend the mission
+and leave the file in place for correction. When upgrading, move your old
+`assault.json` value for `respawnSeconds` to `ai.intervalSeconds` if desired.
+The old per-route `groupSize` is replaced by the total wave limits above.
 
 ## Mission configuration
 
 All paths below are relative to `mpmissions/DSG.deerisle/`.
-DSG reads its JSON from the active mission at startup. Edit the deployed
-copy and restart the server. No PBO rebuild or DSG profile directory is needed.
+Edit the deployed mission files and restart the server to apply changes.
 
 | File | Purpose |
 | --- | --- |
@@ -86,7 +127,7 @@ copy and restart the server. No PBO rebuild or DSG profile directory is needed.
 | `assault.json` | Round rules and weighted loadouts. |
 | `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. AI routes can override the indexed attacker spawn with an absolute position. |
 | `cfgeffectarea.json`, `cfgundergroundtriggers.json` | Keep the supplied empty area and trigger lists. |
-| `ai-assault.json` | Human team split, group size and accuracy. |
+| `ai-assault.json` | Human team split and AI accuracy. |
 | `expansion/settings/AIPatrolSettings.json` | Keep `Enabled` at `0` to suppress ambient Expansion patrols. DSG controls the attacking groups. |
 
 ### Round rules and kits
@@ -99,7 +140,6 @@ Keep all fields. Timings are whole seconds.
 | `countdownSeconds` | 20 | Wait before defenders deploy, 1–600. |
 | `roundSeconds` | 900 | Survival time after attackers deploy, 1–7200. |
 | `resultSeconds` | 15 | Result display before reset, 1–600. |
-| `respawnSeconds` | 30 | AI reinforcement interval in seconds, 1–600. |
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
 Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
@@ -148,22 +188,22 @@ Of the remaining humans, `additionalPlayerAttackerPercentage` percent
 five defenders and one attacker. Set the percentage to 0 for everyone
 to start on defence. Bots always attack and never count toward this split.
 
-After the lobby countdown, defenders deploy with their kits and have 30
-seconds to move. The HUD counts down to the attack. Human attackers wait
-in staging until the first AI wave. The survival timer and reinforcement
-waves start at that point. Losing the last defender still ends the round
+After the lobby countdown, defenders deploy near the center with their kits.
+The HUD counts down the configured opening delay. Human attackers wait
+in staging until the attack starts. The survival timer starts then.
+Losing the last defender still ends the round
 during preparation.
 
 Late arrivals and eliminated defenders join the attackers while the round
 continues. Once the attack begins, human attackers deploy with gear
-as soon as their character is available. The server ignores the legacy
+as soon as their character is available. If every spawn is occupied,
+the HUD shows a waiting message and the server retries every 200 ms.
+The server ignores the legacy
 respawnMode setting. Each deployment assigns a
 separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.
 
-In `ai-assault.json`, `groupSize` (1–4, default 4)
-applies to each of the 1–4 entries in each arena’s `routes`. The four default routes
-produce 16 bots. Each wave replaces only casualties on each route.
+Waves split evenly across the 1–4 routes, rotating any extra slots.
 Each bot rolls independently across all eight OpFor kits on every spawn.
 Four equally weighted melee kits give a combined 50% Brawler chance.
 Slugger, Axeman and Smasher wear civilian clothes and carry a baseball bat,
@@ -177,22 +217,25 @@ melee class, omit `magazine`, set `spares` to 0 and leave `attachments` and
 `mounts` empty. Keep at least one firearm kit for human attackers. Remove
 the Brawler entries to return to firearm-only waves.
 
-Set `accuracyMin` and `accuracyMax` between 0 and 1
+In `ai-assault.json`, set `accuracyMin` and `accuracyMax` between 0 and 1
 with the minimum no higher than the maximum. Defaults are 0.1875 and 0.4375.
 Bots with firearms have unlimited reloads against all targets. Keep at least one spare
 magazine in each attacker firearm kit so Expansion can reload.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
 `attackers` array in `arenas.json` and at least two ordered `points`.
-The optional `aiStart` overrides the indexed spawn for bots on every wave.
+The optional `aiStart` overrides the indexed spawn for all OpFor deployments,
+including late arrivals and converted defenders, even with AI disabled.
 The supplied AI starts are 50% farther from the arena center along the
 same bearings. To install the 16-arena rotation, back up any customizations
 and replace the mission’s `arenas.json` before restarting.
 Each point is an absolute `[east, north]` pair in metres. Both coordinates
 must be greater than 0 and less than 16384. The server uses the terrain height at each point.
 Keep spawns outdoors, clear of walls, water and raised floors. Allow room
-for the staging grid (21 m east by 9 m north), bot lines (3.6 m east)
-and human attackers (6 m north). `center` and `cleanupRadius` apply only
+for the staging grid (21 m east by 9 m north), bot rows (four across,
+1.2 m apart, rows 2 m south, including one extra row for blocked positions)
+and 32 human attacker slots split across the routes (four across starting
+4 m north, spaced 2 m apart). `center` and `cleanupRadius` apply only
 to loose-item cleanup. They never restrict movement.
 
 The mission starts at the first entry in `arenas.json`. It advances once
@@ -204,14 +247,15 @@ least two distinct named arenas. For a quick rotation test set
 ## Verify startup and updates
 
 Check the server profile's script logs for both `[DSG] Lobby ready` and
-`[DSG.AI] Ready`. After deployment look for `[DSG.AI] Spawned 16` with
+`[DSG.AI] Ready`. After deployment look for `[DSG.AI] Spawned 4 wave=1 active=4` with
 default settings. If these are missing, check the mission version, DeerIsle installation and mod load order before admitting players.
 
 | Log message | Check first |
 | --- | --- |
 | `[DSG] Invalid assault.json` | Restore the matching kit and rule defaults, then reapply edits within the ranges above. |
 | `[DSG] Invalid arenas.json` | Check names, coordinates, route indices and waypoint lists. |
-| `[DSG.AI] Invalid ai-assault.json` | Check team settings, group size and accuracy bounds against the active mission. |
+| `[DSG.AI] Invalid ai-assault.json` | Check team settings and accuracy bounds against the active mission. |
+| `[DSG.AI] Invalid $profile:DSG-Compound-Assault.json` | Check wave limits and opening delay in the server profile. |
 | `[DSG] Cannot issue` | Check the named item's slot, attachment parent and available space. Confirm SNAFU Weapons and Forward Operator Gear match the mission. |
 
 After a Workshop update, compare the new mission template with your deployed

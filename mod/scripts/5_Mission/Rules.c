@@ -1,6 +1,34 @@
-// Pure match logic. Time values are integer milliseconds on the server.
+// Profile limits apply across all routes. Wave indices start at zero.
+class DSGWaveSettings
+{
+    bool enable = true;
+    int minWave = 4;
+    int maxWave = 16;
+    int intervalSeconds = 30;
+    int maxActive = 32;
+
+    bool Valid()
+    {
+        return minWave >= 1 && minWave <= maxWave && maxWave <= 64 && maxActive >= 1 && maxActive <= 128 && intervalSeconds >= 1 && intervalSeconds <= 600;
+    }
+
+    int WaveSize(int wave, int alive)
+    {
+        if (!enable || alive >= maxActive)
+            return 0;
+        int count = minWave + 4 * wave;
+        if (count > maxWave)
+            count = maxWave;
+        if (count > maxActive - alive)
+            count = maxActive - alive;
+        return count;
+    }
+}
+
+// Pure match logic. Clock timestamps are integer milliseconds on the server.
 class DSGClock
 {
+    int attackDelaySeconds = 30;
     int minimumPlayers = 1;
     int minimumDefenders = 4;
     int additionalPlayerAttackerPercentage = 50;
@@ -58,7 +86,7 @@ class DSGClock
             {
                 roundNumber++;
                 phase = 2;
-                start = now + 30000;
+                start = now + attackDelaySeconds * 1000;
                 until = start + duration;
             }
         }
