@@ -5,6 +5,7 @@ modded class MissionGameplay
 {
     protected Widget m_DSGRoot;
     protected TextWidget m_DSGText;
+    protected TextWidget m_DSGKills;
     protected int m_DSGReceived;
 
     override void OnInit()
@@ -18,7 +19,7 @@ modded class MissionGameplay
     {
         if (rpcType != DSG_STATUS_RPC || GetGame().IsServer() || sender)
             return;
-        Param1<string> message = new Param1<string>("");
+        Param2<string, string> message = new Param2<string, string>("", "");
         if (!ctx.Read(message))
             return;
         if (!m_DSGRoot)
@@ -26,10 +27,13 @@ modded class MissionGameplay
             m_DSGRoot = GetGame().GetWorkspace().CreateWidgets("dsg/assault/gui/assault.layout");
             if (!m_DSGRoot)
                 return;
+            m_DSGKills = TextWidget.Cast(m_DSGRoot.FindAnyWidget("Kills"));
             m_DSGText = TextWidget.Cast(m_DSGRoot.FindAnyWidget("Status"));
         }
         if (m_DSGText)
             m_DSGText.SetText(message.param1);
+        if (m_DSGKills)
+            m_DSGKills.SetText(message.param2);
         m_DSGReceived = GetGame().GetTime();
         m_DSGRoot.Show(true);
     }

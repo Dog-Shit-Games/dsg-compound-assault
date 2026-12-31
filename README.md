@@ -8,6 +8,11 @@ defender remains, select Respawn to return as an equipped attacker as soon as co
 Only AI reinforcements wait for waves. The last
 defender's death ends the round.
 
+The HUD shows your **AI kills** and **Player kills** for the round. Only
+enemy deaths that the server can attribute to you or your held weapon count.
+Totals survive respawns, team changes and reconnects, stay visible through
+the result and reset for the next round.
+
 Defenders use US Operators kits. Attackers, including AI, use OpFor kits.
 Every deployment has an equal chance of drawing Rifleman, Medic, Heavy or
 Marksman. The kits require SNAFU Weapons and Forward Operator Gear.

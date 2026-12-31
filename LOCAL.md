@@ -26,3 +26,13 @@ the private server. For a separate local dedicated installation use
 `./local.ps1 Stop`. Start preserves an existing mission. Reconcile it
 with the latest build before testing. Never use the unsigned loopback
 configuration for public hosting.
+
+## Personal kill counts
+
+With two clients, set minimumDefenders to 1 and the extra attacker
+percentage to 100. Check both start at zero. Have the defender kill a
+bot and then the human attacker. Only the defender should see AI kills 1
+and Player kills 1. After respawning, have the attacker kill the defender.
+Confirm the attacker sees 0 and 1 through the result and both clients
+see zero after reset. With another defender still alive, repeat and check
+the original defender retains both counts on conversion and reconnect.
