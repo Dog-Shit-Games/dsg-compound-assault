@@ -218,6 +218,15 @@ class DSGDraw
 {
     int state = 1;
 
+    int WeatherPreset(bool town)
+    {
+        int preset = Next(4);
+        // Use the fog slot for a second chance of rain on night missions.
+        if (town && preset == 3)
+            return 2;
+        return preset;
+    }
+
     int Next(int limit)
     {
         // Park-Miller step with overflow-safe integer arithmetic.

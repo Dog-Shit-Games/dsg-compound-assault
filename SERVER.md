@@ -293,17 +293,21 @@ and `defenders` need 1–100 kits. Kit fields are listed below.
 Use empty lists for unused attachments, mounts or cargo. Test edits in game
 to confirm items fit. An equipment failure suspends the round.
 
-### Daylight and weather
+### Time of day and weather
 
-The server starts each round at noon on June 9 and selects
-clear skies, cloud cover, rain or fog with equal probability. Consecutive
-rounds can repeat. Rain intensity varies from 35–65% and fog density on
-foggy rounds from 18–35%. The server logs the chosen values and holds them
-until the next round. Weather uses its own random stream, so `seed` still
-controls team and gear draws independently.
+Town Assault starts at midnight on June 9. Each round has a 50% chance
+of rain, a 25% chance of clear skies and a 25% chance of cloud cover.
+The server keeps the whole round in the midnight hour, including the
+OPFOR preparation period and any overtime.
 
-The server checks world time every two seconds, including in the lobby.
-Before 09:00 or from 17:00 onward it resets the clock to noon.
+Compound Defense starts at noon on June 9. Clear skies, cloud cover,
+rain and fog are equally likely. The server resets the clock to noon
+before 09:00 or from 17:00 onward.
+
+The server checks world time every two seconds. It draws weather once
+per round, logs the selected values and holds them until the next draw.
+Rain intensity varies from 35–65% and fog density on foggy rounds from
+18–35%. Weather uses a separate random stream from team and kit selection.
 
 ### Compound Defense teams, difficulty and routes
 

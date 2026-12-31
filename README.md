@@ -20,6 +20,8 @@ gets one life. Respawns, reconnects and late arrivals wait for the next round.
 
 ## Town Assault
 
+Every assault takes place at night. Each round has a 50% chance of rain.
+
 Three SEALs attack two OPFOR defenders in a five-player game. Teams are
 drawn evenly with any extra player on the SEAL side. OPFOR get two minutes
 to organize around the flag while SEALs wait in staging. There are no AI
