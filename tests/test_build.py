@@ -195,13 +195,27 @@ class BuildTests(unittest.TestCase):
             self.assertIn(f'{field} = TextWidget.Cast(m_DSGRoot.FindAnyWidget("{widget}"))', client)
             self.assertIn(f"{field}.SetText(message.param{param})", client)
 
+    def test_updated_weapon_slots(self):
+        for team, role, weapon, magazine, spares, parts in (
+            ("defenders", "Heavy", "SNAFU_M60", "SNAFU_M60_100rdMag", 5,
+             ["SNAFU_M60_Handguard_E4", "SNAFU_EOTech_EXPS3"]),
+            ("attackers", "Heavy", "Snafu_PKP_NBlack_GUN", "Snafu_PKP_250RND_Mag", 4, []),
+            ("attackers", "Marksman", "SNAFU_FRF2", "SNAFU_FRF2_Mag", 7, ["SNAFU_HHuntingOptic"]),
+        ):
+            with self.subTest(team=team, role=role):
+                kit = next(k for k in self.rules[team] if k["role"] == role)
+                self.assertEqual((kit["weapon"], kit["magazine"], kit["spares"]), (weapon, magazine, spares))
+                self.assertCountEqual(kit["attachments"], parts)
+        rifleman = next(k for k in self.rules["defenders"] if k["role"] == "Rifleman")
+        self.assertEqual(rifleman["sidearm"]["holster"], "FOG_RTGFB_Holster_MC")
+
     def test_faction_presets(self):
         # SHA-256 of sorted, newline-joined items (including duplicates) from
-        # jsirianni/dayz_config@163a6f288ee4f98375f80cb3cb91e20307ba2ccc/loadouts_kits.
+        # jsirianni/dayz_config@12be2a17abb30dcbb4d62c1d36f77f2458ee1eb9/loadouts_kits.
         presets = {
             "attackers": {  # OpFor
-                "Heavy": "949f92292d2646a9d760dfb7adb6eac8df5b4f380e9372f8fd75df1619704572",
-                "Marksman": "a48fa94fc1ad0db8d00bdec2a66e862c30ee720eb88334608652c761e1579188",
+                "Heavy": "7d23feedb08d7fae0454a5d6b7196114a5d5f38c7d9cc944ad2a147054c44e74",
+                "Marksman": "21ae990228fe1750305bb7f4b8604b782317260ca3c214eb862d8c6f76f4e82e",
                 "Medic": "efc72757c122052e54fd51027852dd0837c1923e0d43042f2085ec456f10dd84",
                 "Rifleman": "82c7e59d4ac2208062b2c265e504ee08a8c8a9636f638fdd520a13c8b4dd3d51",
             },
@@ -209,10 +223,10 @@ class BuildTests(unittest.TestCase):
                 "DMR": "8fba0a99c40f0edb333a5c55dabb2b40b9d6df0f8e9f672e4bd4012f948c3d2e",
                 "Doorkicker": "1f733da5b71552359b7e1fe5d37a18b663e1e768dd394c3a7ae2a9c0971ae768",
                 "Engineer": "597a84a5d760242bb5a34ea79be89d322d84d22d7c9d1fd9b0b37ca8511a9224",
-                "Heavy": "d903f52c4c39382e1b85077fefc665f6858920bdb362919d7d329db651f7641c",
+                "Heavy": "4c01d1a45887e6c992f72e721f51e318663f8e2bce5acffb35c9996b7a3c87fd",
                 "Marksman": "ce73122cece3e87d421b2ea7b47513b477f7131cc2b45c62d058aec5ad05c8af",
                 "Medic": "4e1ffc837ce9c415ff3ac2b50d80ce5583dd542803749727ed39563b27daab49",
-                "Rifleman": "51cd1715b9da02e5275acd0975ad4a803cc285072605f390b120c415683f1792",
+                "Rifleman": "462965837cd47c35549961f6f8e0fafed0e9601d2f80c11e44b01c25d273af7a",
             },
         }
         for team, expected in presets.items():
@@ -227,9 +241,11 @@ class BuildTests(unittest.TestCase):
                     role = kit["role"]
                     self.assertNotIn("BloodBagIV", items)
                     self.assertIn("BandageDressing", kit["cargo"])
-                    if team == "defenders" and role != "Rifleman":
+                    if team == "defenders":
                         pistol = kit["sidearm"]
-                        self.assertEqual(pistol["spares"], 4 if role == "Marksman" else 5)
+                        self.assertEqual(pistol["weapon"], "Glock19")
+                        self.assertEqual(pistol["magazine"], "Mag_Glock_15Rnd")
+                        self.assertEqual(pistol["spares"], 4 if role in ("Rifleman", "Marksman") else 5)
                         items.append(pistol["weapon"])
                         items += [pistol["magazine"]] * (1 + pistol["spares"])
                         for _ in range(2):
@@ -250,7 +266,10 @@ class BuildTests(unittest.TestCase):
                     else:
                         if role != "Medic":
                             items.remove("BandageDressing")
-                        extra_mags = 3 if role in ("Rifleman", "Heavy") else 2
+                        if role == "Marksman":
+                            # Restore the two incompatible rail optics from the source list.
+                            items.extend(["SNAFU_HuntingOptic"] * 2)
+                        extra_mags = 3 if role in ("Rifleman", "Marksman") else 2
                     if role == "Heavy":
                         items.remove("Ammo_40mm_Explosive")
                         for _ in range(2 if team == "defenders" else 1):
