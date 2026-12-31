@@ -15,6 +15,8 @@ class DSGProbe : DSGAssaultMission
     eAIBase casualty;
     int waveDeadline;
     float exposedHealth;
+    eAIBase duelist;
+    bool reachedMelee;
     Object dropped;
 
     override string UserKey(PlayerBase player)
@@ -41,6 +43,9 @@ class DSGProbe : DSGAssaultMission
 
     override void OnUpdate(float timeslice)
     {
+        // Sample before round cleanup can delete the attacker after a lethal hit.
+        if (step == 4 && duelist && vector.Distance(duelist.GetPosition(), actor.GetPosition()) <= 3)
+            reachedMelee = true;
         super.OnUpdate(timeslice);
         if (sampleStart)
             frames++;
@@ -158,12 +163,17 @@ class DSGProbe : DSGAssaultMission
 
     override void Wave()
     {
+        if (step == 4)
+            return; // No reinforcements during the isolated melee check.
         array<eAIBase> survivors = new array<eAIBase>;
         foreach (eAIBase unit : bots)
         {
             if (unit && unit.IsAlive())
                 survivors.Insert(unit);
         }
+        // The first draw from seed 1 is 16807, selecting the knight (7 of 0..7).
+        if (step == 3)
+            m_Draw.state = 1;
         super.Wave();
         foreach (eAIBase bot : bots)
         {
@@ -341,9 +351,18 @@ class DSGProbe : DSGAssaultMission
             if (m_Seats.Get("probe0").aiKills != 1 || !m_Seats.Get("probe0").lastKills.Contains("AI kills  1"))
                 FailProbe("AI kill credit or HUD");
             Print("[DSG.AI] Replacement arrived");
-            // A melee replacement must close the distance before it can hit.
-            if (bots[0].GetGroup().GetFaction().Type() == eAIFactionEast)
-                bots[0].eAI_SetAccuracy(0.95, 1.0);
+            duelist = bots[0];
+            if (duelist.GetGroup().GetFaction().Type() != eAIFactionBrawlers)
+            {
+                FailProbe("expected a Brawler replacement");
+                return;
+            }
+            // Remove all other attackers before bringing the defender back.
+            for (int other = bots.Count() - 1; other > 0; other--)
+            {
+                GetGame().ObjectDelete(bots[other]);
+                bots.RemoveOrdered(other);
+            }
             EntityAI vest = actor.FindAttachmentBySlotName("Vest");
             EntityAI helmet = actor.FindAttachmentBySlotName("Headgear");
             if (vest)
@@ -357,13 +376,23 @@ class DSGProbe : DSGAssaultMission
             direction.Normalize();
             vector target = start + direction * 12;
             actor.SetPosition(m_Arena.Ground(target[0], target[2]));
+            if (vector.Distance(actor.GetPosition(), start) < 10)
+            {
+                FailProbe("melee approach too short");
+                return;
+            }
             exposedHealth = actor.GetHealth("", "Health");
             actor.SetAllowDamage(true);
             step++;
         }
         else if (step == 4 && actor.GetHealth("", "Health") < exposedHealth)
         {
-            Print("[DSG.AI] Defender hit");
+            if (!reachedMelee)
+            {
+                FailProbe("defender took damage before Brawler reached melee range");
+                return;
+            }
+            Print("[DSG.AI] Defender hit by isolated Brawler");
             if (actor.IsAlive())
                 actor.SetHealth("", "Health", 0);
             step++;
