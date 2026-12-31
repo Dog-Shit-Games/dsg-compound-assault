@@ -20,7 +20,9 @@ class DSGMissionBase : MissionServer
     protected int m_NextTick;
     protected int m_Heartbeat;
     protected int m_AttackSlot;
+    protected ref array<vector> m_DefencePlan = new array<vector>;
     protected int m_DefenceSlot;
+    protected bool m_WaitingForSpawns;
 
     override void OnInit()
     {
@@ -235,25 +237,11 @@ class DSGMissionBase : MissionServer
         p.GetStatEnergy().Set(4000);
     }
 
-    vector DeploymentPoint(int index, bool defence)
+    vector AttackPosition(int index)
     {
-        if (!defence)
-        {
-            int lanes = m_Arena.routes.Count();
-            int slot = index / lanes;
-            return m_Arena.AttackPoint(index % lanes, slot % DSGRoute.POOL_SIZE);
-        }
-        int count = m_Arena.defenders.Count();
-        array<float> origin = m_Arena.defenders[index % count];
-        int repeat = index / count;
-        int offset = repeat % 5;
-        float dx = 0;
-        float dz = 0;
-        if (offset == 1) dx = 2;
-        if (offset == 2) dx = -2;
-        if (offset == 3) dz = 2;
-        if (offset == 4) dz = -2;
-        return m_Arena.Ground(origin[0] + dx, origin[1] + dz);
+        int lanes = m_Arena.routes.Count();
+        int slot = index / lanes;
+        return m_Arena.AttackPoint(index % lanes, slot % DSGRoute.POOL_SIZE);
     }
 
     bool Occupied(vector point)
@@ -306,7 +294,7 @@ class DSGMissionBase : MissionServer
         return true;
     }
 
-    bool AttackClear(vector point)
+    bool SpawnClear(vector point)
     {
         return !Occupied(point) && ClearGround(point);
     }
@@ -318,30 +306,79 @@ class DSGMissionBase : MissionServer
         for (int attempt = 0; attempt < count; attempt++)
         {
             m_AttackSlot = m_AttackSlot % count;
-            if (AttackClear(DeploymentPoint(m_AttackSlot, false)))
+            if (SpawnClear(AttackPosition(m_AttackSlot)))
                 return true;
             m_AttackSlot++;
         }
         return false;
     }
 
+    // Reserve the full team before starting the clock or assigning any lives.
+    bool PlanDefence(int needed, int first)
+    {
+        m_DefencePlan.Clear();
+        int count = m_Arena.defenders.Count();
+        for (int i = 0; i < count; i++)
+        {
+            array<float> origin = m_Arena.defenders[(first + i) % count];
+            vector pos = m_Arena.Ground(origin[0], origin[1]);
+            if (!SpawnClear(pos))
+                continue;
+            bool available = true;
+            foreach (vector reserved : m_DefencePlan)
+            {
+                if (vector.Distance(pos, reserved) < 2)
+                {
+                    available = false;
+                    break;
+                }
+            }
+            if (available)
+                m_DefencePlan.Insert(pos);
+            if (m_DefencePlan.Count() == needed)
+                return true;
+        }
+        m_DefencePlan.Clear();
+        return false;
+    }
+
+    void AdvanceRound(int now, int population, int remaining)
+    {
+        if (m_Clock.phase == 1 && population >= m_Clock.minimumPlayers && now >= m_Clock.until)
+        {
+            int needed = m_Clock.DefenceSize(population);
+            if (!PlanDefence(needed, m_Draw.Next(m_Arena.defenders.Count())))
+            {
+                if (!m_WaitingForSpawns)
+                    Print(string.Format("[DSG] %1 needs %2 clear defender positions. Retrying in staging.", m_Arena.name, needed));
+                m_WaitingForSpawns = true;
+                m_Clock.until = now + 2000;
+                return;
+            }
+            m_WaitingForSpawns = false;
+        }
+        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Rules.roundSeconds*1000, m_Rules.resultSeconds*1000);
+        if (m_Clock.phase != 1)
+            m_WaitingForSpawns = false;
+    }
+
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
-        int index;
+        vector pos;
         if (defence)
         {
-            index = m_DefenceSlot;
+            pos = m_DefencePlan[m_DefenceSlot];
             m_DefenceSlot++;
         }
         else
         {
-            index = m_AttackSlot;
+            pos = AttackPosition(m_AttackSlot);
             m_AttackSlot++;
         }
         Strip(p);
         Restore(p);
-        p.SetPosition(DeploymentPoint(index, defence));
+        p.SetPosition(pos);
         DSGKit kit = m_Rules.Choose(defence, m_Draw);
         if (!kit || !kit.Issue(p))
         {
@@ -358,7 +395,7 @@ class DSGMissionBase : MissionServer
         int count = ready.Count();
         int defence = m_Clock.DefenceSize(count);
         m_AttackSlot = m_Draw.Next(m_Arena.routes.Count() * DSGRoute.POOL_SIZE);
-        m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
+        m_DefenceSlot = 0;
         for (int i = count - 1; i > 0; i--)
         {
             int j = m_Draw.Next(i+1);
@@ -416,7 +453,9 @@ class DSGMissionBase : MissionServer
     void Status(DSGSeat seat, int now, int remaining, int ready, bool heartbeat)
     {
         string label = "LOBBY   /   " + ready.ToString() + " ready   /   Minimum " + m_Clock.minimumPlayers.ToString();
-        if (m_Clock.phase == 1)
+        if (m_WaitingForSpawns)
+            label = "WAITING FOR CLEAR DEFENDER SPAWNS";
+        else if (m_Clock.phase == 1)
             label = "STARTING   /   " + TimeLabel(m_Clock.until - now);
         if (m_Clock.phase == 2)
         {
@@ -543,7 +582,7 @@ class DSGMissionBase : MissionServer
         int population = ready.Count();
         if (oldPhase == 2)
             population = online;
-        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Rules.roundSeconds*1000, m_Rules.resultSeconds*1000);
+        AdvanceRound(now, population, remaining);
         if (oldPhase != m_Clock.phase)
             Print(string.Format("[DSG] round=%1 phase=%2 online=%3 result=%4", m_Clock.roundNumber, m_Clock.phase, online, m_Clock.outcome));
         if (m_Clock.phase == 4)

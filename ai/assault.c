@@ -178,7 +178,7 @@ class DSGAssaultMission : DSGMissionBase
             for (int n = 0; n < DSGRoute.POOL_SIZE && offset + assigned * lanes < count; n++)
             {
                 vector pos = m_Arena.AttackPoint(lane, (first + n) % DSGRoute.POOL_SIZE);
-                if (!AttackClear(pos))
+                if (!SpawnClear(pos))
                     continue;
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots.Insert(bot);

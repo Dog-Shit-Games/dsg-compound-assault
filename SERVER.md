@@ -233,7 +233,16 @@ absolute `[east, north]` pairs in metres, both greater than 0 and less than
 16384. Install the matching mission including `arenas.json` and `init.c`
 with the gameplay PBO. Back up local changes first.
 
-Human deployments cycle through routes from a random starting slot, even
+Each supplied arena has 40 surveyed outdoor `defenders` positions for up to
+32 players. At the end of the countdown, the server scans this list once from
+a random slot, reserving one clear position per defender at least 2 m apart.
+If there are too few, everyone stays protected in staging. The HUD shows
+`WAITING FOR CLEAR DEFENDER SPAWNS` and the server retries every two seconds.
+Preparation and combat timers start only after a successful reservation.
+Custom arenas must provide enough clear positions for the configured team
+size. Older eight-position lists no longer generate extra positions by offset.
+
+Human attackers cycle through routes from a random starting slot, even
 when AI is disabled. Each AI wave starts at a random slot on each assigned
 route. The server checks occupancy, water, slope, body clearance and overhead
 geometry before using a slot. A blocked pool never expands into nearby

@@ -22,10 +22,11 @@ Edit `mission/arenas.json` in rotation order. Use the active world and
 [author's building locations](https://github.com/johnmclane666/Deerisle-Stable/blob/master/V5.9/empty.deerisle/mapgrouppos.xml)
 to identify candidate sites. After building, run `python -m tools.assault spawns` on
 the DayZ test machine. A synthetic player visits each arena before the
-server checks every supplied spawn point against local geometry. A known
-obstructed Military position serves as a negative control. Investigate
-any failure on the current map before moving the point or updating the
-control. Use `./local.ps1 Test` for waves and respawns, then confirm
+server checks all 640 defender and 1,024 attacker positions against local
+geometry. The probe also tests defender wraparound, occupancy, duplicate
+points and retry timing. Former Military and Apartments positions serve as
+negative controls. Investigate failures on the current map before moving
+points or updating controls. Use `./local.ps1 Test` for waves and respawns, then confirm
 movement and route exits with real clients. Only coordinates and gameplay settings belong here. Keep all
 Workshop files external. See [server settings](SERVER.md#mission-configuration).
 

@@ -194,7 +194,12 @@ class DSGProbe : DSGAssaultMission
         super.Deploy(seat, defence);
         if (!TeamGear(seat.body, defence))
             FailProbe("wrong or incomplete player kit");
-        if (!defence)
+        if (defence)
+        {
+            if (!seat.defender || vector.Distance(seat.body.GetPosition(), m_DefencePlan[m_DefenceSlot - 1]) > 0.25)
+                FailProbe("defender outside reserved position");
+        }
+        else
         {
             vector pos = seat.body.GetPosition();
             foreach (DSGRoute route : m_Arena.routes)
@@ -341,7 +346,7 @@ class DSGProbe : DSGAssaultMission
         }
         foreach (int lane, DSGRoute route : m_Arena.routes)
         {
-            if (!InPool(route, DeploymentPoint(lane, false)))
+            if (!InPool(route, AttackPosition(lane)))
                 FailProbe("incorrect attacker route start");
         }
     }
