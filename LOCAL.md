@@ -23,6 +23,13 @@ Allow up to 14 minutes for the test. Only Military checks AI lane entry.
 Review the reported `build/ai/` run directory for logs. A stock-map compile
 failure blocks this test even before DSG loads. See [compatibility](SERVER.md#compatibility).
 
+After building, run `python -m tools.assault waves` for the Military
+wave regression. It checks all attacker kits, simulates two players,
+forces one failed bot and replays the old lights-first AKM packing order.
+It checks a replacement attacker and advancing server status across three
+waves with the default reinforcement interval. Use two connected clients
+to verify the actual respawn screen and HUD separately.
+
 For manual play `./local.ps1 Play` uses the last build and launches a
 windowed, silent client on the secondary display. Exit the client to close
 the private server. After the first successful server start, edit

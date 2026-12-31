@@ -308,6 +308,8 @@ class BuildTests(unittest.TestCase):
                             items.remove("M18SmokeGrenade_Green")
                     else:
                         if role in ("Habibi", "Habibi 2", "Habibi 3", "Habibi 4"):
+                            self.assertEqual(kit["cargo"][-2:], ["Flashlight", "Roadflare"])
+                            self.assertLess(kit["cargo"].index("OrientalMachete"), len(kit["cargo"]) - 2)
                             for supply in ("Flashlight", "Roadflare"):
                                 self.assertEqual(kit["cargo"].count(supply), 1)
                                 items.remove(supply)
