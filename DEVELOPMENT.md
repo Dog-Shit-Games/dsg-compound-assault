@@ -29,7 +29,7 @@ Workshop files external. See [server settings](SERVER.md#mission-configuration).
 For Workshop item 3866568234 use a fresh upload directory with only the
 signed `@DSG-Compound-Assault` contents, public key and matching mission
 under `ServerFiles/mpmissions/DSG.deerisle/`. Include SERVER.md. In Steam
-Workshop's owner controls set Required Items to all six entries from
+Workshop's owner controls set Required Items to all eight entries from
 `workshop.json` and verify them on the item page. The JSON drives local
 load order. Steam manages subscription dependencies separately from the
 PBO's `requiredAddons`. Building or pushing a branch does not publish.

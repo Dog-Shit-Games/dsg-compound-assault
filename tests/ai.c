@@ -54,26 +54,115 @@ class DSGProbe : DSGAssaultMission
         return group.GetFaction().Type() == eAIFactionEast;
     }
 
+    bool CheckKit(PlayerBase member, DSGKit kit)
+    {
+        Weapon_Base gun = Weapon_Base.Cast(member.GetHumanInventory().GetEntityInHands());
+        if (!gun || gun.GetType() != kit.weapon || !gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
+            return false;
+        array<string> expected = new array<string>;
+        expected.Insert(kit.weapon);
+        for (int i = 0; i <= kit.spares; i++)
+            expected.Insert(kit.magazine);
+        GameInventory gear = member.GetInventory();
+        array<string> worn = new array<string>;
+        for (int j = 0; j < gear.AttachmentCount(); j++)
+            worn.Insert(gear.GetAttachmentFromIndex(j).GetType());
+        foreach (string piece : kit.clothes)
+        {
+            if (worn.Find(piece) < 0)
+                return false;
+            expected.Insert(piece);
+        }
+        foreach (string part : kit.attachments)
+            expected.Insert(part);
+        foreach (DSGMount mount : kit.mounts)
+            expected.Insert(mount.item);
+        foreach (string supply : kit.cargo)
+            expected.Insert(supply);
+
+        array<EntityAI> inventory = new array<EntityAI>;
+        member.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, inventory);
+        foreach (EntityAI entity : inventory)
+        {
+            if (entity == member)
+                continue;
+            int index = expected.Find(entity.GetType());
+            if (index < 0)
+                return false;
+            expected.Remove(index);
+            Magazine mag = Magazine.Cast(entity);
+            if (mag && mag.GetAmmoCount() != mag.GetAmmoMax())
+                return false;
+            if (entity.GetType() == "Battery9V" && entity.GetCompEM().GetEnergy() != entity.GetCompEM().GetEnergyMax())
+                return false;
+            ItemBase item = ItemBase.Cast(entity);
+            if (entity.GetType() == "BandageDressing" && item.GetQuantity() != item.GetQuantityMax())
+                return false;
+        }
+        return expected.Count() == 0;
+    }
+
+    void CheckPool(array<ref DSGKit> kits)
+    {
+        foreach (DSGKit kit : kits)
+        {
+            PlayerBase member = ActorAt(0);
+            Strip(member);
+            if (!kit.Issue(member) || !CheckKit(member, kit))
+                FailProbe("incomplete kit " + kit.weapon);
+            GetGame().ObjectDelete(member);
+        }
+    }
+
+    bool TeamGear(PlayerBase member, bool defence)
+    {
+        array<ref DSGKit> pool = m_Rules.attackers;
+        if (defence)
+            pool = m_Rules.defenders;
+        EntityAI held = member.GetHumanInventory().GetEntityInHands();
+        if (!held)
+            return false;
+        foreach (DSGKit kit : pool)
+        {
+            if (held.GetType() == kit.weapon)
+                return CheckKit(member, kit);
+        }
+        return false;
+    }
+
+    override void Deploy(DSGSeat seat, bool defence)
+    {
+        super.Deploy(seat, defence);
+        if (!TeamGear(seat.body, defence))
+            FailProbe("wrong or incomplete player kit");
+    }
+
+    override void Wave()
+    {
+        array<eAIBase> survivors = new array<eAIBase>;
+        foreach (eAIBase unit : bots)
+        {
+            if (unit && unit.IsAlive())
+                survivors.Insert(unit);
+        }
+        super.Wave();
+        foreach (eAIBase bot : bots)
+        {
+            if (survivors.Find(bot) < 0 && !TeamGear(bot, false))
+                FailProbe("wrong or incomplete OpFor kit");
+        }
+    }
+
     bool CheckBots()
     {
         if (bots.Count() != 16)
             return false;
-        array<string> expected = {"HuntingJacket_Desert", "HunterPants_Desert", "BoonieHat_Desert", "MilitaryBoots_Beige"};
         foreach (eAIBase bot : bots)
         {
             if (!bot || !bot.IsAlive() || !CorrectFaction(bot, false))
                 return false;
             if (!bot.eAI_IsTargetUnlimitedReload())
                 return false;
-            GameInventory gear = bot.GetInventory();
-            array<string> worn = new array<string>;
-            for (int i = 0; i < gear.AttachmentCount(); i++)
-                worn.Insert(gear.GetAttachmentFromIndex(i).GetType());
-            foreach (string piece : expected)
-            {
-                if (worn.Find(piece) < 0)
-                    return false;
-            }
         }
         return true;
     }
@@ -158,6 +247,9 @@ class DSGProbe : DSGAssaultMission
             return;
         if (step == 0)
         {
+            CheckPool(m_Rules.attackers);
+            CheckPool(m_Rules.defenders);
+            Print("[DSG.AI] Checked both kit pools and full supplies");
             m_Draw.state = 41;
             m_WeatherDraw.state = 4; // Clear sky for the solo damage check.
             m_Rules.countdownSeconds = 1;
@@ -301,8 +393,7 @@ class DSGProbe : DSGAssaultMission
             DSGSeat returned = m_Seats.Get(UserKey(roster[victim]));
             if (!returned.deployed && now < sampleStart + 2000)
                 return;
-            if (now >= waveDeadline || !returned.deployed || returned.defender || !CheckBots() || !CheckHumans(4)
-                || !returned.body.GetHumanInventory().GetEntityInHands())
+            if (now >= waveDeadline || !returned.deployed || returned.defender || !CheckBots() || !CheckHumans(4) || !returned.body.GetHumanInventory().GetEntityInHands())
             {
                 FailProbe("converted defender did not immediately return equipped before next AI wave");
                 return;

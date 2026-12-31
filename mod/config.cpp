@@ -3,7 +3,8 @@ class CfgPatches
     class DSG_Assault
     {
         requiredAddons[] = {"DZ_Data", "DZ_Scripts", "JM_CF_Scripts", "deerisle",
-                            "DF_Scripts", "DayZExpansion_Vehicles_Data", "DayZExpansion_Core_Scripts", "DayZExpansion_AI_Scripts"};
+                            "DF_Scripts", "DayZExpansion_Vehicles_Data", "DayZExpansion_Core_Scripts", "DayZExpansion_AI_Scripts",
+                            "FOG_MOD_Clothes", "SNAFU_Guns", "GCGN_Guns"};
         units[] = {};
         weapons[] = {};
     };

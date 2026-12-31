@@ -1,8 +1,17 @@
+class DSGMount
+{
+    string parent;
+    string item;
+}
+
 class DSGKit
 {
+    string role;
     int weight;
     ref array<string> clothes;
     ref array<string> attachments;
+    ref array<ref DSGMount> mounts;
+    ref array<string> cargo;
     string weapon;
     string magazine;
     int spares;
@@ -11,16 +20,30 @@ class DSGKit
     {
         if (!clothes || clothes.Count() == 0 || weight < 1 || weight > 10000 || spares < 0 || spares > 6)
             return false;
+        if (role == "" || !attachments || !mounts || !cargo)
+            return false;
+        array<string> parents = new array<string>;
         foreach (string piece : clothes)
         {
-            if (piece == "" || !GetGame().ConfigIsExisting("CfgVehicles " + piece))
+            if (piece == "" || (!GetGame().ConfigIsExisting("CfgVehicles " + piece) && !GetGame().ConfigIsExisting("CfgWeapons " + piece)))
                 return false;
+            parents.Insert(piece);
         }
-        if (!attachments)
-            return false;
         foreach (string part : attachments)
         {
             if (part == "" || !GetGame().ConfigIsExisting("CfgVehicles " + part))
+                return false;
+            parents.Insert(part);
+        }
+        foreach (DSGMount mount : mounts)
+        {
+            if (!mount || parents.Find(mount.parent) < 0 || mount.item == "" || !GetGame().ConfigIsExisting("CfgVehicles " + mount.item))
+                return false;
+            parents.Insert(mount.item);
+        }
+        foreach (string supply : cargo)
+        {
+            if (supply == "" || (!GetGame().ConfigIsExisting("CfgVehicles " + supply) && !GetGame().ConfigIsExisting("CfgMagazines " + supply)))
                 return false;
         }
         TStringArray compatible = new TStringArray;
@@ -28,31 +51,68 @@ class DSGKit
         return compatible.Find(magazine) >= 0 && GetGame().ConfigIsExisting("CfgMagazines " + magazine);
     }
 
-    bool Issue(PlayerBase player, array<string> uniform = null)
+    bool Prepare(EntityAI entity, string name)
     {
-        if (!uniform)
-            uniform = clothes;
-        foreach (string piece : uniform)
+        if (!entity)
         {
-            if (!player.GetInventory().CreateAttachment(piece))
+            Print("[DSG] Cannot issue " + name + " for " + weapon);
+            return false;
+        }
+        Magazine mag = Magazine.Cast(entity);
+        if (mag)
+            mag.ServerSetAmmoCount(mag.GetAmmoMax());
+        else if (name == "Battery9V")
+            entity.GetCompEM().SetEnergy(entity.GetCompEM().GetEnergyMax());
+        else if (name == "BandageDressing")
+            ItemBase.Cast(entity).SetQuantityMax();
+        return true;
+    }
+
+    bool Issue(PlayerBase player)
+    {
+        // Resolve each mount against this deployment only, in configuration order.
+        map<string, EntityAI> parents = new map<string, EntityAI>;
+        foreach (string piece : clothes)
+        {
+            EntityAI worn = player.GetInventory().CreateAttachment(piece);
+            if (!Prepare(worn, piece))
                 return false;
+            parents.Set(piece, worn);
         }
         Weapon_Base gun = Weapon_Base.Cast(player.GetHumanInventory().CreateInHands(weapon));
         if (!gun || !gun.SpawnAmmo(magazine))
             return false;
+        // Chambering can consume a round from the fitted magazine.
+        if (!Prepare(gun.GetMagazine(0), magazine))
+            return false;
         foreach (string part : attachments)
         {
-            if (!gun.GetInventory().CreateAttachment(part))
+            EntityAI accessory = gun.GetInventory().CreateAttachment(part);
+            if (!Prepare(accessory, part))
                 return false;
+            parents.Set(part, accessory);
+        }
+        foreach (DSGMount mount : mounts)
+        {
+            EntityAI parent = parents.Get(mount.parent);
+            if (!parent)
+                return false;
+            EntityAI child = parent.GetInventory().CreateAttachment(mount.item);
+            if (!Prepare(child, mount.item))
+                return false;
+            parents.Set(mount.item, child);
         }
         for (int i = 0; i < spares; i++)
         {
-            Magazine spare = Magazine.Cast(player.GetInventory().CreateInInventory(magazine));
-            if (!spare)
+            if (!Prepare(player.GetInventory().CreateInInventory(magazine), magazine))
                 return false;
-            spare.ServerSetAmmoCount(spare.GetAmmoMax());
         }
-        return player.GetInventory().CreateInInventory("BandageDressing") != null;
+        foreach (string supply : cargo)
+        {
+            if (!Prepare(player.GetInventory().CreateInInventory(supply), supply))
+                return false;
+        }
+        return true;
     }
 }
 
@@ -66,13 +126,13 @@ class DSGConfig
     ref array<ref DSGKit> attackers;
     ref array<ref DSGKit> defenders;
 
-    bool KitsOK(array<ref DSGKit> pool)
+    bool KitsOK(array<ref DSGKit> pool, int minimumSpares)
     {
         if (!pool || pool.Count() == 0 || pool.Count() > 100)
             return false;
         foreach (DSGKit kit : pool)
         {
-            if (!kit || !kit.Valid())
+            if (!kit || !kit.Valid() || kit.spares < minimumSpares)
                 return false;
         }
         return true;
@@ -84,7 +144,7 @@ class DSGConfig
             return false;
         if (respawnSeconds < 1 || respawnSeconds > 600 || resultSeconds < 1 || resultSeconds > 600)
             return false;
-        return seed >= 0 && seed < 2147483647 && KitsOK(attackers) && KitsOK(defenders);
+        return seed >= 0 && seed < 2147483647 && KitsOK(attackers, 1) && KitsOK(defenders, 0);
     }
 
     DSGKit Choose(bool defence, DSGDraw draw)
