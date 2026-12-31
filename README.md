@@ -17,8 +17,10 @@ Totals survive respawns, team changes and reconnects, stay visible through
 the result and reset for the next round.
 
 Defenders use US Operators kits. Attackers, including AI, use OpFor kits.
-Every deployment has an equal chance of drawing Rifleman, Medic, Heavy or
-Marksman. The kits require SNAFU Weapons and Forward Operator Gear.
+Players draw Rifleman, Medic, Heavy or Marksman with equal probability.
+Each AI attacker has a 50% chance to draw one of four melee kits instead.
+These Brawlers rush the objective with a bat, axe, sledgehammer or sword.
+Firearm kits require SNAFU Weapons and Forward Operator Gear.
 
 Each result advances one arena. After Castle Gates the rotation returns to Military.
 

@@ -181,19 +181,53 @@ class BuildTests(unittest.TestCase):
             },
         }
         for team, expected in presets.items():
-            self.assertCountEqual([kit["role"] for kit in self.rules[team]], expected.keys())
+            firearms = [kit for kit in self.rules[team] if not kit.get("brawler")]
+            self.assertCountEqual([kit["role"] for kit in firearms], expected.keys())
             self.assertEqual({kit["weight"] for kit in self.rules[team]}, {1})
-            for kit in self.rules[team]:
+            for kit in firearms:
                 with self.subTest(team=team, role=kit["role"]):
                     items = [kit["weapon"], *kit["clothes"], *kit["attachments"], *kit["cargo"]]
                     items += [kit["magazine"]] * (1 + kit["spares"])
                     items += [part["item"] for part in kit["mounts"]]
+                    # Undo only the approved supply changes before comparing to the source kits.
+                    role = kit["role"]
+                    if role == "Medic" and team == "defenders":
+                        self.assertNotIn("BloodBagIV", items)
+                        items.extend(["BloodBagIV"] * 2)
+                    if role == "Heavy":
+                        items.remove("Ammo_40mm_Explosive")
+                        for _ in range(2 if team == "defenders" else 1):
+                            items.remove("Ammo_40mm_Smoke_Green")
+                    if role == "Rifleman" and team == "defenders":
+                        items.remove("M18SmokeGrenade_Green")
+                    elif role != "Medic":
+                        items.remove("BandageDressing")
+                    extra_mags = 3 if team == "attackers" and role in ("Rifleman", "Heavy") else 2
+                    for _ in range(extra_mags):
+                        items.remove(kit["magazine"])
                     digest = hashlib.sha256("\n".join(sorted(items)).encode()).hexdigest()
                     self.assertEqual(digest, expected[kit["role"]])
 
+    def test_brawlers(self):
+        kits = [k for k in self.rules["attackers"] if k.get("brawler")]
+        self.assertCountEqual([k["weapon"] for k in kits], ["BaseballBat", "FirefighterAxe", "SledgeHammer", "Sword"])
+        for kit in kits:
+            self.assertEqual(kit["cargo"], ["BandageDressing"])
+            if kit["weapon"] == "Sword":
+                self.assertTrue({"GreatHelm", "Chestplate", "Chainmail", "Chainmail_Leggings", "MedievalBoots"}
+                                <= set(kit["clothes"]))
+            else:
+                self.assertEqual([item.split("_")[0] for item in kit["clothes"]], ["TShirt", "Jeans", "AthleticShoes"])
+        with self.assertRaises(ValueError):
+            validate(dict(self.rules, attackers=kits))
+        with self.assertRaises(ValueError):
+            validate(dict(self.rules, defenders=kits))
+        with self.assertRaises(ValueError):
+            validate(dict(self.rules, attackers=[self.rules["attackers"][0], dict(kits[0], spares=1)]))
+
     def test_bad_loadouts(self):
         kit = self.rules["attackers"][0]
-        for field, value in (("spares", 0), ("role", ""), ("cargo", ["bad name"]),
+        for field, value in (("spares", 0), ("spares", 9), ("role", ""), ("cargo", ["bad name"]),
                              ("mounts", list(reversed(kit["mounts"]))), ("mounts", [None]),
                              ("attachments", ["part", "part"])):
             with self.subTest(field=field), self.assertRaises(ValueError):

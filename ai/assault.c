@@ -124,6 +124,24 @@ class DSGAssaultMission : DSGMissionBase
         bots.Clear();
     }
 
+    eAIGroup JoinRoute(eAIBase bot, eAIGroup group, DSGRoute route, bool brawler)
+    {
+        if (group)
+            bot.SetGroup(group);
+        else
+        {
+            group = bot.GetGroup();
+            if (brawler)
+                group.SetFaction(new eAIFactionBrawlers());
+            else
+                group.SetFaction(new eAIFactionEast());
+            foreach (array<float> point : route.points)
+                group.AddWaypoint(m_Arena.Ground(point[0], point[1]));
+            group.SetWaypointBehaviour(eAIWaypointBehavior.ONCE);
+        }
+        return group;
+    }
+
     override bool Occupied(vector point)
     {
         foreach (eAIBase bot : bots)
@@ -158,6 +176,7 @@ class DSGAssaultMission : DSGMissionBase
             DSGRoute route = m_Arena.routes[lane];
             array<float> origin = m_Arena.RouteStart(lane);
             eAIGroup squad = null;
+            eAIGroup brawlers = null;
             int assigned = 0;
             for (int n = 0; n < laneSlots && offset + assigned * lanes < count; n++)
             {
@@ -168,7 +187,7 @@ class DSGAssaultMission : DSGMissionBase
                     continue;
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots.Insert(bot);
-                DSGKit kit = m_Rules.Choose(false, m_Draw);
+                DSGKit kit = m_Rules.Choose(false, m_Draw, true);
                 if (!bot || !kit || !kit.Issue(bot))
                 {
                     RemoveBots();
@@ -177,19 +196,24 @@ class DSGAssaultMission : DSGMissionBase
                     return;
                 }
                 bot.SetPosition(pos);
-                bot.SetMovementSpeedLimits(2, 3);
-                bot.eAI_SetAccuracy(settings.accuracyMin, settings.accuracyMax);
-                bot.eAI_SetUnlimitedReload(eAITargetType.ALL);
                 bot.eAI_SetLootingBehavior(eAILootingBehavior.NONE);
-                if (assigned % 4 != 0)
-                    bot.SetGroup(squad);
+                if (assigned % 4 == 0)
+                {
+                    squad = null;
+                    brawlers = null;
+                }
+                // Factions apply to the entire group. Keep runners off the gun squad's pace.
+                if (kit.brawler)
+                {
+                    brawlers = JoinRoute(bot, brawlers, route, true);
+                    bot.SetMovementSpeedLimits(3, 3);
+                }
                 else
                 {
-                    squad = bot.GetGroup();
-                    squad.SetFaction(new eAIFactionEast());
-                    foreach (array<float> point : route.points)
-                        squad.AddWaypoint(m_Arena.Ground(point[0], point[1]));
-                    squad.SetWaypointBehaviour(eAIWaypointBehavior.ONCE);
+                    squad = JoinRoute(bot, squad, route, false);
+                    bot.SetMovementSpeedLimits(2, 3);
+                    bot.eAI_SetAccuracy(settings.accuracyMin, settings.accuracyMax);
+                    bot.eAI_SetUnlimitedReload(eAITargetType.ALL);
                 }
                 assigned++;
                 spawned++;

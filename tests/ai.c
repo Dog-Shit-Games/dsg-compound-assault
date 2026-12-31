@@ -16,6 +16,8 @@ class DSGProbe : DSGAssaultMission
     eAIBase casualty;
     int waveDeadline;
     float exposedHealth;
+    eAIBase duelist;
+    bool reachedMelee;
     Object dropped;
 
     override string UserKey(PlayerBase player)
@@ -42,6 +44,9 @@ class DSGProbe : DSGAssaultMission
 
     override void OnUpdate(float timeslice)
     {
+        // Sample before round cleanup can delete the attacker after a lethal hit.
+        if (step == 4 && duelist && vector.Distance(duelist.GetPosition(), actor.GetPosition()) <= 3)
+            reachedMelee = true;
         super.OnUpdate(timeslice);
         if (sampleStart)
             frames++;
@@ -54,18 +59,30 @@ class DSGProbe : DSGAssaultMission
             return false;
         if (defence)
             return group.GetFaction().Type() == eAIFactionWest;
+        if (member.Expansion_IsAI() && group.GetFaction().Type() == eAIFactionBrawlers)
+        {
+            eAIFaction east = new eAIFactionEast();
+            eAIFaction west = new eAIFactionWest();
+            return east.IsFriendly(group.GetFaction()) && group.GetFaction().IsFriendly(east) && !group.GetFaction().IsFriendly(west);
+        }
         return group.GetFaction().Type() == eAIFactionEast;
     }
 
     bool CheckKit(PlayerBase member, DSGKit kit)
     {
-        Weapon_Base gun = Weapon_Base.Cast(member.GetHumanInventory().GetEntityInHands());
-        if (!gun || gun.GetType() != kit.weapon || !gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
+        EntityAI primary = member.GetHumanInventory().GetEntityInHands();
+        if (!primary || primary.GetType() != kit.weapon)
             return false;
         array<string> expected = new array<string>;
         expected.Insert(kit.weapon);
-        for (int i = 0; i <= kit.spares; i++)
-            expected.Insert(kit.magazine);
+        if (!kit.brawler)
+        {
+            Weapon_Base gun = Weapon_Base.Cast(primary);
+            if (!gun || !gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
+                return false;
+            for (int i = 0; i <= kit.spares; i++)
+                expected.Insert(kit.magazine);
+        }
         GameInventory gear = member.GetInventory();
         array<string> worn = new array<string>;
         for (int j = 0; j < gear.AttachmentCount(); j++)
@@ -127,8 +144,13 @@ class DSGProbe : DSGAssaultMission
             return false;
         foreach (DSGKit kit : pool)
         {
-            if (held.GetType() == kit.weapon)
-                return CheckKit(member, kit);
+            if (held.GetType() != kit.weapon)
+                continue;
+            if (kit.brawler && !member.Expansion_IsAI())
+                return false;
+            if (member.Expansion_IsAI() && kit.brawler != (member.GetGroup().GetFaction().Type() == eAIFactionBrawlers))
+                return false;
+            return CheckKit(member, kit);
         }
         return false;
     }
@@ -172,6 +194,9 @@ class DSGProbe : DSGAssaultMission
 
     override void Wave()
     {
+        // The duel has only one bot slot until the server processes elimination.
+        if (step == 4 || step == 5)
+            return;
         foreach (PlayerBase human : roster)
         {
             if (human && human.IsAlive() && !m_Seats.Get(UserKey(human)).deployed)
@@ -183,6 +208,9 @@ class DSGProbe : DSGAssaultMission
             if (unit && unit.IsAlive())
                 survivors.Insert(unit);
         }
+        // The first draw from seed 1 is 16807, selecting the knight (7 of 0..7).
+        if (step == 3)
+            m_Draw.state = 1;
         if (m_Clock.roundNumber == 17 && waveIndex == 1)
         {
             // Hold a survivor on each original position as wave two arrives.
@@ -230,7 +258,7 @@ class DSGProbe : DSGAssaultMission
         {
             if (!bot || !bot.IsAlive() || !CorrectFaction(bot, false))
                 return false;
-            if (!bot.eAI_IsTargetUnlimitedReload())
+            if (bot.GetGroup().GetFaction().Type() == eAIFactionEast && !bot.eAI_IsTargetUnlimitedReload())
                 return false;
         }
         return true;
@@ -349,7 +377,7 @@ class DSGProbe : DSGAssaultMission
             m_Rules.resultSeconds = 1;
             if (!LoadProfile() || m_Clock.attackDelaySeconds != 30 || profileSettings.ai.intervalSeconds != 30 || !profileSettings.ai.enable)
                 FailProbe("generated profile");
-            // Keep a single bot per lane while testing navigation and gunfire.
+            // Keep a single bot per lane while testing navigation and melee.
             profileSettings.ai.intervalSeconds = 5;
             profileSettings.ai.maxActive = 4;
             actor = ActorAt(0);
@@ -411,9 +439,18 @@ class DSGProbe : DSGAssaultMission
             if (m_Seats.Get("probe0").aiKills != 1 || !m_Seats.Get("probe0").lastKills.Contains("AI kills  1"))
                 FailProbe("AI kill credit or HUD");
             Print("[DSG.AI] Replacement arrived");
-            // Bound the wait for real gunfire without changing normal bot accuracy.
-            eAIBase replacement = bots[3];
-            replacement.eAI_SetAccuracy(0.95, 1.0);
+            duelist = bots[bots.Count() - 1];
+            if (duelist.GetGroup().GetFaction().Type() != eAIFactionBrawlers)
+            {
+                FailProbe("expected a Brawler replacement");
+                return;
+            }
+            // Remove all other attackers before bringing the defender back.
+            for (int other = bots.Count() - 2; other >= 0; other--)
+            {
+                GetGame().ObjectDelete(bots[other]);
+                bots.RemoveOrdered(other);
+            }
             EntityAI vest = actor.FindAttachmentBySlotName("Vest");
             EntityAI helmet = actor.FindAttachmentBySlotName("Headgear");
             if (vest)
@@ -421,19 +458,29 @@ class DSGProbe : DSGAssaultMission
             if (helmet)
                 GetGame().ObjectDelete(helmet);
             // Expose the defender 12 m ahead of the replacement on its open approach.
-            vector start = replacement.GetPosition();
+            vector start = duelist.GetPosition();
             array<float> point = m_Arena.routes[0].points[0];
             vector direction = vector.Direction(start, Vector(point[0], start[1], point[1]));
             direction.Normalize();
             vector target = start + direction * 12;
             actor.SetPosition(m_Arena.Ground(target[0], target[2]));
+            if (vector.Distance(actor.GetPosition(), start) < 10)
+            {
+                FailProbe("melee approach too short");
+                return;
+            }
             exposedHealth = actor.GetHealth("", "Health");
             actor.SetAllowDamage(true);
             step++;
         }
         else if (step == 4 && actor.GetHealth("", "Health") < exposedHealth)
         {
-            Print("[DSG.AI] Defender hit");
+            if (!reachedMelee)
+            {
+                FailProbe("defender took damage before Brawler reached melee range");
+                return;
+            }
+            Print("[DSG.AI] Defender hit by isolated Brawler");
             if (actor.IsAlive())
                 actor.SetHealth("", "Health", 0);
             step++;
@@ -469,7 +516,7 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("initial deployment, factions or bot uniform");
                 return;
             }
-            Print("[DSG.AI] Six distinct deployments, 5 West / 1 East, 4 uniformed East bots");
+            Print("[DSG.AI] Six distinct deployments, 5 West / 1 East, 4 OpFor bots");
             foreach (PlayerBase human : roster)
                 human.SetAllowDamage(false);
             sampleStart = now;
@@ -505,7 +552,7 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("personal PvP kill credit or HUD");
             Print("[DSG.AI] Kill counts passed");
             float rate = frames * 1000.0 / (now - sampleStart);
-            Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 4 uniformed East bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
+            Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 4 OpFor bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
             m_Clock.until = now;
             m_Rules.roundSeconds = 2;
             m_Clock.attackDelaySeconds = 0;

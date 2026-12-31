@@ -29,8 +29,13 @@ def validate(rules):
             path = f"{role}[{index}]"
             if not isinstance(kit, dict) or not isinstance(kit.get("role"), str) or not kit["role"].strip():
                 raise ValueError(f"{path}.role")
-            min_spares = 1 if role == "attackers" else 0
-            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 6)):
+            brawler = kit.get("brawler", False)
+            if type(brawler) is not bool or (brawler and role != "attackers"):
+                raise ValueError(f"{path}.brawler")
+            if brawler and (kit.get("magazine") or kit.get("spares") or kit.get("attachments") or kit.get("mounts")):
+                raise ValueError(f"{path} brawlers require a melee weapon without gun equipment")
+            min_spares = 1 if role == "attackers" and not brawler else 0
+            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 8)):
                 if type(kit.get(key)) is not int or not low <= kit[key] <= high:
                     raise ValueError(f"{path}.{key}")
             for key in ("clothes", "attachments", "cargo"):
@@ -48,9 +53,14 @@ def validate(rules):
                 if not isinstance(mount, dict) or mount.get("parent") not in parents:
                     raise ValueError(f"{path}.mounts requires a previously equipped parent")
                 parents.append(mount.get("item"))
-            for name in [kit.get("weapon"), kit.get("magazine"), *parents, *kit["cargo"]]:
+            names = [kit.get("weapon"), *parents, *kit["cargo"]]
+            if not brawler:
+                names.append(kit.get("magazine"))
+            for name in names:
                 if not isinstance(name, str) or not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name):
                     raise ValueError(f"{path} invalid class name {name!r}")
+        if all(kit.get("brawler") for kit in kits):
+            raise ValueError(f"{role} needs a human kit")
 
 
 def validate_rotation(config):
