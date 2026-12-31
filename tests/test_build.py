@@ -76,7 +76,6 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(len({tuple(a["center"]) for a in arenas}), 16)
         for a in arenas:
             self.assertEqual({r["spawn"] for r in a["routes"]}, set(range(4)))
-            self.assertEqual(len(set(map(tuple, a["defenders"]))), 8)
             self.assertEqual(len(set(map(tuple, a["attackers"]))), 4)
             self.assertEqual(len({tuple(r["aiStart"]) for r in a["routes"]}), 4)
             for route in a["routes"]:
@@ -85,6 +84,15 @@ class BuildTests(unittest.TestCase):
                     self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
             for x, z in a["attackers"] + a["defenders"] + [a["staging"]]:
                 self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
+
+    def test_defender_pools(self):
+        for arena in self.rotation["arenas"]:
+            pool = arena["defenders"]
+            with self.subTest(arena=arena["name"]):
+                self.assertEqual(len(pool), 40)  # 32 players plus eight alternates
+                for i, point in enumerate(pool):
+                    self.assertLessEqual(math.dist(point, arena["center"]), 22)
+                    self.assertTrue(all(math.dist(point, other) >= 2 for other in pool[:i]))
 
     def test_ai_starts(self):
         for arena in self.rotation["arenas"]:
