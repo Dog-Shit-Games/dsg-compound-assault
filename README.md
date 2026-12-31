@@ -3,8 +3,20 @@
 A round-based DayZ mission on unmodified DeerIsle. Fresh servers rotate
 two rounds of **Compound Defense** followed by **Town Assault**. Solo
 players continue playing Compound Defense. Hosts can [configure the
-rotation](SERVER.md#server-profile) or run either mode on its own.
+rotation](SERVER.md#server-profile) or run a single mode. **KMUC Breach** is opt-in.
 Existing profiles keep their defense-only settings until upgraded.
+
+## KMUC Breach
+
+[Enable KMUC](SERVER.md#kmuc-breach) for a human-only round at the Mount
+Katahdin blast door. Both teams deploy together. US Operators start outside
+with purple keycards. Put a card in your hands and use the reader. OPFOR
+start inside and can reposition while the alarm runs.
+
+US win by eliminating OPFOR or holding the tunnel about 25 m beyond the
+door uncontested for 15 seconds. The HUD shows distance after the door
+opens. OPFOR win by eliminating US or running out the clock. Everyone
+gets one life. Respawns, reconnects and late arrivals wait for the next round.
 
 ## Town Assault
 

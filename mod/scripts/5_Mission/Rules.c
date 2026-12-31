@@ -33,6 +33,7 @@ class DSGClock
     int minimumDefenders = 4;
     int additionalPlayerAttackerPercentage = 50;
     bool town = false;
+    bool breach = false;
     bool overtime = true;
     int captureAt = 0;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
@@ -52,7 +53,7 @@ class DSGClock
 
     int DefenceSize(int count)
     {
-        if (town)
+        if (town || breach)
             return count / 2;
         if (count <= minimumDefenders)
             return count;
@@ -88,7 +89,18 @@ class DSGClock
         return true;
     }
 
-    void Tick(int now, int ready, int remaining, int countdown, int duration, int result)
+    // Only continuous, uncontested control after the breach counts.
+    void Secure(int now, bool controlled)
+    {
+        if (!breach || phase != 2)
+            return;
+        if (!controlled)
+            captureAt = 0;
+        else if (!captureAt)
+            captureAt = now + 15000;
+    }
+
+    void Tick(int now, int ready, int remaining, int countdown, int duration, int result, int usAlive = 0)
     {
         if (phase == 0 && ready >= minimumPlayers)
         {
@@ -112,8 +124,19 @@ class DSGClock
         }
         else if (phase == 2)
         {
-            // Remaining counts the side with only one life.
-            if (town)
+            // KMUC counts only deployed survivors on each side.
+            if (breach)
+            {
+                if (!ready)
+                    outcome = 3;
+                else if (!usAlive)
+                    outcome = 2;
+                else if (!remaining || (captureAt && captureAt <= until && now >= captureAt))
+                    outcome = 1;
+                else if (now >= until)
+                    outcome = 2;
+            }
+            else if (town)
             {
                 if (ready == 0)
                     outcome = 3;

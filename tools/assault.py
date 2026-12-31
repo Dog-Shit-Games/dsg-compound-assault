@@ -104,7 +104,7 @@ def server_args(run, profile, mission, cfg, password=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["test", "spawns", "town", "play"])
+    parser.add_argument("action", choices=["test", "spawns", "town", "kmuc", "play"])
     parser.add_argument("--window", type=int, nargs=4)
     options = parser.parse_args()
     game = Path(os.environ.get("DSG_DAYZ", Path(os.environ["ProgramFiles(x86)"])/"Steam/steamapps/common/DayZ"))

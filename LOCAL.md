@@ -74,3 +74,18 @@ attacker and again after reconnecting during that round.
 The headless probe checks scoring and server-side formatting using synthetic
 identities. The portable package test checks the RPC and widget bindings
 statically. Only connected clients exercise delivery and rendering.
+
+## KMUC Breach
+
+Run `python build.py` and `python -m tools.assault kmuc`. This uses a fresh
+test profile and 32 synthetic players. It shortens the native card delay
+to 15 seconds in the test process and invokes the server action directly.
+Check both rounds, all 51 floor positions, card distribution, zero waves,
+an interrupted opening, contested capture and the closed door on reset.
+
+With connected clients, [enable the mode](SERVER.md#kmuc-breach) and use
+the recommended 120 seconds. Check both sides can stand and move, US can
+stow their weapons and use the reader, OPFOR cannot swipe, and both hear
+the siren. Time the opening, walk through the door, then contest the tunnel
+and complete the hold. Repeat after a disconnect and a death. Check late
+joiners and replacement bodies wait, and the next round starts closed.

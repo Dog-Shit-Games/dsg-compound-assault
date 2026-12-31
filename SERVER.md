@@ -135,12 +135,51 @@ has its own arena order and advances only after a result.
 
 | Field | How to configure it |
 | --- | --- |
-| `type` | Use `CompoundDefense` or `TownAssault` with this capitalization. |
+| `type` | Use `CompoundDefense`, `TownAssault` or `KMUCBreach` with this capitalization. |
 | `roundsPerRotation` | Play 1–100 consecutive rounds before moving to the next entry. |
-| `minimumPlayers` | Use 1–32 for defense or 2–32 for Town Assault. The lobby skips ineligible entries and waits if none qualify. |
-| `roundSeconds` | Set 1–7200 seconds of combat after preparation. |
-| `attackDelaySeconds` | Set 0–600 seconds of defender preparation. |
+| `minimumPlayers` | Use 1–32 for defense or 2–32 for Town Assault and KMUC Breach. The lobby skips ineligible entries and waits if none qualify. |
+| `roundSeconds` | Set 1–7200 seconds. KMUC includes the keycard delay. |
+| `attackDelaySeconds` | Set 0–600 seconds of defender preparation. KMUC ignores this field. |
 | `arenas` | List distinct names from `arenas.json` in order. An empty list uses all eligible arenas in file order. |
+
+### KMUC Breach
+
+To enable this optional mode, add the following object to the `missions`
+array in `DSG-Compound-Assault.json` and restart the server. Use it as the
+only entry for a dedicated KMUC server. Keep `arenas` empty. KMUC uses
+fixed tunnel coordinates independent of the outdoor rotation.
+
+```json
+{
+  "type": "KMUCBreach",
+  "enabled": 1,
+  "roundsPerRotation": 1,
+  "minimumPlayers": 2,
+  "roundSeconds": 900,
+  "arenas": []
+}
+```
+
+**We recommend a two-minute door delay.** After Deer Isle creates
+`Deerisle/SecurityDoorConfig.json` under the server's `-profiles` directory,
+stop the server, back up that file and change the existing
+`"door_open_cooldown": 300` to `"door_open_cooldown": 120`. Preserve the
+other fields and restart. This Deer Isle setting applies to the server.
+DSG leaves the delay under your control. Allow enough round time for the
+swipe, opening delay and assault.
+
+Both squads deploy at once with one life each. US get the odd player and
+use the US Operators pool. Each receives a purple card. OPFOR use the
+human OpFor pool. Keep Expansion loaded for factions. KMUC disables
+waves and the door's infected spawn. The first US swipe starts the native
+alarm and opening timer. The door stays open for the fight and resets
+between rounds, even when the round ends during the alarm.
+
+US must eliminate OPFOR or control the tunnel within 4 m of the objective
+at XYZ `7075 573.52 11620` for 15 continuous seconds after opening. A
+conscious OPFOR player in the zone or the last conscious US player
+leaving resets progress. OPFOR win on timeout or US elimination. There
+is no overtime. A disconnected player loses their place in the round.
 
 ### Town Assault
 
