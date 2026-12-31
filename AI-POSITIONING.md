@@ -35,12 +35,12 @@ also makes forward progress uncertain.
 | --- | --- | ---: | ---: | ---: |
 | Rifleman | MDAR SBR, EOTech EXPS3 | 200 m | 200 m | 20–35 m |
 | Medic | Vector .45, EOTech EXPS3 | 200 m | 200 m | 10–20 m |
-| Heavy | Bren, iron sights | 1,000 m | 300 m | 40–60 m |
-| Marksman | AS50, Hunting Optic | 2,000 m | 1,000 m | 80–120 m |
+| Heavy | PKP, iron sights | 1,000 m | 300 m | 40–60 m |
+| Marksman | FR-F2, Hunting Optic | 2,000 m | 1,000 m | 80–120 m |
 
 To reproduce the estimates, match the [attacker attachments](mission/assault.json)
 to `distanceZoomMax` in the installed SNAFU Weapons (Workshop 2443122116)
-configs for `SNAFU_EOTech_EXPS3`, `SNAFU_HuntingOptic` and `SNAFU_Bren`.
+configs for `SNAFU_EOTech_EXPS3`, `SNAFU_HHuntingOptic` and `Snafu_PKP_NBlack_GUN`.
 The Hunting Optic's discrete settings end at 1,200 m. Either value exceeds
 the cap. Confirm the attached sight and actual getter result in DayZ before
 tuning. The final column is a proposed movement preference only. Attackers

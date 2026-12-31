@@ -146,12 +146,16 @@ Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
 Human attackers roll independently for Rifleman, Medic, Heavy or Marksman
 at 25% each. Defenders also have DMR (SR-25), Engineer (MPX and traps) and
 Doorkicker (AA-12). Each defender role has a one-in-seven chance. All
-defenders except Rifleman receive a loaded Glock 19. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/163a6f288ee4f98375f80cb3cb91e20307ba2ccc/loadouts_kits)
+defenders receive a loaded Glock 19. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/12be2a17abb30dcbb4d62c1d36f77f2458ee1eb9/loadouts_kits)
 provide the base gear. Default kits include at least one bandage and omit
 blood bags. They carry 50% more magazines (including the fitted one), smoke
 grenades and each type of 40 mm round, rounded up once per item type.
 Batteries, bandages and magazines start full, including
-fitted magazines in both weapons. Heavy kits carry an M79 and loose rounds.
+fitted magazines in both weapons. Both Heavy kits carry an M79 and loose rounds.
+US Heavy carries an M60 with six 100-round magazines. OpFor Heavy carries
+a PKP with five 250-round magazines. OpFor Marksman carries an FR-F2 with
+eight 10-round magazines and the hunting-slot optic. The two spare rail optics from
+the source preset are omitted because they do not fit the rifle.
 
 When upgrading, install the matching `init.c` and `assault.json` with the PBO.
 Reapply custom weights and timings to the new template. Both `attackers`
