@@ -3,7 +3,7 @@ ref ScriptInvoker DSGDeaths = new ScriptInvoker;
 modded class PlayerBase
 {
     protected bool m_DSGReportedDeath;
-    int m_DSGTeam; // Objective interaction only. 0 inactive, 1 SEAL, 2 OPFOR.
+    int m_DSGTeam; // Objective interaction only. 0 inactive, 1 US, 2 OPFOR.
 
     void PlayerBase()
     {

@@ -11,6 +11,7 @@ class DSGMissionBase : MissionServer
     protected ref DSGConfig m_Rules;
     protected ref DSGRotation m_Rotation;
     protected DSGMap m_Arena;
+    protected DSGBreach m_Breach;
     protected ref DSGPlaylist m_Playlist = new DSGPlaylist;
     protected DSGEntry m_Entry;
     protected DSGMode m_Mode;
@@ -66,6 +67,8 @@ class DSGMissionBase : MissionServer
 
     override void OnMissionFinish()
     {
+        if (m_Breach)
+            m_Breach.Reset();
         DSGFlagFinished.Remove(FinishFlag);
         DSGDeaths.Remove(RecordKill);
         RemoveFlag();
@@ -98,9 +101,13 @@ class DSGMissionBase : MissionServer
         m_Entry = entry;
         m_Mode = entry.mode;
         m_Arena = arena;
+        m_Breach = DSGBreach.Cast(arena);
+        m_Clock.breach = m_Mode.Breach();
         m_Clock.town = m_Mode.Town();
         m_Clock.minimumPlayers = m_Mode.minimumPlayers;
         m_Clock.attackDelaySeconds = m_Mode.attackDelaySeconds;
+        if (m_Breach)
+            m_Clock.attackDelaySeconds = 0;
         if (m_Clock.town)
             m_Clock.overtime = m_Mode.flag.overtime;
     }
@@ -319,9 +326,12 @@ class DSGMissionBase : MissionServer
 
     bool Occupied(vector point)
     {
+        float spacing = 1;
+        if (m_Breach)
+            spacing = 2;
         foreach (string uid, DSGSeat seat : m_Seats)
         {
-            if (seat.deployed && seat.body && seat.body.IsAlive() && vector.Distance(point, seat.body.GetPosition()) < 1)
+            if (seat.deployed && seat.body && seat.body.IsAlive() && vector.Distance(point, seat.body.GetPosition()) < spacing)
                 return true;
         }
         return false;
@@ -421,22 +431,29 @@ class DSGMissionBase : MissionServer
         return false;
     }
 
-    void AdvanceRound(int now, int population, int remaining)
+    bool PlanDeployment(int population, int needed)
+    {
+        if (m_Breach)
+            return m_Breach.Prepare(this, m_Draw, needed, population - needed);
+        return PlanDefence(needed, m_Draw.Next(m_Arena.defenders.Count()));
+    }
+
+    void AdvanceRound(int now, int population, int remaining, int usAlive)
     {
         if (m_Clock.phase == 1 && population >= m_Clock.minimumPlayers && now >= m_Clock.until)
         {
             int needed = m_Clock.DefenceSize(population);
-            if (!PlanDefence(needed, m_Draw.Next(m_Arena.defenders.Count())))
+            if (!PlanDeployment(population, needed))
             {
                 if (!m_WaitingForSpawns)
-                    Print(string.Format("[DSG] %1 needs %2 clear defender positions. Retrying in staging.", m_Arena.name, needed));
+                    Print("[DSG] Waiting in staging for safe deployment at " + m_Arena.name);
                 m_WaitingForSpawns = true;
                 m_Clock.until = now + 2000;
                 return;
             }
             m_WaitingForSpawns = false;
         }
-        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Mode.roundSeconds*1000, m_Rules.resultSeconds*1000);
+        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Mode.roundSeconds*1000, m_Rules.resultSeconds*1000, usAlive);
         if (m_Clock.phase != 1)
             m_WaitingForSpawns = false;
     }
@@ -445,7 +462,12 @@ class DSGMissionBase : MissionServer
     {
         PlayerBase p = seat.body;
         vector pos;
-        if (defence && m_DefenceSlot < m_DefencePlan.Count())
+        if (m_Breach)
+        {
+            pos = m_Breach.plan[m_DefenceSlot];
+            m_DefenceSlot++;
+        }
+        else if (defence && m_DefenceSlot < m_DefencePlan.Count())
         {
             pos = m_DefencePlan[m_DefenceSlot];
             m_DefenceSlot++;
@@ -458,8 +480,11 @@ class DSGMissionBase : MissionServer
         Strip(p);
         Restore(p);
         p.SetPosition(pos);
-        DSGKit kit = m_Rules.Choose(defence, m_Draw, false, m_Clock.town);
-        if (!kit || !kit.Issue(p))
+        if (m_Breach)
+            p.SetDirection(vector.Direction(pos, m_Breach.entrance).Normalized());
+        // Town filters its own role pools. KMUC uses all human kits with sides reversed.
+        DSGKit kit = m_Rules.Choose(defence != m_Clock.breach, m_Draw, false, m_Clock.town);
+        if (!kit || !kit.Issue(p) || (m_Breach && !defence && !p.GetInventory().CreateInInventory("Jmc_Keycard")))
         {
             Hold(seat);
             m_Operational = false;
@@ -467,7 +492,7 @@ class DSGMissionBase : MissionServer
             return;
         }
         seat.Assign(defence);
-        if (m_Clock.town)
+        if (m_Clock.town || m_Breach)
         {
             if (defence)
                 p.DSGTeam(2);
@@ -480,7 +505,8 @@ class DSGMissionBase : MissionServer
     {
         int count = ready.Count();
         int defence = m_Clock.DefenceSize(count);
-        m_AttackSlot = m_Draw.Next(m_Arena.routes.Count() * DSGRoute.POOL_SIZE);
+        if (!m_Breach)
+            m_AttackSlot = m_Draw.Next(m_Arena.routes.Count() * DSGRoute.POOL_SIZE);
         m_DefenceSlot = 0;
         for (int i = count - 1; i > 0; i--)
         {
@@ -488,6 +514,12 @@ class DSGMissionBase : MissionServer
             DSGSeat swap = ready[i];
             ready[i] = ready[j];
             ready[j] = swap;
+        }
+        if (m_Breach)
+        {
+            for (int slot = 0; slot < count && m_Operational; slot++)
+                Deploy(ready[slot], slot < defence);
+            return;
         }
         if (m_Clock.town && !CreateFlag())
         {
@@ -509,6 +541,14 @@ class DSGMissionBase : MissionServer
     void Clean()
     {
         DSGMap previous = m_Arena;
+        vector cleanup;
+        if (m_Breach)
+        {
+            cleanup = m_Breach.entrance;
+            m_Breach.Reset();
+        }
+        else
+            cleanup = previous.Ground(previous.center[0], previous.center[1]);
         RemoveFlag();
         m_Playlist.Complete(m_Entry, previous);
         SelectMission(32);
@@ -529,7 +569,7 @@ class DSGMissionBase : MissionServer
         // This mission has no economy. Only remove loose inventory in the arena.
         array<Object> nearby = new array<Object>;
         array<CargoBase> proxies = new array<CargoBase>;
-        GetGame().GetObjectsAtPosition(previous.Ground(previous.center[0], previous.center[1]), previous.cleanupRadius, nearby, proxies);
+        GetGame().GetObjectsAtPosition(cleanup, previous.cleanupRadius, nearby, proxies);
         foreach (Object obj : nearby)
         {
             EntityAI ent = EntityAI.Cast(obj);
@@ -554,7 +594,7 @@ class DSGMissionBase : MissionServer
     {
         string label = "LOBBY   /   " + ready.ToString() + " ready   /   Minimum " + m_Clock.minimumPlayers.ToString();
         if (m_WaitingForSpawns)
-            label = "WAITING FOR CLEAR DEFENDER SPAWNS";
+            label = "WAITING FOR SAFE DEPLOYMENT";
         else if (m_Clock.phase == 1)
             label = "STARTING   /   " + TimeLabel(m_Clock.until - now);
         if (m_Clock.phase == 2)
@@ -591,6 +631,28 @@ class DSGMissionBase : MissionServer
                     label += " / " + distance.ToString() + " m";
                 }
             }
+            if (m_Breach)
+            {
+                role = "US";
+                if (seat.defender)
+                    role = "OPFOR";
+                label = role + " / " + TimeLabel(m_Clock.until - now);
+                if (!seat.deployed)
+                    label = "Waiting for next round";
+                else if (m_Breach.door && m_Breach.door.IsSecDoorOpen())
+                {
+                    int meters = Math.Round(vector.Distance(seat.body.GetPosition(), m_Breach.objective));
+                    label += " / Secure tunnel " + meters.ToString() + " m";
+                    if (m_Clock.captureAt)
+                        label += " / US hold " + TimeLabel(m_Clock.captureAt - now);
+                }
+                else if (m_Breach.door && m_Breach.door.m_DSGOpensAt)
+                    label += " / Breach in " + TimeLabel(m_Breach.door.m_DSGOpensAt - now);
+                else if (seat.defender)
+                    label += " / Defend the tunnel";
+                else
+                    label += " / Use purple card at door";
+            }
             if (!seat.body.IsAlive())
                 label += "   /   Select Respawn";
         }
@@ -605,6 +667,10 @@ class DSGMissionBase : MissionServer
                 label = "SEALs WIN";
             if (m_Clock.town && m_Clock.outcome == 2)
                 label = "OPFOR WINS";
+            if (m_Breach && m_Clock.outcome == 1)
+                label = "US WINS";
+            if (m_Breach && m_Clock.outcome == 2)
+                label = "OPFOR WINS";
             label += "   /   Reset " + TimeLabel(m_Clock.until - now);
         }
         label = m_Arena.name + "   /   " + label;
@@ -615,6 +681,8 @@ class DSGMissionBase : MissionServer
             if (m_Clock.phase == 2 || m_Clock.phase == 3)
                 kills += "   /   SEALs " + remaining.ToString() + "   /   Player kills " + seat.playerKills.ToString();
         }
+        if (m_Breach)
+            kills = "KMUC Breach   /   One life   /   Player kills " + seat.playerKills.ToString();
         if (heartbeat || label != seat.lastStatus || kills != seat.lastKills)
         {
             PlayerIdentity recipient = seat.body.GetIdentity();
@@ -698,6 +766,9 @@ class DSGMissionBase : MissionServer
 
         int remaining = 0;
         int online = 0;
+        int usAlive = 0;
+        bool capturing = false;
+        bool contested = false;
         foreach (string key, DSGSeat participant : m_Seats)
         {
             if (UserKey(participant.body) != key)
@@ -709,7 +780,24 @@ class DSGMissionBase : MissionServer
             online++;
             if (participant.deployed && !participant.body.IsAlive())
                 Eliminate(participant);
-            if (participant.defender != m_Clock.town && participant.body.IsAlive())
+            if (m_Breach)
+            {
+                if (!participant.deployed || !participant.body.IsAlive())
+                    continue;
+                if (participant.defender)
+                {
+                    remaining++;
+                    if (m_Breach.InZone(participant.body))
+                        contested = true;
+                }
+                else
+                {
+                    usAlive++;
+                    if (m_Breach.InZone(participant.body))
+                        capturing = true;
+                }
+            }
+            else if (participant.defender != m_Clock.town && participant.body.IsAlive())
                 remaining++;
         }
         int oldPhase = m_Clock.phase;
@@ -718,7 +806,9 @@ class DSGMissionBase : MissionServer
             SelectMission(population);
         if (oldPhase == 2)
             population = online;
-        AdvanceRound(now, population, remaining);
+        if (m_Breach && oldPhase == 2)
+            m_Clock.Secure(now, capturing && !contested && m_Breach.door && m_Breach.door.IsSecDoorOpen());
+        AdvanceRound(now, population, remaining, usAlive);
         if (oldPhase != m_Clock.phase)
             Print(string.Format("[DSG] round=%1 phase=%2 online=%3 result=%4", m_Clock.roundNumber, m_Clock.phase, online, m_Clock.outcome));
         if (m_Clock.phase == 4)
@@ -740,7 +830,7 @@ class DSGMissionBase : MissionServer
                 continue;
             if (!m_Operational)
                 return;
-            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot(member.defender))
+            if (!m_Breach && m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot(member.defender))
                 Deploy(member, member.defender);
             if (m_Clock.phase == 3 && member.body.IsAlive())
                 member.body.SetAllowDamage(false);

@@ -66,7 +66,7 @@ class DSGAssaultMission : DSGMissionBase
             group = eAIGroup.CreateGroup();
             seat.body.SetGroup(group);
         }
-        if (defence != m_Clock.town)
+        if (defence != (m_Clock.town || m_Clock.breach))
             group.SetFaction(new eAIFactionWest());
         else
             group.SetFaction(new eAIFactionEast());
@@ -179,7 +179,7 @@ class DSGAssaultMission : DSGMissionBase
 
     override void UpdateWaves(int now)
     {
-        if (m_Clock.phase != 2 || m_Clock.town)
+        if (m_Clock.phase != 2 || m_Clock.town || m_Clock.breach)
         {
             if (bots.Count())
                 RemoveBots();

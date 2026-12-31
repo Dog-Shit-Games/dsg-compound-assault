@@ -67,6 +67,39 @@ int main() {
     DSGLife nextRound;
     assert(nextRound.aiKills==0 && nextRound.playerKills==0);
 
+    DSGClock breach;
+    breach.breach=true;
+    breach.attackDelaySeconds=0;
+    breach.minimumPlayers=2;
+    for (int n=2; n<=32; ++n)
+        assert(breach.DefenceSize(n)==n/2);
+    breach.Tick(0,1,0,10,60000,20);
+    assert(!breach.phase);
+    breach.Tick(1,3,0,10,60000,20);
+    breach.Tick(11,3,0,10,60000,20);
+    assert(breach.phase==2 && breach.start==11 && breach.until==60011);
+    DSGClock lost=breach, won=breach, tooLate=breach, empty=breach;
+    lost.Tick(12,3,1,10,60000,20,0);
+    won.Tick(12,3,0,10,60000,20,2);
+    empty.Tick(12,0,0,10,60000,20,0);
+    assert(lost.outcome==2 && won.outcome==1 && empty.outcome==3);
+    tooLate.Secure(45012,true);
+    tooLate.Tick(60013,3,1,10,60000,20,2);
+    assert(tooLate.outcome==2);
+    breach.Secure(200,true);
+    breach.Secure(1100,true);
+    assert(breach.captureAt==15200);
+    breach.Secure(15000,false);
+    assert(!breach.captureAt);
+    breach.Secure(45011,true);
+    breach.Tick(60010,3,1,10,60000,20,2);
+    assert(breach.phase==2);
+    breach.Tick(60011,3,1,10,60000,20,2);
+    assert(breach.outcome==1);
+    breach.Tick(60031,3,0,10,60000,20);
+    breach.Tick(60032,3,0,10,60000,20);
+    assert(!breach.phase && !breach.captureAt);
+
     DSGClock town;
     town.town=true;
     town.minimumPlayers=2;

@@ -24,6 +24,11 @@ class DSGMode
     ref DSGWaveSettings ai = new DSGWaveSettings;
     ref DSGFlagSettings flag = new DSGFlagSettings;
 
+    bool Breach()
+    {
+        return type == "KMUCBreach";
+    }
+
     bool Town()
     {
         return type == "TownAssault";
@@ -35,6 +40,8 @@ class DSGMode
             return false;
         if (!arenas || roundSeconds < 1 || roundSeconds > 7200 || attackDelaySeconds < 0 || attackDelaySeconds > 600)
             return false;
+        if (Breach())
+            return minimumPlayers >= 2 && !arenas.Count();
         if (Town())
             return minimumPlayers >= 2 && respawnSeconds >= 0 && respawnSeconds <= 600 && flag && flag.Valid();
         return type == "CompoundDefense" && ai && ai.Valid();
@@ -52,7 +59,7 @@ class DSGAssaultProfile
 class DSGEntry
 {
     ref DSGMode mode;
-    ref array<DSGMap> maps = new array<DSGMap>;
+    ref array<ref DSGMap> maps = new array<ref DSGMap>;
     int cursor;
 
     bool Eligible(DSGMap arena)
@@ -66,6 +73,11 @@ class DSGEntry
 
     bool Resolve(DSGRotation rotation)
     {
+        if (mode.Breach())
+        {
+            maps.Insert(new DSGBreach);
+            return true;
+        }
         if (!mode.arenas.Count())
         {
             foreach (DSGMap arena : rotation.arenas)
