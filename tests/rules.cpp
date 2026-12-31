@@ -7,6 +7,18 @@
 #undef class
 
 int main() {
+    // Seeds 1..4 cover each first draw exactly once.
+    int night[4] = {}, day[4] = {};
+    for (int seed=1; seed<=4; ++seed) {
+        DSGDraw weather;
+        weather.state=seed;
+        day[weather.WeatherPreset(false)]++;
+        weather.state=seed;
+        night[weather.WeatherPreset(true)]++;
+    }
+    for (int count : day) assert(count==1);
+    assert(night[0]==1 && night[1]==1 && night[2]==2 && night[3]==0);
+
     DSGWaveSettings waves;
     assert(waves.Valid() && waves.enable && waves.intervalSeconds==30);
     assert(waves.minWave==4 && waves.maxWave==16 && waves.maxActive==32);
@@ -67,18 +79,71 @@ int main() {
     DSGLife nextRound;
     assert(nextRound.aiKills==0 && nextRound.playerKills==0);
 
+    DSGClock town;
+    town.town=true;
+    town.minimumPlayers=2;
+    town.attackDelaySeconds=120;
+    for (int n=2; n<=32; ++n)
+        assert(town.DefenceSize(n)==n/2 && n-town.DefenceSize(n)==(n+1)/2);
+    auto townTick=[&](int now,int alive){ town.Tick(now,5,alive,10,900000,50); };
+    town.Tick(0,1,0,10,900000,50);
+    assert(town.phase==0);
+    townTick(0,0); townTick(10,0);
+    assert(town.start==120010 && town.until==1020010);
+    assert(!town.ChangeFlag(town.start-1,true,120));
+    assert(!town.ChangeFlag(town.start,false,120));
+    assert(town.ChangeFlag(town.start,true,120));
+    assert(!town.ChangeFlag(town.start+100,true,120));
+    assert(town.captureAt==240010);
+    assert(town.ChangeFlag(240009,false,120) && !town.captureAt);
+    townTick(240010,2);
+    assert(town.phase==2);
+    DSGClock wiped=town, timeout=town;
+    assert(wiped.ChangeFlag(250000,true,120));
+    wiped.Tick(250001,4,0,10,900000,50);
+    assert(wiped.outcome==2);
+    assert(!timeout.ChangeFlag(timeout.until,true,120));
+    timeout.Tick(timeout.until,4,2,10,900000,50);
+    assert(timeout.outcome==2);
+    assert(town.ChangeFlag(1000000,true,120));
+    DSGClock lowered=town, strict=town;
+    strict.overtime=false;
+    strict.Tick(1120000,4,2,10,900000,50);
+    assert(strict.outcome==2);
+    lowered.Tick(1020010,4,2,10,900000,50);
+    assert(lowered.phase==2 && lowered.ChangeFlag(1020011,false,120));
+    assert(!lowered.ChangeFlag(1020012,true,120));
+    lowered.Tick(1020012,4,2,10,900000,50);
+    assert(lowered.outcome==2);
+    townTick(1119999,1);
+    assert(town.phase==2 && !town.ChangeFlag(1120000,false,120));
+    townTick(1120000,1);
+    assert(town.outcome==1);
+    townTick(1120050,1); townTick(1120060,1);
+    assert(!town.captureAt && !town.phase && !town.outcome);
+
+    DSGLife seal;
+    seal.Assign(false);
+    seal.Lose(true,100,30000);
+    assert(seal.defender && !seal.deployed && !seal.CanSpawn(30099,10));
+    seal.Lose(true,3000,30000); // Body replaced while waiting.
+    assert(seal.CanSpawn(30100,10));
+    seal.Assign(true);
+    seal.Lose(true,40000,30000);
+    assert(seal.defender && !seal.CanSpawn(69999,10) && seal.CanSpawn(70000,10));
+
     DSGClock rotation;
     for (int i=0; i<33; ++i) {
         int now=30100*i;
         rotation.Tick(now,1,0,1,5,1);
         rotation.Tick(now+1,0,0,1,5,1); // Cancelled countdown.
-        assert(rotation.NextArena(16)==i%16);
+        assert(rotation.roundNumber==i);
         rotation.Tick(now+2,1,0,1,5,1);
         rotation.Tick(now+3,1,0,1,5,1);
         assert(rotation.start==now+30003 && rotation.until==now+30008);
         rotation.Tick(now+30008,1,i%2,1,5,1);
         rotation.Tick(now+30009,1,0,1,5,1);
-        assert(rotation.phase==4 && rotation.NextArena(16)==(i+1)%16);
+        assert(rotation.phase==4 && rotation.roundNumber==i+1);
         rotation.Tick(now+30010,1,0,1,5,1);
     }
     DSGClock solo;
@@ -160,5 +225,5 @@ int main() {
         assert(r>=0 && r<100 && r==b.Next(100));
         if (!i) assert(r==7);
     }
-    std::puts("Shared integer rules passed: team sizes, phases, AI waves, immediate human respawns, conversion, timer tie, reset and seeded draws");
+    std::puts("Shared integer rules passed: teams, phases, waves, respawns, conversion, flag holds, overtime, reset and seeded draws");
 }

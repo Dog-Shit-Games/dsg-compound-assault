@@ -139,8 +139,28 @@ class BuildTests(unittest.TestCase):
         del route["spawnPool"]
         validate_rotation(self.rotation)
 
+    def test_default_missions(self):
+        defense, town = json.loads((ROOT/"mission/default-profile.json").read_text())["missions"]
+        self.assertEqual([defense["type"], town["type"]], ["CompoundDefense", "TownAssault"])
+        self.assertEqual([defense["roundsPerRotation"], town["roundsPerRotation"]], [2, 1])
+        self.assertTrue(defense["enabled"] and town["enabled"] and defense["ai"]["enable"])
+        self.assertEqual(defense["arenas"], [])
+        self.assertNotIn("ai", town)
+        self.assertEqual(town["minimumPlayers"], 2)
+        self.assertEqual(town["attackDelaySeconds"], 120)
+        self.assertEqual(town["flag"]["holdSeconds"], 120)
+        self.assertEqual(town["arenas"], ["Red Church", "Schoolyard", "Rail Station", "Power Station"])
+        eligible = {a["name"]: a for a in self.rotation["arenas"] if "flag" in a}
+        self.assertEqual(set(eligible), set(town["arenas"]))
+        for arena in eligible.values():
+            self.assertIn(arena["flag"], arena["defenders"])
+            self.assertGreaterEqual(sum(math.dist(arena["flag"], d) >= 3 for d in arena["defenders"]), 16)
+            self.assertGreaterEqual(len(arena["routes"]), 2)
+            self.assertGreaterEqual(len(arena["routes"][arena["sealLane"]]["spawnPool"]), 16)
+            self.assertGreaterEqual(math.dist(arena["center"], arena["routes"][arena["sealLane"]]["aiStart"]), 90)
+
     def test_bad_rotation(self):
-        for bad in ({"name": "Military"}, {"staging": [0, 1]}, {"cleanupRadius": -1},
+        for bad in ({"name": "Military"}, {"flag": [0, 1]}, {"staging": [0, 1]}, {"cleanupRadius": -1},
                     {"attackers": []}, {"routes": []}, {"center": [16384, 15]},
                     {"routes": [{"spawn": -1, "points": [[2, 3], [3, 4]]}]}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -159,6 +179,7 @@ class BuildTests(unittest.TestCase):
             mission = out/"check"/"DSG.deerisle"
             cfg, _ = stage(archive, mod, mission)
             self.assertIn('template = "DSG.deerisle"', cfg)
+            self.assertEqual((mission/"default-profile.json").read_bytes(), (ROOT/"mission/default-profile.json").read_bytes())
             self.assertEqual(json.loads((mission/"arenas.json").read_bytes()), self.rotation)
             self.assertEqual(json.loads((mission/"assault.json").read_bytes()), self.rules)
             self.assertIn("new DSGAssaultMission()", (mission/"init.c").read_text())

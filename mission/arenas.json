@@ -72,6 +72,8 @@
     },
     {
       "name": "Red Church",
+      "sealLane": 3,
+      "flag": [9360, 8032],
       "center": [9360, 8044],
       "cleanupRadius": 250,
       "staging": [9362, 8136],
@@ -86,6 +88,8 @@
     },
     {
       "name": "Rail Station",
+      "sealLane": 1,
+      "flag": [3628, 8804],
       "center": [3626, 8808],
       "cleanupRadius": 250,
       "staging": [3624, 8900],
@@ -184,6 +188,8 @@
     },
     {
       "name": "Schoolyard",
+      "sealLane": 3,
+      "flag": [8630, 8876],
       "center": [8630, 8876],
       "cleanupRadius": 250,
       "staging": [8636, 8968],
@@ -198,6 +204,8 @@
     },
     {
       "name": "Power Station",
+      "sealLane": 2,
+      "flag": [8280, 9458],
       "center": [8278, 9458],
       "cleanupRadius": 250,
       "staging": [8364, 9426],

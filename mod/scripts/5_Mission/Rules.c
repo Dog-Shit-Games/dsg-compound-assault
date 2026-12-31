@@ -32,6 +32,9 @@ class DSGClock
     int minimumPlayers = 1;
     int minimumDefenders = 4;
     int additionalPlayerAttackerPercentage = 50;
+    bool town = false;
+    bool overtime = true;
+    int captureAt = 0;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
     int start = 0; // Attackers enter after defender preparation.
@@ -47,14 +50,10 @@ class DSGClock
         return true;
     }
 
-    // Called before the first countdown and once per completed result.
-    int NextArena(int count)
-    {
-        return roundNumber % count;
-    }
-
     int DefenceSize(int count)
     {
+        if (town)
+            return count / 2;
         if (count <= minimumDefenders)
             return count;
         int excess = count - minimumDefenders;
@@ -66,6 +65,27 @@ class DSGClock
         if (now < start)
             return start;
         return now + interval - ((now - start) % interval);
+    }
+
+    // A completed lower always erases the entire hold. A raise must
+    // finish before regulation ends, even when overtime is enabled.
+    bool ChangeFlag(int now, bool raise, int holdSeconds)
+    {
+        if (!town || phase != 2 || now < start || (now >= until && !overtime))
+            return false;
+        if (raise)
+        {
+            if (captureAt != 0 || now >= until)
+                return false;
+            captureAt = now + holdSeconds * 1000;
+        }
+        else
+        {
+            if (captureAt == 0 || now >= captureAt)
+                return false;
+            captureAt = 0;
+        }
+        return true;
     }
 
     void Tick(int now, int ready, int remaining, int countdown, int duration, int result)
@@ -92,8 +112,19 @@ class DSGClock
         }
         else if (phase == 2)
         {
-            // The last elimination on the deadline tick wins over timeout.
-            if (remaining == 0)
+            // Remaining counts the side with only one life.
+            if (town)
+            {
+                if (ready == 0)
+                    outcome = 3;
+                else if (remaining == 0)
+                    outcome = 2;
+                else if (captureAt && now >= captureAt && (overtime || captureAt <= until))
+                    outcome = 1;
+                else if (now >= until && (!overtime || !captureAt))
+                    outcome = 2;
+            }
+            else if (remaining == 0)
                 outcome = 1;
             else if (ready == 0)
                 outcome = 3;
@@ -115,6 +146,7 @@ class DSGClock
             outcome = 0;
             until = 0;
             start = 0;
+            captureAt = 0;
         }
     }
 }
@@ -123,6 +155,7 @@ class DSGLife
 {
     bool defender = false;
     bool deployed = false;
+    int respawnAt = 0;
 
     int aiKills = 0;
     int playerKills = 0;
@@ -143,21 +176,33 @@ class DSGLife
         deployed = true;
     }
 
-    void Lose()
+    void Lose(bool town = false, int now = 0, int delay = 0)
     {
-        defender = false;
+        // Repeated death ticks and body replacement must not restart a timer.
+        if (town && (deployed || !defender))
+            respawnAt = now + delay;
+        defender = town;
         deployed = false;
     }
 
     bool CanSpawn(int now, int attackStart)
     {
-        return !deployed && now >= attackStart;
+        return !deployed && now >= attackStart && now >= respawnAt;
     }
 }
 
 class DSGDraw
 {
     int state = 1;
+
+    int WeatherPreset(bool town)
+    {
+        int preset = Next(4);
+        // Use the fog slot for a second chance of rain on night missions.
+        if (town && preset == 3)
+            return 2;
+        return preset;
+    }
 
     int Next(int limit)
     {

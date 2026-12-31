@@ -11,6 +11,10 @@ class DSGMissionBase : MissionServer
     protected ref DSGConfig m_Rules;
     protected ref DSGRotation m_Rotation;
     protected DSGMap m_Arena;
+    protected ref DSGPlaylist m_Playlist = new DSGPlaylist;
+    protected DSGEntry m_Entry;
+    protected DSGMode m_Mode;
+    protected StaticFlagPole m_Pole;
     protected ref DSGClock m_Clock = new DSGClock;
     protected ref DSGDraw m_Draw = new DSGDraw;
     protected ref DSGDraw m_WeatherDraw = new DSGDraw;
@@ -47,7 +51,9 @@ class DSGMissionBase : MissionServer
             Error("[DSG] Invalid arenas.json. " + reason);
             return;
         }
-        SelectArena();
+        if (!m_Playlist.Load(m_Rules, m_Rotation))
+            return;
+        SelectMission(32);
         m_Draw.state = m_Rules.seed;
         if (m_Draw.state == 0)
             m_Draw.state = Math.RandomInt(1, 1000000000);
@@ -55,11 +61,14 @@ class DSGMissionBase : MissionServer
         Print("[DSG] Lobby ready. Draw seed " + m_Draw.state.ToString());
         m_Operational = true;
         DSGDeaths.Insert(RecordKill);
+        DSGFlagFinished.Insert(FinishFlag);
     }
 
     override void OnMissionFinish()
     {
+        DSGFlagFinished.Remove(FinishFlag);
         DSGDeaths.Remove(RecordKill);
+        RemoveFlag();
         super.OnMissionFinish();
     }
 
@@ -80,24 +89,92 @@ class DSGMissionBase : MissionServer
             scorer.CreditKill(false, targetSeat.defender);
     }
 
-    // roundNumber counts rounds started. Select only at startup and after results.
-    void SelectArena()
+    void SelectMission(int population)
     {
-        m_Arena = m_Rotation.arenas[m_Clock.NextArena(m_Rotation.arenas.Count())];
-        Print("[DSG] Arena " + m_Arena.name);
+        DSGEntry entry = m_Playlist.Select(population);
+        DSGMap arena = m_Playlist.Arena(entry);
+        if (entry != m_Entry || arena != m_Arena)
+            Print("[DSG] " + entry.mode.type + " at " + arena.name);
+        m_Entry = entry;
+        m_Mode = entry.mode;
+        m_Arena = arena;
+        if (m_Clock.town != m_Mode.Town())
+        {
+            m_Clock.town = m_Mode.Town();
+            KeepMissionTime(true);
+        }
+        m_Clock.minimumPlayers = m_Mode.minimumPlayers;
+        m_Clock.attackDelaySeconds = m_Mode.attackDelaySeconds;
+        if (m_Clock.town)
+            m_Clock.overtime = m_Mode.flag.overtime;
     }
 
-    void KeepDaylight()
+    vector FlagPoint()
+    {
+        return m_Arena.Ground(m_Arena.flag[0], m_Arena.flag[1]);
+    }
+
+    bool CreateFlag()
+    {
+        vector point = FlagPoint();
+        if (!ClearGround(point))
+            return false;
+        point[1] = point[1] - 0.15;
+        m_Pole = StaticFlagPole.Cast(GetGame().CreateObjectEx("StaticFlagPole", point, ECE_NONE));
+        if (!m_Pole)
+            return false;
+        m_Pole.FullyBuild();
+        m_Pole.SetAllowDamage(false);
+        EntityAI cloth = m_Pole.GetInventory().CreateAttachment("Flag_Bohemia");
+        if (!cloth)
+        {
+            RemoveFlag();
+            return false;
+        }
+        cloth.SetAllowDamage(false);
+        m_Pole.m_DSGRaise = m_Mode.flag.raiseSeconds;
+        m_Pole.m_DSGLower = m_Mode.flag.lowerSeconds;
+        m_Pole.DSGSetFlag(false);
+        return true;
+    }
+
+    void RemoveFlag()
+    {
+        if (m_Pole)
+            GetGame().ObjectDelete(m_Pole);
+        m_Pole = null;
+    }
+
+    void FinishFlag(StaticFlagPole pole, PlayerBase player, bool raise)
+    {
+        if (!m_Operational || !pole || pole != m_Pole || !pole.DSGCanUse(player, raise))
+            return;
+        DSGSeat seat = m_Seats.Get(UserKey(player));
+        if (!seat || seat.body != player || !seat.deployed || seat.defender == raise)
+            return;
+        if (m_Clock.ChangeFlag(GetGame().GetTime(), raise, m_Mode.flag.holdSeconds))
+            pole.DSGSetFlag(raise);
+    }
+
+    void KeepMissionTime(bool reset = false)
     {
         int year, month, day, hour, minute;
         GetGame().GetWorld().GetDate(year, month, day, hour, minute);
-        if (hour < 9 || hour >= 17)
+        if (m_Clock.town)
+        {
+            // Keep preparation, combat and overtime in the midnight hour
+            // even when the host accelerates world time.
+            if (reset || hour != 0)
+                GetGame().GetWorld().SetDate(2012, 6, 9, 0, 0);
+        }
+        else if (reset || hour < 9 || hour >= 17)
             GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
     }
 
     void RoundWeather()
     {
-        int preset = m_WeatherDraw.Next(4);
+        KeepMissionTime(true);
+        int preset = m_WeatherDraw.WeatherPreset(m_Clock.town);
         float clouds = 0.05;
         float rain = 0;
         float fog = 0.025;
@@ -114,7 +191,6 @@ class DSGMissionBase : MissionServer
             fog = 0.18 + 0.01 * m_WeatherDraw.Next(18);
         }
 
-        GetGame().GetWorld().SetDate(2012, 6, 9, 12, 0);
         Weather weather = GetGame().GetWeather();
         weather.MissionWeather(true);
         // Pin each phenomenon until the next draw. Rain requires actual
@@ -147,12 +223,19 @@ class DSGMissionBase : MissionServer
         m_player.SetAllowDamage(false);
     }
 
+    void Eliminate(DSGSeat seat)
+    {
+        if (seat.body && seat.body.m_DSGTeam)
+            seat.body.DSGTeam(0);
+        seat.Lose(m_Clock.town, GetGame().GetTime(), m_Mode.respawnSeconds * 1000);
+    }
+
     void LoseBody(DSGSeat seat)
     {
         if (seat.body && !seat.body.IsAlive() && m_Corpses.Find(seat.body) == -1)
             m_Corpses.Insert(seat.body);
         if (m_Clock.phase == 2)
-            seat.Lose();
+            Eliminate(seat);
         seat.body = null;
         seat.lastStatus = "";
     }
@@ -208,6 +291,7 @@ class DSGMissionBase : MissionServer
         PlayerBase p = seat.body;
         Strip(p);
         Restore(p);
+        p.DSGTeam(0);
         p.SetAllowDamage(false);
         p.SetPosition(HoldingPoint(seat.slot));
     }
@@ -299,14 +383,18 @@ class DSGMissionBase : MissionServer
         return !Occupied(point) && ClearGround(point);
     }
 
-    bool FindAttackSlot()
+    bool FindAttackSlot(bool reinforcement = false)
     {
         // Check every lane before retrying from protected staging next tick.
         int count = m_Arena.routes.Count() * DSGRoute.POOL_SIZE;
         for (int attempt = 0; attempt < count; attempt++)
         {
             m_AttackSlot = m_AttackSlot % count;
-            if (SpawnClear(AttackPosition(m_AttackSlot)))
+            // Reserve a surveyed far lane (16 slots) for the
+            // original SEAL squad. OPFOR reinforcements use the others.
+            int lanes = m_Arena.routes.Count();
+            bool sealLane = m_AttackSlot % lanes == m_Arena.sealLane;
+            if ((!m_Clock.town || sealLane != reinforcement) && SpawnClear(AttackPosition(m_AttackSlot)))
                 return true;
             m_AttackSlot++;
         }
@@ -322,6 +410,8 @@ class DSGMissionBase : MissionServer
         {
             array<float> origin = m_Arena.defenders[(first + i) % count];
             vector pos = m_Arena.Ground(origin[0], origin[1]);
+            if (m_Clock.town && vector.Distance(pos, FlagPoint()) < 3)
+                continue;
             if (!SpawnClear(pos))
                 continue;
             bool available = true;
@@ -357,7 +447,7 @@ class DSGMissionBase : MissionServer
             }
             m_WaitingForSpawns = false;
         }
-        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Rules.roundSeconds*1000, m_Rules.resultSeconds*1000);
+        m_Clock.Tick(now, population, remaining, m_Rules.countdownSeconds*1000, m_Mode.roundSeconds*1000, m_Rules.resultSeconds*1000);
         if (m_Clock.phase != 1)
             m_WaitingForSpawns = false;
     }
@@ -366,7 +456,7 @@ class DSGMissionBase : MissionServer
     {
         PlayerBase p = seat.body;
         vector pos;
-        if (defence)
+        if (defence && m_DefenceSlot < m_DefencePlan.Count())
         {
             pos = m_DefencePlan[m_DefenceSlot];
             m_DefenceSlot++;
@@ -379,7 +469,7 @@ class DSGMissionBase : MissionServer
         Strip(p);
         Restore(p);
         p.SetPosition(pos);
-        DSGKit kit = m_Rules.Choose(defence, m_Draw);
+        DSGKit kit = m_Rules.Choose(defence, m_Draw, false, m_Clock.town);
         if (!kit || !kit.Issue(p))
         {
             Hold(seat);
@@ -388,6 +478,13 @@ class DSGMissionBase : MissionServer
             return;
         }
         seat.Assign(defence);
+        if (m_Clock.town)
+        {
+            if (defence)
+                p.DSGTeam(2);
+            else
+                p.DSGTeam(1);
+        }
     }
 
     void Begin(array<DSGSeat> ready)
@@ -403,6 +500,18 @@ class DSGMissionBase : MissionServer
             ready[i] = ready[j];
             ready[j] = swap;
         }
+        if (m_Clock.town && !CreateFlag())
+        {
+            m_Operational = false;
+            Error("[DSG] Cannot place the objective at " + m_Arena.name);
+            return;
+        }
+        // Mark staged SEALs as alive for elimination and disconnect checks.
+        for (int jSeat = defence; jSeat < count; jSeat++)
+        {
+            ready[jSeat].defender = false;
+            ready[jSeat].respawnAt = 0;
+        }
         // Attackers remain in staging until the opening preparation ends.
         for (int k = 0; k < defence && m_Operational; k++)
             Deploy(ready[k], true);
@@ -411,7 +520,9 @@ class DSGMissionBase : MissionServer
     void Clean()
     {
         DSGMap previous = m_Arena;
-        SelectArena();
+        RemoveFlag();
+        m_Playlist.Complete(m_Entry, previous);
+        SelectMission(32);
         foreach (string uid, DSGSeat seat : m_Seats)
         {
             if (seat.body && seat.body.IsAlive())
@@ -467,6 +578,30 @@ class DSGMissionBase : MissionServer
                 label = role + "   /   Attack begins in " + TimeLabel(m_Clock.start - now);
             else if (!seat.deployed && seat.body.IsAlive())
                 label = "ATTACK   /   Waiting for a clear spawn";
+            if (m_Clock.town)
+            {
+                role = "SEAL";
+                if (seat.defender)
+                    role = "OPFOR";
+                if (now < m_Clock.start)
+                    label = role + " / Assault in " + TimeLabel(m_Clock.start - now);
+                else if (!seat.deployed && seat.respawnAt > now)
+                    label = role + " / Reinforce in " + TimeLabel(seat.respawnAt - now);
+                else if (!seat.deployed)
+                    label = role + " / Waiting for spawn";
+                else
+                {
+                    label = role + " / " + TimeLabel(m_Clock.until - now);
+                    if (now >= m_Clock.until)
+                        label = role + " / OVERTIME";
+                    if (m_Clock.captureAt)
+                        label += " / Flag up " + TimeLabel(m_Clock.captureAt - now);
+                    else
+                        label += " / Flag down";
+                    int distance = Math.Round(vector.Distance(seat.body.GetPosition(), FlagPoint()));
+                    label += " / " + distance.ToString() + " m";
+                }
+            }
             if (!seat.body.IsAlive())
                 label += "   /   Select Respawn";
         }
@@ -477,10 +612,20 @@ class DSGMissionBase : MissionServer
                 label = "ATTACKERS WIN";
             if (m_Clock.outcome == 2)
                 label = "DEFENDERS WIN";
+            if (m_Clock.town && m_Clock.outcome == 1)
+                label = "SEALs WIN";
+            if (m_Clock.town && m_Clock.outcome == 2)
+                label = "OPFOR WINS";
             label += "   /   Reset " + TimeLabel(m_Clock.until - now);
         }
         label = m_Arena.name + "   /   " + label;
         string kills = "AI kills  " + seat.aiKills.ToString() + "     /     Player kills  " + seat.playerKills.ToString();
+        if (m_Clock.town)
+        {
+            kills = "Town Assault";
+            if (m_Clock.phase == 2 || m_Clock.phase == 3)
+                kills += "   /   SEALs " + remaining.ToString() + "   /   Player kills " + seat.playerKills.ToString();
+        }
         if (heartbeat || label != seat.lastStatus || kills != seat.lastKills)
         {
             PlayerIdentity recipient = seat.body.GetIdentity();
@@ -518,7 +663,7 @@ class DSGMissionBase : MissionServer
         bool heartbeat = now >= m_Heartbeat;
         if (heartbeat)
         {
-            KeepDaylight();
+            KeepMissionTime();
             m_Heartbeat = now + 2000;
         }
         array<Man> users = new array<Man>;
@@ -549,7 +694,7 @@ class DSGMissionBase : MissionServer
                 if (m_Corpses.Find(p) == -1)
                     m_Corpses.Insert(p);
                 if (m_Clock.phase == 2)
-                    seat.Lose();
+                    Eliminate(seat);
                 continue;
             }
             ready.Insert(seat);
@@ -568,18 +713,20 @@ class DSGMissionBase : MissionServer
         {
             if (UserKey(participant.body) != key)
             {
-                if (participant.deployed)
+                if (participant.body)
                     LoseBody(participant);
                 continue;
             }
             online++;
             if (participant.deployed && !participant.body.IsAlive())
-                participant.Lose();
-            if (participant.defender)
+                Eliminate(participant);
+            if (participant.defender != m_Clock.town && participant.body.IsAlive())
                 remaining++;
         }
         int oldPhase = m_Clock.phase;
         int population = ready.Count();
+        if (oldPhase == 0 && population > 0)
+            SelectMission(population);
         if (oldPhase == 2)
             population = online;
         AdvanceRound(now, population, remaining);
@@ -595,6 +742,8 @@ class DSGMissionBase : MissionServer
             RoundWeather();
             Begin(ready);
             remaining = m_Clock.DefenceSize(ready.Count());
+            if (m_Clock.town)
+                remaining = ready.Count() - remaining;
         }
         foreach (string userId, DSGSeat member : m_Seats)
         {
@@ -602,8 +751,8 @@ class DSGMissionBase : MissionServer
                 continue;
             if (!m_Operational)
                 return;
-            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot())
-                Deploy(member, false);
+            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot(member.defender))
+                Deploy(member, member.defender);
             if (m_Clock.phase == 3 && member.body.IsAlive())
                 member.body.SetAllowDamage(false);
             Status(member, now, remaining, ready.Count(), heartbeat);

@@ -259,21 +259,47 @@ class DSGConfig
         return seed >= 0 && seed < 2147483647 && KitsOK(attackers, true) && KitsOK(defenders, false);
     }
 
-    DSGKit Choose(bool defence, DSGDraw draw, bool ai = false)
+    // Town Assault draws exclusively from the five PR #53 roles.
+    bool TownRole(DSGKit kit, bool opfor)
+    {
+        if (!opfor)
+            return kit.role == "Seal";
+        return kit.role == "Habibi" || kit.role == "Habibi 2" || kit.role == "Habibi 3" || kit.role == "Habibi 4";
+    }
+
+    bool HasTownRoles()
+    {
+        array<string> roles = new array<string>;
+        foreach (DSGKit kit : attackers)
+        {
+            if (!kit.brawler && TownRole(kit, true) && roles.Find(kit.role) == -1)
+                roles.Insert(kit.role);
+        }
+        foreach (DSGKit seal : defenders)
+        {
+            if (TownRole(seal, false) && roles.Count() == 4)
+                return true;
+        }
+        return false;
+    }
+
+    DSGKit Choose(bool defence, DSGDraw draw, bool ai = false, bool town = false)
     {
         array<ref DSGKit> pool = attackers;
-        if (defence)
+        if (defence != town)
             pool = defenders;
         int total = 0;
         foreach (DSGKit kit : pool)
         {
-            if (ai || !kit.brawler)
+            if ((ai || !kit.brawler) && (!town || TownRole(kit, defence)))
                 total += kit.weight;
         }
+        if (!total)
+            return null;
         int ticket = draw.Next(total);
         foreach (DSGKit option : pool)
         {
-            if (option.brawler && !ai)
+            if ((option.brawler && !ai) || (town && !TownRole(option, defence)))
                 continue;
             ticket -= option.weight;
             if (ticket < 0)
@@ -297,6 +323,8 @@ class DSGMap
 {
     string name;
     ref array<float> center;
+    ref array<float> flag;
+    int sealLane;
     float cleanupRadius;
     ref array<ref array<float>> attackers;
     ref array<ref array<float>> defenders;
@@ -338,6 +366,8 @@ class DSGMap
     bool Valid()
     {
         if (name == "" || !PointOK(center) || !PointOK(staging) || cleanupRadius < 1 || cleanupRadius > 750)
+            return false;
+        if (flag && flag.Count() && !PointOK(flag))
             return false;
         if (!attackers || !defenders || !routes || attackers.Count() < 1 || defenders.Count() < 1 || routes.Count() < 1 || routes.Count() > 4)
             return false;

@@ -1,0 +1,36 @@
+{
+  "missions": [
+    {
+      "type": "CompoundDefense",
+      "enabled": 1,
+      "roundsPerRotation": 2,
+      "minimumPlayers": 1,
+      "roundSeconds": 900,
+      "attackDelaySeconds": 30,
+      "arenas": [],
+      "ai": {
+        "enable": 1,
+        "minWave": 4,
+        "maxWave": 16,
+        "intervalSeconds": 30,
+        "maxActive": 32
+      }
+    },
+    {
+      "type": "TownAssault",
+      "enabled": 1,
+      "roundsPerRotation": 1,
+      "minimumPlayers": 2,
+      "roundSeconds": 900,
+      "attackDelaySeconds": 120,
+      "arenas": ["Red Church", "Schoolyard", "Rail Station", "Power Station"],
+      "respawnSeconds": 30,
+      "flag": {
+        "raiseSeconds": 10,
+        "lowerSeconds": 10,
+        "holdSeconds": 120,
+        "overtime": 1
+      }
+    }
+  ]
+}

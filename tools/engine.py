@@ -78,7 +78,7 @@ def logs(profile, pattern):
 def stage(package, mod, mission):
     """Only load the allowlisted files from the archive being tested."""
     paths = {f"{mod.name}/Addons/dsg_assault.pbo": mod/"Addons/dsg_assault.pbo"}
-    for filename in ("arenas.json", "assault.json", "ai-assault.json", "expansion/settings/AIPatrolSettings.json",
+    for filename in ("arenas.json", "default-profile.json", "assault.json", "ai-assault.json", "expansion/settings/AIPatrolSettings.json",
                      "cfgundergroundtriggers.json", "cfgeffectarea.json", "init.c"):
         paths[f"mpmissions/{mission.name}/{filename}"] = mission/filename
     with ZipFile(package) as archive:

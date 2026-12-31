@@ -1,6 +1,36 @@
 # DSG Compound Assault
 
-A round-based DayZ mission on unmodified DeerIsle. One ready player starts
+A round-based DayZ mission on unmodified DeerIsle. Fresh servers rotate
+two rounds of **Compound Defense** followed by **Town Assault**. Solo
+players continue playing Compound Defense. Hosts can [configure the
+rotation](SERVER.md#server-profile) or run either mode on its own.
+Existing profiles keep their defense-only settings until upgraded.
+
+## Town Assault
+
+Every assault takes place at night. Each round has a 50% chance of rain.
+
+Three SEALs attack two OPFOR defenders in a five-player game. Teams are
+drawn evenly with any extra player on the SEAL side. OPFOR get two minutes
+to organize around the flag while SEALs wait in staging. There are no AI
+patrols or waves.
+
+Approach the pole and hold the raise action for 10 seconds. SEALs win
+if the flag then stays up for two uninterrupted minutes. OPFOR can hold
+the lower action for 10 seconds to reset the timer. At the 15-minute
+combat limit, a raised flag keeps the round in overtime until capture
+or a successful lower. OPFOR win if time expires with the flag down
+or the last SEAL dies.
+
+Each SEAL has one life. Select Respawn after dying to return as OPFOR
+with a Habibi kit. OPFOR reinforcements have a 30-second cooldown.
+The HUD shows flag distance and status, surviving SEALs and personal
+player kills. The rotation is Red Church → Schoolyard → Rail Station →
+Power Station.
+
+## Compound Defense
+
+One ready player starts
 the countdown. Up to four friends defend together by default. Defenders
 get 30 seconds to move into position before human attackers and the first
 four Expansion AI deploy from two close routes (60 m) and two far routes (100 m).
@@ -25,9 +55,10 @@ AI draw equally from the eight OpFor firearm kits and a ninth kit,
 the fully armored Knight who rushes the objective with a sword.
 Firearm kits require SNAFU Weapons and Forward Operator Gear.
 
-Each result advances one arena. After Castle Gates the rotation returns to Military.
+The defense rotation advances independently. The server skips the next
+arena if it just hosted the other mode and another arena is available.
 
-| Rounds | Rotation |
+| Order | Defense arenas |
 | --- | --- |
 | 1–4 | Military → Fairgrounds → Dairy Farm → Apartments |
 | 5–8 | Industrial → Red Church → Rail Station → Hospital |
