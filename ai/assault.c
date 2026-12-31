@@ -17,7 +17,6 @@ class DSGAssaultMission : DSGMissionBase
 {
     ref DSGAssaultOptions settings;
     ref array<eAIBase> bots = new array<eAIBase>;
-    ref array<string> botUniform = {"HuntingJacket_Desert", "HunterPants_Desert", "BoonieHat_Desert", "MilitaryBoots_Beige"};
     int waveAt;
 
     override void OnInit()
@@ -32,15 +31,6 @@ class DSGAssaultMission : DSGMissionBase
             m_Operational = false;
             Error("[DSG.AI] Invalid ai-assault.json " + reason);
             return;
-        }
-        foreach (string piece : botUniform)
-        {
-            if (!GetGame().ConfigIsExisting("CfgVehicles " + piece))
-            {
-                m_Operational = false;
-                Error("[DSG.AI] Missing bot clothing " + piece);
-                return;
-            }
         }
         Print("[DSG.AI] Ready");
     }
@@ -121,7 +111,7 @@ class DSGAssaultMission : DSGMissionBase
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots[slot] = bot;
                 DSGKit kit = m_Rules.Choose(false, m_Draw);
-                if (!bot || !kit || !kit.Issue(bot, botUniform))
+                if (!bot || !kit || !kit.Issue(bot))
                 {
                     RemoveBots();
                     m_Operational = false;

@@ -1,6 +1,6 @@
 # Local Deer Isle testing
 
-Use Windows, Python 3.12+, Steam, DayZ and all six subscriptions in
+Use Windows, Python 3.12+, Steam, DayZ and all eight subscriptions in
 [the load order](SERVER.md#load-order). Set `DSG_DAYZ` to the DayZ
 installation and `DSG_WORKSHOP` to the `steamapps/workshop/content/221100`
 folder if outside the default Steam library. Close other DayZ processes.
@@ -13,7 +13,8 @@ python build.py
 
 Test builds the unsigned ZIP, checks its manifest and stages an isolated,
 silent DayZDiag server on loopback. It injects synthetic identities into
-the staged mission only. It exercises the actual AI groups, kits, solo
+the staged mission only. It checks every kit, including full batteries,
+bandages and magazines, then exercises the actual AI groups, solo
 combat, timeout, conversion, cleanup and five deployments through wraparound.
 Review the reported `build/ai/` run directory for logs. A stock-map compile
 failure blocks this test even before DSG loads. See [compatibility](SERVER.md#compatibility).

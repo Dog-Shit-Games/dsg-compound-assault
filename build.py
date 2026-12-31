@@ -27,16 +27,28 @@ def validate(rules):
             raise ValueError(f"{role} requires 1..100 kits")
         for index, kit in enumerate(kits):
             path = f"{role}[{index}]"
-            for key, low, high in (("weight", 1, 10000), ("spares", 0, 6)):
+            if not isinstance(kit, dict) or not isinstance(kit.get("role"), str) or not kit["role"].strip():
+                raise ValueError(f"{path}.role")
+            min_spares = 1 if role == "attackers" else 0
+            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 6)):
                 if type(kit.get(key)) is not int or not low <= kit[key] <= high:
                     raise ValueError(f"{path}.{key}")
-            for key in ("clothes", "attachments"):
+            for key in ("clothes", "attachments", "cargo"):
                 items = kit.get(key)
-                if not isinstance(items, list) or len(items) != len(set(items)):
+                if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+                    raise ValueError(f"{path}.{key}")
+                if key != "cargo" and len(items) != len(set(items)):
                     raise ValueError(f"{path}.{key}")
             if not kit["clothes"]:
                 raise ValueError(f"{path}.clothes is empty")
-            for name in [kit.get("weapon"), kit.get("magazine"), *kit["clothes"], *kit["attachments"]]:
+            parents = kit["clothes"] + kit["attachments"]
+            if not isinstance(kit.get("mounts"), list):
+                raise ValueError(f"{path}.mounts")
+            for mount in kit["mounts"]:
+                if not isinstance(mount, dict) or mount.get("parent") not in parents:
+                    raise ValueError(f"{path}.mounts requires a previously equipped parent")
+                parents.append(mount.get("item"))
+            for name in [kit.get("weapon"), kit.get("magazine"), *parents, *kit["cargo"]]:
                 if not isinstance(name, str) or not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name):
                     raise ValueError(f"{path} invalid class name {name!r}")
 

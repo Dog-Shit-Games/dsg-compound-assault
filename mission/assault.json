@@ -6,36 +6,280 @@
   "seed": 0,
   "attackers": [
     {
-      "weight": 20, "clothes": ["TShirt_Grey", "Jeans_Blue", "Sneakers_Gray"],
+      "role": "Rifleman",
+      "weight": 1,
+      "weapon": "SNAFUMDARSBR_Black",
+      "magazine": "SNAFUMDAR_30rndMagB",
+      "spares": 5,
+      "clothes": [
+        "FOG_Pants_Crye_G3_ALPF",
+        "FOG_L9Patagonia_ALPF",
+        "FOG_Helmet_FAST_Bump_Black",
+        "MilitaryBoots_Black",
+        "FOG_FerroGloves_Black",
+        "FOG_Vest_DPC_Black",
+        "DustGoggles_Black",
+        "FOG_Bag_MRASAP_Black",
+        "FOG_Arcteryx_Balaclava_Black"
+      ],
+      "attachments": [
+        "SNAFUMDAR_Supp_Black",
+        "SNAFU_EOTech_EXPS3"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_FAST_Bump_Black", "item": "FOG_UAPNVG_Black"},
+        {"parent": "FOG_UAPNVG_Black", "item": "Battery9V"},
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"}
+      ],
+      "cargo": [
+        "DustGoggles_Black"
+      ]
+    },
+    {
+      "role": "Medic",
+      "weight": 1,
+      "weapon": "SNAFUVECTOR_45acp_GUN",
+      "magazine": "SNAFUVECTOR_45acp_Mag",
+      "spares": 3,
+      "clothes": [
+        "FOG_Pants_Crye_G3_ALPF",
+        "FOG_L9Patagonia_ALPF",
+        "FOG_Helmet_FAST_Bump_Black",
+        "MilitaryBoots_Black",
+        "FOG_FerroGloves_Black",
+        "FOG_Vest_CPC_Black",
+        "FOG_Bag_BlackJack_Black",
+        "FOG_Arcteryx_Balaclava_Black",
+        "DustGoggles_Black"
+      ],
+      "attachments": [
+        "SNAFU_EOTech_EXPS3"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_FAST_Bump_Black", "item": "FOG_UAPNVG_Black"},
+        {"parent": "FOG_UAPNVG_Black", "item": "Battery9V"},
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"}
+      ],
+      "cargo": [
+        "BandageDressing",
+        "BandageDressing",
+        "SalineBagIV",
+        "SalineBagIV",
+        "Splint",
+        "Splint"
+      ]
+    },
+    {
+      "role": "Heavy",
+      "weight": 1,
+      "weapon": "SNAFU_Bren",
+      "magazine": "SNAFU_Bren_30rdMag",
+      "spares": 5,
+      "clothes": [
+        "FOG_Pants_Crye_G3_ALPF",
+        "FOG_L9Patagonia_ALPF",
+        "FOG_Helmet_AJs_FAST_SF_Black",
+        "MilitaryBoots_Black",
+        "FOG_FerroGloves_Black",
+        "FOG_Vest_Gen4_Black",
+        "M79",
+        "FOG_Bag_6ShBagT_Black",
+        "FOG_Arcteryx_Balaclava_Black",
+        "DustGoggles_Black"
+      ],
       "attachments": [],
-      "weapon": "MakarovIJ70", "magazine": "Mag_IJ70_8Rnd", "spares": 1
+      "mounts": [
+        {"parent": "FOG_Helmet_AJs_FAST_SF_Black", "item": "FOG_UAPNVG_Black"},
+        {"parent": "FOG_UAPNVG_Black", "item": "Battery9V"}
+      ],
+      "cargo": [
+        "Battery9V",
+        "Ammo_40mm_Explosive",
+        "Ammo_40mm_Explosive",
+        "Ammo_40mm_Smoke_Green",
+        "Ammo_40mm_Smoke_Green"
+      ]
     },
     {
-      "weight": 35, "clothes": ["TShirt_Beige", "Jeans_Black", "Sneakers_Green"],
-      "attachments": [],
-      "weapon": "Glock19", "magazine": "Mag_Glock_15Rnd", "spares": 2
-    },
-    {
-      "weight": 30, "clothes": ["HikingJacket_Green", "CargoPants_Beige", "MilitaryBoots_Brown"],
-      "attachments": ["MP5_PlasticHndgrd"],
-      "weapon": "MP5K", "magazine": "Mag_MP5_30Rnd", "spares": 2
-    },
-    {
-      "weight": 15, "clothes": ["M65Jacket_Olive", "CargoPants_Grey", "MilitaryBoots_Black"],
-      "attachments": ["AK_WoodBttstck","AK_WoodHndgrd"],
-      "weapon": "AKM", "magazine": "Mag_AKM_30Rnd", "spares": 2
+      "role": "Marksman",
+      "weight": 1,
+      "weapon": "SNAFU_AS50_GUN",
+      "magazine": "SNAFU_AS50_Mag",
+      "spares": 3,
+      "clothes": [
+        "FOG_Pants_Crye_G3_ALPF",
+        "FOG_L9Patagonia_ALPF",
+        "FOG_Helmet_FAST_Bump_Black",
+        "MilitaryBoots_Black",
+        "FOG_FerroGloves_Black",
+        "FOG_Vest_LBT6094_Black",
+        "FOG_Bag_CommsBag_Black",
+        "FOG_Arcteryx_Balaclava_Black",
+        "DustGoggles_Black",
+        "FOG_SniperHood_Black"
+      ],
+      "attachments": [
+        "SNAFU_HuntingOptic"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_FAST_Bump_Black", "item": "FOG_UAPNVG_Black"},
+        {"parent": "FOG_UAPNVG_Black", "item": "Battery9V"}
+      ],
+      "cargo": [
+        "Battery9V"
+      ]
     }
   ],
   "defenders": [
     {
-      "weight": 70, "clothes": ["TacticalShirt_Tan", "CargoPants_Beige", "MilitaryBoots_Beige", "PlateCarrierVest", "BallisticHelmet_Desert"],
-      "attachments": ["M4_OEBttstck","M4_PlasticHndgrd","M4_CarryHandleOptic"],
-      "weapon": "M4A1", "magazine": "Mag_STANAG_30Rnd", "spares": 3
+      "role": "Rifleman",
+      "weight": 1,
+      "weapon": "GCGN_HK416",
+      "magazine": "GCGN_HK416_Mag",
+      "spares": 2,
+      "clothes": [
+        "FOG_Bag_MRASAP_MC",
+        "FOG_Pants_Crye_G3_MC",
+        "FOG_L9Patagonia_MC",
+        "FOG_MechanixGloves_MC",
+        "FOG_Vest_CPC_MC",
+        "FOG_Helmet_FAST_SF_MC",
+        "FOG_Belt_RTGFB_MC",
+        "FOG_Operator_Boots_CB",
+        "FOG_HalfMask_CB",
+        "DustGoggles_Black"
+      ],
+      "attachments": [
+        "SNAFU_Standardized_Suppressor_Black",
+        "SNAFU_EOTech_EXPS3",
+        "SNAFU_FGKAC_Grip"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_FAST_SF_MC", "item": "FOG_GPNVG_Tan"},
+        {"parent": "FOG_GPNVG_Tan", "item": "Battery9V"},
+        {"parent": "FOG_Helmet_FAST_SF_MC", "item": "FOG_Comtac3_Headphones_CB"},
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"},
+        {"parent": "FOG_Vest_CPC_MC", "item": "FOG_TV110T_MagPouches_MC"},
+        {"parent": "FOG_Vest_CPC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_CPC_MC", "item": "FOG_TV110T_UtilityPouch_MC"},
+        {"parent": "FOG_Vest_CPC_MC", "item": "FOG_TV110T_GrenadePouch_MC"},
+        {"parent": "FOG_Vest_CPC_MC", "item": "FOG_Pouch_IFAK_MC"},
+        {"parent": "FOG_Vest_CPC_MC", "item": "FOG_Big_Patch_US_Colored"},
+        {"parent": "FOG_Belt_RTGFB_MC", "item": "FOG_RTGFB_Holster_MC"}
+      ],
+      "cargo": [
+        "M67Grenade",
+        "M67Grenade",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "BandageDressing"
+      ]
     },
     {
-      "weight": 30, "clothes": ["TacticalShirt_Black", "CargoPants_Beige", "MilitaryBoots_Black", "PlateCarrierVest", "BallisticHelmet_Black"],
-      "attachments": ["AK_WoodBttstck","AK_WoodHndgrd"],
-      "weapon": "AKM", "magazine": "Mag_AKM_30Rnd", "spares": 3
+      "role": "Medic",
+      "weight": 1,
+      "weapon": "GCGN_MP7",
+      "magazine": "GCGN_MP7_40Rnd",
+      "spares": 3,
+      "clothes": [
+        "FOG_Bag_DrawBridge_MC",
+        "FOG_Pants_Crye_G3_MC",
+        "FOG_Crye_G3_Shirt_MC",
+        "FOG_DEFCONVans_Shoes_MC",
+        "FOG_Helmet_MTEK_Flux_MC",
+        "FOG_Vest_MMAC_MC",
+        "DustGoggles_Black",
+        "SurgicalGloves_White"
+      ],
+      "attachments": [
+        "SNAFU_Standardized_Suppressor_Black",
+        "SNAFU_EOTech_EXPS3"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_MTEK_Flux_MC", "item": "FOG_GPNVG_Tan"},
+        {"parent": "FOG_GPNVG_Tan", "item": "Battery9V"},
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_Placard_Paraclete_MC"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_Pouch_IFAK_MC"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_Big_Patch_US_Colored"}
+      ],
+      "cargo": [
+        "BandageDressing",
+        "BandageDressing",
+        "Splint",
+        "Splint",
+        "SalineBagIV",
+        "SalineBagIV",
+        "BloodBagIV",
+        "BloodBagIV"
+      ]
+    },
+    {
+      "role": "Heavy",
+      "weight": 1,
+      "weapon": "GCGN_M249",
+      "magazine": "GCGN_M249_Mag",
+      "spares": 2,
+      "clothes": [
+        "FOG_Bag_SATL_MC",
+        "FOG_Pants_Crye_G3_MC",
+        "FOG_Cronen_Shirt_MC",
+        "FOG_Tactical_Fingerless_Gloves_MC",
+        "FOG_Maritime_Shoes_MC_T",
+        "FOG_Vest_FirstSpear_MC",
+        "FOG_Helmet_FAST_SF_MC",
+        "M79"
+      ],
+      "attachments": [
+        "SNAFU_M249Stock",
+        "SNAFU_M249Grip",
+        "SNAFU_M249HG",
+        "SNAFU_M249Bipod",
+        "SNAFU_EOTech_EXPS3"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_FAST_SF_MC", "item": "FOG_GPNVG_Tan"},
+        {"parent": "FOG_GPNVG_Tan", "item": "Battery9V"},
+        {"parent": "FOG_Helmet_FAST_SF_MC", "item": "FOG_AMP_MC"},
+        {"parent": "FOG_Helmet_FAST_SF_MC", "item": "FOG_SF_BatteryPack_MC"},
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"}
+      ],
+      "cargo": [
+        "Ammo_40mm_Explosive",
+        "Ammo_40mm_Explosive",
+        "Ammo_40mm_Smoke_Green",
+        "Ammo_40mm_Smoke_Green",
+        "Ammo_40mm_Smoke_Green"
+      ]
+    },
+    {
+      "role": "Marksman",
+      "weight": 1,
+      "weapon": "SNAFU_M300BK",
+      "magazine": "SNAFU_M300Mag",
+      "spares": 3,
+      "clothes": [
+        "FOG_Bag_CommsBag_MC",
+        "FOG_Pants_Crye_G3_MC",
+        "FOG_Tactical_Hoodie_MC",
+        "FOG_Maritime_Shoes_MC_T",
+        "FOG_GunGloves_MC",
+        "FOG_Vest_JPC2_MC",
+        "FOG_Helmet_FAST_SF_MC",
+        "FOG_Arcteryx_Balaclava_CB",
+        "FOG_SniperHood_MC"
+      ],
+      "attachments": [
+        "SNAFU_HuntingOptic",
+        "SNAFU_50bmg_Suppressor_B"
+      ],
+      "mounts": [
+        {"parent": "FOG_Helmet_FAST_SF_MC", "item": "NVGoggles"},
+        {"parent": "NVGoggles", "item": "Battery9V"}
+      ],
+      "cargo": [
+        "Battery9V"
+      ]
     }
   ]
 }

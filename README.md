@@ -8,6 +8,10 @@ defender remains, select Respawn to return as an equipped attacker as soon as co
 Only AI reinforcements wait for waves. The last
 defender's death ends the round.
 
+Defenders use US Operators kits. Attackers, including AI, use OpFor kits.
+Every deployment has an equal chance of drawing Rifleman, Medic, Heavy or
+Marksman. The kits require SNAFU Weapons and Forward Operator Gear.
+
 Each result advances **Military → Industrial → Prison → Airfield → Military**.
 The HUD names the current arena. The mission uses existing buildings and
 map navigation. There is no out-of-bounds rule.

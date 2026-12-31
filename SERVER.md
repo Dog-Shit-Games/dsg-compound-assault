@@ -16,7 +16,7 @@ map and game version are required. No map scripts or overrides are shipped.
 
 ## Load order
 
-Load all seven mods in order on both the server and clients. Use `-mod` on the server.
+Load all nine mods in order on both the server and clients. Use `-mod` on the server.
 
 | Order | Workshop item | ID | Example server folder |
 | --- | --- | --- | --- |
@@ -26,14 +26,16 @@ Load all seven mods in order on both the server and clients. Use `-mod` on the s
 | 4 | [DayZ-Expansion-Core](https://steamcommunity.com/sharedfiles/filedetails/?id=2291785308) | `2291785308` | `@ExpansionCore` |
 | 5 | [DayZ-Expansion-AI](https://steamcommunity.com/sharedfiles/filedetails/?id=2792982069) | `2792982069` | `@ExpansionAI` |
 | 6 | [DeerIsle](https://steamcommunity.com/sharedfiles/filedetails/?id=1602372402) | `1602372402` | `@DeerIsle` |
-| 7 | [DSG Compound Assault](https://steamcommunity.com/sharedfiles/filedetails/?id=3866568234) | `3866568234` | `@DSG-Compound-Assault` |
+| 7 | [SNAFU Weapons](https://steamcommunity.com/sharedfiles/filedetails/?id=2443122116) | `2443122116` | `@SNAFUWeapons` |
+| 8 | [Forward Operator Gear](https://steamcommunity.com/sharedfiles/filedetails/?id=2931560672) | `2931560672` | `@ForwardOperatorGear` |
+| 9 | [DSG Compound Assault](https://steamcommunity.com/sharedfiles/filedetails/?id=3866568234) | `3866568234` | `@DSG-Compound-Assault` |
 
 Copy each loaded mod's public `.bikey` into the server's `keys/` folder.
 Keep the `.bisign` files beside their PBOs. Use your installed folder names
 or paths in place of the example aliases.
 
 ```text
-"-mod=@CF;@DabsFramework;@ExpansionLicensed;@ExpansionCore;@ExpansionAI;@DeerIsle;@DSG-Compound-Assault"
+"-mod=@CF;@DabsFramework;@ExpansionLicensed;@ExpansionCore;@ExpansionAI;@DeerIsle;@SNAFUWeapons;@ForwardOperatorGear;@DSG-Compound-Assault"
 ```
 
 ## Install the mission
@@ -48,7 +50,7 @@ or paths in place of the example aliases.
 3. Edit your existing server config as below. The bundled `serverDZ.cfg`
    is only for unsigned loopback development. Keep signature verification
    enabled when hosting.
-4. Start with all seven mods. Check the server logs and connect a client.
+4. Start with all nine mods. Check the server logs and connect a client.
 
 ### Server configuration
 
@@ -100,10 +102,27 @@ Keep all fields. Timings are whole seconds.
 | `respawnSeconds` | 30 | AI reinforcement interval in seconds, 1–600. |
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
-`attackers` and `defenders` each need 1–100 kits. Set each kit's relative
-`weight` (1–10000), nonempty `clothes` list, `weapon`, `magazine`,
-`attachments` list and `spares` (0–6). Use compatible DayZ class names.
-Test changes in game to confirm items fit their slots.
+Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
+Each deployment rolls independently with a 25% chance each for Rifleman,
+Medic, Heavy and Marksman. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits)
+specify item counts. Batteries, bandages and magazines start full, including
+the magazine in the primary weapon. Heavy kits carry an M79 and loose rounds.
+
+When upgrading, install the matching `init.c` and `assault.json` with the PBO.
+Reapply custom weights and timings to the new template. Both `attackers`
+and `defenders` need 1–100 kits. Each kit requires these fields.
+
+| Field | Meaning |
+| --- | --- |
+| `role`, `weight` | Role name and relative draw weight (1–10000) within this team. |
+| `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. |
+| `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–6, defenders 0–6). |
+| `attachments` | Parts fitted directly to the primary. |
+| `mounts` | Ordered pairs of `parent` and `item` class names. Use a worn item, weapon part or earlier mount as the parent. Fit goggles before their battery. |
+| `cargo` | Additional supplies. Repeat class names for multiple copies. |
+
+Use empty lists for unused attachments, mounts or cargo. Test edits in game
+to confirm items fit. An equipment failure suspends the round.
 
 ### Daylight and weather
 
@@ -142,9 +161,8 @@ defenders or East for attackers. Teams are drawn again next round.
 In `ai-assault.json`, `groupSize` (1–4, default 4)
 applies to each of the 1–4 entries in each arena’s `routes`. The four default routes
 produce 16 bots. Each wave replaces only casualties on each route.
-Bots use weighted attacker weapons and wear a Nasdara desert hunting jacket,
-hunter pants, boonie hat and beige military boots. Human attackers keep
-their preset clothing. Set `accuracyMin` and `accuracyMax` between 0 and 1
+Bots receive the entire OpFor kit on each spawn, including replacements.
+Set `accuracyMin` and `accuracyMax` between 0 and 1
 with the minimum no higher than the maximum. Defaults are 0.1875 and 0.4375.
 Bots have unlimited reloads against all targets. Keep at least one spare
 magazine in each attacker kit so Expansion can reload.
@@ -178,7 +196,7 @@ default settings. If these are missing, check the mission version, DeerIsle inst
 | `[DSG] Invalid assault.json` | Restore the matching kit and rule defaults, then reapply edits within the ranges above. |
 | `[DSG] Invalid arenas.json` | Check names, coordinates, route indices and waypoint lists. |
 | `[DSG.AI] Invalid ai-assault.json` | Check team settings, group size and accuracy bounds against the active mission. |
-| `[DSG.AI] Missing bot clothing` | The mission stops before deployment. Verify the server installation includes the Nasdara character files and matches the client version. |
+| `[DSG] Cannot issue` | Check the named item's slot, attachment parent and available space. Confirm SNAFU Weapons and Forward Operator Gear match the mission. |
 
 After a Workshop update, compare the new mission template with your deployed
 mission. Updating the mod leaves the separate copy in `mpmissions/` unchanged.

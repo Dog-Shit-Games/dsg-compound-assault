@@ -89,25 +89,60 @@ class BuildTests(unittest.TestCase):
             cfg, _ = stage(archive, mod, mission)
             self.assertIn('template = "DSG.deerisle"', cfg)
             self.assertEqual(json.loads((mission/"arenas.json").read_bytes()), self.rotation)
+            self.assertEqual(json.loads((mission/"assault.json").read_bytes()), self.rules)
             self.assertIn("new DSGAssaultMission()", (mission/"init.c").read_text())
             with zipfile.ZipFile(archive) as package:
                 ids = json.loads(package.read("workshop.json"))["requiredItems"]
                 self.assertEqual(set(ids), {"1559212036", "2545327648", "2116157322",
-                                            "2291785308", "2792982069", "1602372402"})
+                                            "2291785308", "2792982069", "1602372402",
+                                            "2443122116", "2931560672"})
                 self.assertEqual(package.read(MISSION+"ai-assault.json"), (ROOT/"ai/ai-assault.json").read_bytes())
                 prefix, files = read_pbo(package.read(ADDONS+"dsg_assault.pbo"))
                 self.assertEqual(prefix, r"dsg\assault")
                 for patch in (b"deerisle", b"JM_CF_Scripts", b"DF_Scripts", b"DayZExpansion_Vehicles_Data",
-                              b"DayZExpansion_Core_Scripts", b"DayZExpansion_AI_Scripts"):
+                              b"DayZExpansion_Core_Scripts", b"DayZExpansion_AI_Scripts",
+                              b"FOG_MOD_Clothes", b"SNAFU_Guns", b"GCGN_Guns"):
                     self.assertIn(patch, files["config.cpp"])
                 for file in (ROOT/"mod").rglob("*"):
                     if file.is_file():
                         key = file.relative_to(ROOT/"mod").as_posix().replace("/", "\\")
                         self.assertEqual(files[key], file.read_bytes())
 
-    def test_bot_loadouts(self):
-        for kit in self.rules["attackers"]:
-            self.assertGreaterEqual(kit["spares"], 1, kit["weapon"])
+    def test_faction_presets(self):
+        # SHA-256 of sorted, newline-joined items (including duplicates) from
+        # jsirianni/dayz_config@3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits.
+        presets = {
+            "attackers": {  # OpFor
+                "Heavy": "949f92292d2646a9d760dfb7adb6eac8df5b4f380e9372f8fd75df1619704572",
+                "Marksman": "a48fa94fc1ad0db8d00bdec2a66e862c30ee720eb88334608652c761e1579188",
+                "Medic": "efc72757c122052e54fd51027852dd0837c1923e0d43042f2085ec456f10dd84",
+                "Rifleman": "82c7e59d4ac2208062b2c265e504ee08a8c8a9636f638fdd520a13c8b4dd3d51",
+            },
+            "defenders": {  # Operators
+                "Heavy": "e263c8729cbb7f4d2103b9194bc34e9523da74a3d8c2cbe9c6c76daeab594aad",
+                "Marksman": "ba2a33961f37ac0f3fbeb3eb98565c7f1f6956797ba5587726a7b310bdebf4f1",
+                "Medic": "fcd5f75df2c7213cfb5d4f0c64ea220e8e3d9f9a1327ccb6ffc5a988a7c7eeb6",
+                "Rifleman": "51cd1715b9da02e5275acd0975ad4a803cc285072605f390b120c415683f1792",
+            },
+        }
+        for team, expected in presets.items():
+            self.assertCountEqual([kit["role"] for kit in self.rules[team]], expected.keys())
+            self.assertEqual({kit["weight"] for kit in self.rules[team]}, {1})
+            for kit in self.rules[team]:
+                with self.subTest(team=team, role=kit["role"]):
+                    items = [kit["weapon"], *kit["clothes"], *kit["attachments"], *kit["cargo"]]
+                    items += [kit["magazine"]] * (1 + kit["spares"])
+                    items += [part["item"] for part in kit["mounts"]]
+                    digest = hashlib.sha256("\n".join(sorted(items)).encode()).hexdigest()
+                    self.assertEqual(digest, expected[kit["role"]])
+
+    def test_bad_loadouts(self):
+        kit = self.rules["attackers"][0]
+        for field, value in (("spares", 0), ("role", ""), ("cargo", ["bad name"]),
+                             ("mounts", list(reversed(kit["mounts"]))), ("mounts", [None]),
+                             ("attachments", ["part", "part"])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                validate(dict(self.rules, attackers=[dict(kit, **{field: value})]))
 
     def test_settings(self):
         validate(self.rules)
