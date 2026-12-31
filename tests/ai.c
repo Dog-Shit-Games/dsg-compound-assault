@@ -78,19 +78,14 @@ class DSGProbe : DSGAssaultMission
         if (!kit.brawler)
         {
             Weapon_Base gun = Weapon_Base.Cast(primary);
-            if (!gun)
+            if (!gun || gun.IsChamberEmpty(0))
                 return false;
-            if (gun.HasInternalMagazine(0))
+            if (!gun.HasInternalMagazine(0))
             {
-                if (gun.GetInternalMagazineCartridgeCount(0) != gun.GetInternalMagazineMaxCartridgeCount(0))
+                if (!gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
                     return false;
-            }
-            else if (!gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
-                return false;
-            else
                 expected.Insert(kit.magazine);
-            if (gun.IsChamberEmpty(0))
-                return false;
+            }
             for (int i = 0; i < kit.spares; i++)
                 expected.Insert(kit.magazine);
         }
@@ -135,6 +130,15 @@ class DSGProbe : DSGAssaultMission
                 if (!pistol || !pistol.GetMagazine(0) || pistol.GetMagazine(0).GetType() != kit.sidearm.magazine)
                     return false;
                 if (kit.sidearm.holster != "" && entity.GetHierarchyParent().GetType() != kit.sidearm.holster)
+                    return false;
+            }
+            Weapon_Base firearm = Weapon_Base.Cast(entity);
+            if (entity.GetType() == "GCGN_BenelliM4" && (!firearm || !firearm.HasInternalMagazine(0)))
+                return false;
+            if (firearm && firearm.HasInternalMagazine(0))
+            {
+                int capacity = firearm.GetInternalMagazineMaxCartridgeCount(0);
+                if (capacity <= 0 || firearm.GetInternalMagazineCartridgeCount(0) != capacity || firearm.IsChamberEmpty(0))
                     return false;
             }
             Magazine mag = Magazine.Cast(entity);

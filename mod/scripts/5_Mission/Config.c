@@ -119,6 +119,24 @@ class DSGKit
             EntityAI worn = player.GetInventory().CreateAttachment(piece);
             if (!Prepare(worn, piece))
                 return false;
+            // Shoulder weapons with internal magazines use the first compatible loose ammo.
+            Weapon_Base shoulder = Weapon_Base.Cast(worn);
+            if (shoulder && shoulder.HasInternalMagazine(0))
+            {
+                TStringArray compatible = new TStringArray;
+                GetGame().ConfigGetTextArray("CfgWeapons " + piece + " chamberableFrom", compatible);
+                foreach (string ammo : cargo)
+                {
+                    if (compatible.Find(ammo) >= 0)
+                    {
+                        if (!shoulder.SpawnAmmo(ammo))
+                            return false;
+                        break;
+                    }
+                }
+                if (shoulder.IsChamberEmpty(0) || shoulder.GetInternalMagazineCartridgeCount(0) != shoulder.GetInternalMagazineMaxCartridgeCount(0))
+                    return false;
+            }
             parents.Set(piece, worn);
         }
         if (brawler)

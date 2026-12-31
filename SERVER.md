@@ -146,7 +146,7 @@ Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
 Both teams have Rifleman, Medic, Heavy and Marksman. OpFor adds Habibi
 (AKM), Habibi 2 (Mosin), Habibi 3 (SKS) and Habibi 4 (CZ61). Defenders add
 DMR (SR-25), Engineer (MPX and traps), Doorkicker (AA-12) and SEAL (HK416,
-Benelli M4 with loose slugs and a suppressed FNX-45). Other defenders
+Benelli M4 loaded with slugs and a suppressed FNX-45). Other defenders
 receive a loaded Glock 19. Humans roll independently at 12.5% per role.
 The [source presets](https://github.com/jsirianni/dayz_config/tree/0d1fb5644c5ad328019ad1b07faee1e8eaaa53cf/loadouts_kits)
 provide the base gear. Default kits include at least one bandage and omit
@@ -166,7 +166,7 @@ and `defenders` need 1–100 kits. Kit fields are listed below.
 | Field | Meaning |
 | --- | --- |
 | `role`, `weight` | Role name and relative draw weight (1–10000) within this team. |
-| `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. Repeat a dual-slot item to wear it in both slots. |
+| `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. Internal-magazine shoulder weapons load from the first compatible loose ammo class in `cargo`. Repeat a dual-slot item to wear it in both slots. |
 | `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–11, defenders 0–11). |
 | `sidearm` | Optional firearm object with `weapon`, `magazine`, `spares` (0–11) and optional `holster` naming a worn or mounted item. Set `suppressor` to fit a pistol suppressor. Without a holster the game finds inventory space. Omit for Brawlers. |
 | `attachments` | Parts fitted directly to the primary. |
