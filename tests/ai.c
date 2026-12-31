@@ -112,7 +112,11 @@ class DSGProbe : DSGAssaultMission
         foreach (DSGMount mount : kit.mounts)
             expected.Insert(mount.item);
         foreach (string supply : kit.cargo)
+        {
             expected.Insert(supply);
+            if (supply == "Flashlight")
+                expected.Insert("Battery9V");
+        }
 
         array<EntityAI> inventory = new array<EntityAI>;
         member.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, inventory);
@@ -139,6 +143,14 @@ class DSGProbe : DSGAssaultMission
             {
                 int capacity = firearm.GetInternalMagazineMaxCartridgeCount(0);
                 if (capacity <= 0 || firearm.GetInternalMagazineCartridgeCount(0) != capacity || firearm.IsChamberEmpty(0))
+                    return false;
+            }
+            if (entity.GetType() == "Flashlight")
+            {
+                if (entity.GetInventory().AttachmentCount() != 1)
+                    return false;
+                EntityAI battery = entity.GetInventory().GetAttachmentFromIndex(0);
+                if (!battery || battery.GetType() != "Battery9V")
                     return false;
             }
             Magazine mag = Magazine.Cast(entity);

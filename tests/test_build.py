@@ -303,6 +303,10 @@ class BuildTests(unittest.TestCase):
                         for _ in range({"Rifleman": 1, "Engineer": 3}.get(role, 0)):
                             items.remove("M18SmokeGrenade_Green")
                     else:
+                        if role in ("Habibi", "Habibi 2", "Habibi 3", "Habibi 4"):
+                            for supply in ("Flashlight", "Roadflare"):
+                                self.assertEqual(kit["cargo"].count(supply), 1)
+                                items.remove(supply)
                         if role not in ("Medic", "Habibi 4"):
                             items.remove("BandageDressing")
                         if role == "Marksman":

@@ -159,6 +159,9 @@ class DSGKit
             }
             if (!Prepare(item, supply))
                 return false;
+            // Cargo is created after the equipment mounts have been fitted.
+            if (supply == "Flashlight" && !Prepare(item.GetInventory().CreateAttachment("Battery9V"), "Battery9V"))
+                return false;
         }
         return true;
     }
