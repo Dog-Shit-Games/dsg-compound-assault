@@ -63,6 +63,8 @@ class DSGProbe : DSGAssaultMission
         {
             if (!bot || !bot.IsAlive() || !CorrectFaction(bot, false))
                 return false;
+            if (!bot.eAI_IsTargetUnlimitedReload())
+                return false;
             GameInventory gear = bot.GetInventory();
             array<string> worn = new array<string>;
             for (int i = 0; i < gear.AttachmentCount(); i++)
@@ -116,7 +118,7 @@ class DSGProbe : DSGAssaultMission
     {
         super.OnMissionStart();
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(Probe, 250, true);
-        deadline = GetGame().GetTime() + 200000;
+        deadline = GetGame().GetTime() + 350000;
     }
 
     override void Begin(array<DSGSeat> ready)
@@ -141,6 +143,19 @@ class DSGProbe : DSGAssaultMission
             FailProbe("mission suspended or deadline reached");
             return;
         }
+        if (m_Clock.phase == 2 && now < m_Clock.start)
+        {
+            foreach (PlayerBase player : roster)
+            {
+                DSGSeat waiting = m_Seats.Get(UserKey(player));
+                if (bots.Count() || (waiting.deployed && !waiting.defender))
+                    FailProbe("attacker deployed during preparation");
+            }
+            return;
+        }
+        // Human deployment runs on the 200 ms server tick, AI on frame updates.
+        if (m_Clock.phase == 2 && now < m_Clock.start + 250)
+            return;
         if (step == 0)
         {
             m_Draw.state = 41;
@@ -273,9 +288,9 @@ class DSGProbe : DSGAssaultMission
             DSGSeat dead = m_Seats.Get(UserKey(roster[victim]));
             if (dead.deployed)
                 return;
-            if (dead.defender || dead.due != waveDeadline)
+            if (dead.defender)
             {
-                FailProbe("wrong conversion or wave deadline");
+                FailProbe("defender role retained after death");
                 return;
             }
             roster[victim] = ActorAt(victim);
@@ -284,15 +299,16 @@ class DSGProbe : DSGAssaultMission
         else if (step == 9)
         {
             DSGSeat returned = m_Seats.Get(UserKey(roster[victim]));
-            if (!returned.deployed && now < waveDeadline + 1000)
+            if (!returned.deployed && now < sampleStart + 2000)
                 return;
-            if (now < waveDeadline || returned.defender || !CheckBots() || !CheckHumans(4))
+            if (now >= waveDeadline || !returned.deployed || returned.defender || !CheckBots() || !CheckHumans(4)
+                || !returned.body.GetHumanInventory().GetEntityInHands())
             {
-                FailProbe("converted defender did not return East on next wave");
+                FailProbe("converted defender did not immediately return equipped before next AI wave");
                 return;
             }
             float rate = frames * 1000.0 / (now - sampleStart);
-            Print(string.Format("[DSG.AI] Converted on wave, 4 West / 2 East, 16 uniformed East bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
+            Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 16 uniformed East bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
             m_Clock.until = now;
             m_Rules.roundSeconds = 3;
             step++;

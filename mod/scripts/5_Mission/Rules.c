@@ -6,7 +6,7 @@ class DSGClock
     int additionalPlayerAttackerPercentage = 50;
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
-    int start = 0;
+    int start = 0; // Attackers enter after defender preparation.
     int outcome = 0; // 1 attack, 2 defence, 3 abandoned
     int roundNumber = 0;
 
@@ -33,10 +33,10 @@ class DSGClock
         return count - (excess * additionalPlayerAttackerPercentage + 99) / 100;
     }
 
-    int Eligible(int now, int interval, bool waves)
+    int NextAIWave(int now, int interval)
     {
-        if (!waves)
-            return now + interval;
+        if (now < start)
+            return start;
         return now + interval - ((now - start) % interval);
     }
 
@@ -58,8 +58,8 @@ class DSGClock
             {
                 roundNumber++;
                 phase = 2;
-                start = now;
-                until = now + duration;
+                start = now + 30000;
+                until = start + duration;
             }
         }
         else if (phase == 2)
@@ -95,28 +95,22 @@ class DSGLife
 {
     bool defender = false;
     bool deployed = false;
-    int due = -1;
 
     void Assign(bool defence)
     {
         defender = defence;
         deployed = true;
-        due = -1;
     }
 
-    void Lose(int eligible)
+    void Lose()
     {
-        // Duplicate death, body replacement and logout events cannot postpone a wave.
-        if (!deployed && due >= 0)
-            return;
         defender = false;
         deployed = false;
-        due = eligible;
     }
 
-    bool CanSpawn(int now)
+    bool CanSpawn(int now, int attackStart)
     {
-        return !deployed && due >= 0 && now >= due;
+        return !deployed && now >= attackStart;
     }
 }
 

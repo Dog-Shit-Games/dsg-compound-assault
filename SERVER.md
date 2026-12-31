@@ -82,7 +82,7 @@ copy and restart the server. No PBO rebuild or DSG profile directory is needed.
 | --- | --- |
 | `init.c` | Use the supplied entry point with Expansion AI and the map-provided navigation. |
 | `assault.json` | Round rules and weighted loadouts. |
-| `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. AI routes reference attacker spawns by index. |
+| `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. AI routes can override the indexed attacker spawn with an absolute position. |
 | `cfgeffectarea.json`, `cfgundergroundtriggers.json` | Keep the supplied empty area and trigger lists. |
 | `ai-assault.json` | Human team split, group size and accuracy. |
 | `expansion/settings/AIPatrolSettings.json` | Keep `Enabled` at `0` to suppress ambient Expansion patrols. DSG controls the attacking groups. |
@@ -94,11 +94,10 @@ Keep all fields. Timings are whole seconds.
 
 | Field | Default | Effect and valid values |
 | --- | --- | --- |
-| `countdownSeconds` | 20 | Wait before the round starts, 1–600. |
-| `roundSeconds` | 900 | Time defenders must survive, 1–7200. |
+| `countdownSeconds` | 20 | Wait before defenders deploy, 1–600. |
+| `roundSeconds` | 900 | Survival time after attackers deploy, 1–7200. |
 | `resultSeconds` | 15 | Result display before reset, 1–600. |
-| `respawnSeconds` | 30 | Wave interval or individual delay, 1–600. |
-| `respawnMode` | `"wave"` | Human attackers use `"wave"` or `"cooldown"`. AI reinforcements always use waves. |
+| `respawnSeconds` | 30 | AI reinforcement interval in seconds, 1–600. |
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
 `attackers` and `defenders` each need 1–100 kits. Set each kit's relative
@@ -127,8 +126,16 @@ Of the remaining humans, `additionalPlayerAttackerPercentage` percent
 five defenders and one attacker. Set the percentage to 0 for everyone
 to start on defence. Bots always attack and never count toward this split.
 
+After the lobby countdown, defenders deploy with their kits and have 30
+seconds to move. The HUD counts down to the attack. Human attackers wait
+in staging until the first AI wave. The survival timer and reinforcement
+waves start at that point. Losing the last defender still ends the round
+during preparation.
+
 Late arrivals and eliminated defenders join the attackers while the round
-continues. Human attackers use `respawnMode`. Each deployment assigns a
+continues. Once the attack begins, human attackers deploy with gear
+as soon as their character is available. The server ignores the legacy
+respawnMode setting. Each deployment assigns a
 separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.
 
@@ -138,10 +145,15 @@ produce 16 bots. Each wave replaces only casualties on each route.
 Bots use weighted attacker weapons and wear a Nasdara desert hunting jacket,
 hunter pants, boonie hat and beige military boots. Human attackers keep
 their preset clothing. Set `accuracyMin` and `accuracyMax` between 0 and 1
-with the minimum no higher than the maximum. Defaults are 0.15 and 0.35.
+with the minimum no higher than the maximum. Defaults are 0.1875 and 0.4375.
+Bots have unlimited reloads against all targets. Keep at least one spare
+magazine in each attacker kit so Expansion can reload.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
 `attackers` array in `arenas.json` and at least two ordered `points`.
+The optional `aiStart` overrides the indexed spawn for bots on every wave.
+The supplied AI starts are 50% farther from the arena center along the
+same bearings. Copy the updated `arenas.json` to use these positions.
 Each point is an absolute `[east, north]` pair in metres. Both coordinates
 must be greater than 0 and less than 16384. The server uses the terrain height at each point.
 Keep spawns outdoors, clear of walls, water and raised floors. Allow room

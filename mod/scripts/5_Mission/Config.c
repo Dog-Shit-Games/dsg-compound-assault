@@ -62,7 +62,6 @@ class DSGConfig
     int roundSeconds;
     int resultSeconds;
     int respawnSeconds;
-    string respawnMode;
     int seed;
     ref array<ref DSGKit> attackers;
     ref array<ref DSGKit> defenders;
@@ -84,8 +83,6 @@ class DSGConfig
         if (countdownSeconds < 1 || countdownSeconds > 600 || roundSeconds < 1 || roundSeconds > 7200)
             return false;
         if (respawnSeconds < 1 || respawnSeconds > 600 || resultSeconds < 1 || resultSeconds > 600)
-            return false;
-        if (respawnMode != "wave" && respawnMode != "cooldown")
             return false;
         return seed >= 0 && seed < 2147483647 && KitsOK(attackers) && KitsOK(defenders);
     }
@@ -113,6 +110,7 @@ class DSGRoute
 {
     string gate;
     int spawn;
+    ref array<float> aiStart;
     ref array<ref array<float>> points;
 }
 
@@ -153,6 +151,8 @@ class DSGMap
         foreach (DSGRoute route : routes)
         {
             if (!route || route.spawn < 0 || route.spawn >= attackers.Count() || !route.points || route.points.Count() < 2)
+                return false;
+            if (route.aiStart && !PointOK(route.aiStart))
                 return false;
             foreach (array<float> point : route.points)
             {

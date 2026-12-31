@@ -57,14 +57,13 @@ class DSGAssaultMission : DSGMissionBase
         super.Begin(ready);
         if (!m_Operational)
             return;
-        bots.Resize(m_Arena.routes.Count() * settings.groupSize);
         waveAt = m_Clock.start;
-        Print("[DSG.AI] Humans deployed " + ready.Count().ToString());
+        Print("[DSG.AI] Humans assigned " + ready.Count().ToString());
     }
 
     override vector DeploymentPoint(float x, float z, bool defence)
     {
-        // Bot waves form a line along X at the attacker origin.
+        // Leave room for bot lines on routes sharing a human spawn.
         if (!defence)
             z += 6;
         return super.DeploymentPoint(x, z, defence);
@@ -101,12 +100,16 @@ class DSGAssaultMission : DSGMissionBase
 
     void Wave()
     {
+        if (!bots.Count())
+            bots.Resize(m_Arena.routes.Count() * settings.groupSize);
         int spawned;
         foreach (int lane, DSGRoute route : m_Arena.routes)
         {
             // Only group replacements with units starting from the same spawn this wave.
             eAIGroup squad = null;
-            array<float> origin = m_Arena.attackers[route.spawn];
+            array<float> origin = route.aiStart;
+            if (!origin)
+                origin = m_Arena.attackers[route.spawn];
             for (int n = 0; n < settings.groupSize; n++)
             {
                 int slot = lane * settings.groupSize + n;
@@ -128,6 +131,7 @@ class DSGAssaultMission : DSGMissionBase
                 bot.SetPosition(pos);
                 bot.SetMovementSpeedLimits(2, 3);
                 bot.eAI_SetAccuracy(settings.accuracyMin, settings.accuracyMax);
+                bot.eAI_SetUnlimitedReload(eAITargetType.ALL);
                 bot.eAI_SetLootingBehavior(eAILootingBehavior.NONE);
                 if (squad)
                     bot.SetGroup(squad);
@@ -161,7 +165,7 @@ class DSGAssaultMission : DSGMissionBase
         if (now >= waveAt)
         {
             Wave();
-            waveAt = m_Clock.Eligible(now, m_Rules.respawnSeconds * 1000, true);
+            waveAt = m_Clock.NextAIWave(now, m_Rules.respawnSeconds * 1000);
         }
     }
 }
