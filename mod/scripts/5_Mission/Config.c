@@ -121,7 +121,6 @@ class DSGConfig
     int countdownSeconds;
     int roundSeconds;
     int resultSeconds;
-    int respawnSeconds;
     int seed;
     ref array<ref DSGKit> attackers;
     ref array<ref DSGKit> defenders;
@@ -142,7 +141,7 @@ class DSGConfig
     {
         if (countdownSeconds < 1 || countdownSeconds > 600 || roundSeconds < 1 || roundSeconds > 7200)
             return false;
-        if (respawnSeconds < 1 || respawnSeconds > 600 || resultSeconds < 1 || resultSeconds > 600)
+        if (resultSeconds < 1 || resultSeconds > 600)
             return false;
         return seed >= 0 && seed < 2147483647 && KitsOK(attackers, 1) && KitsOK(defenders, 0);
     }
@@ -183,6 +182,14 @@ class DSGMap
     ref array<ref array<float>> defenders;
     ref array<float> staging;
     ref array<ref DSGRoute> routes;
+
+    array<float> RouteStart(int lane)
+    {
+        DSGRoute route = routes[lane];
+        if (route.aiStart)
+            return route.aiStart;
+        return attackers[route.spawn];
+    }
 
     bool PointOK(array<float> point)
     {

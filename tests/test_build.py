@@ -147,7 +147,7 @@ class BuildTests(unittest.TestCase):
     def test_settings(self):
         validate(self.rules)
         for key, bad in (("countdownSeconds", 0),
-                         ("respawnSeconds", 0), ("seed", True), ("attackers", [])):
+                         ("resultSeconds", 0), ("seed", True), ("attackers", [])):
             with self.assertRaisesRegex(ValueError, key):
                 validate(dict(self.rules, **{key: bad}))
         for field, value in (("weight", 0), ("clothes", []), ("magazine", "a b"), ("spares", -1)):

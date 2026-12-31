@@ -210,19 +210,38 @@ class DSGMissionBase : MissionServer
         p.GetStatEnergy().Set(4000);
     }
 
-    vector DeploymentPoint(float x, float z, bool defence)
+    vector DeploymentPoint(int index, bool defence)
     {
-        return m_Arena.Ground(x, z);
+        if (!defence)
+        {
+            int lanes = m_Arena.routes.Count();
+            array<float> start = m_Arena.RouteStart(index % lanes);
+            // Keep a clear strip between human attackers and their AI squad.
+            int cycle = index / lanes;
+            int slot = cycle % 32;
+            int row = slot / 4;
+            int column = slot % 4;
+            return m_Arena.Ground(start[0] + 2 * column, start[1] + 6 + 2 * row);
+        }
+        int count = m_Arena.defenders.Count();
+        array<float> origin = m_Arena.defenders[index % count];
+        int repeat = index / count;
+        int offset = repeat % 5;
+        float dx = 0;
+        float dz = 0;
+        if (offset == 1) dx = 2;
+        if (offset == 2) dx = -2;
+        if (offset == 3) dz = 2;
+        if (offset == 4) dz = -2;
+        return m_Arena.Ground(origin[0] + dx, origin[1] + dz);
     }
 
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
-        array<ref array<float>> points = m_Arena.attackers;
         int index;
         if (defence)
         {
-            points = m_Arena.defenders;
             index = m_DefenceSlot;
             m_DefenceSlot++;
         }
@@ -231,19 +250,9 @@ class DSGMissionBase : MissionServer
             index = m_AttackSlot;
             m_AttackSlot++;
         }
-        int slotIndex = index % points.Count();
-        array<float> origin = points[slotIndex];
-        int cycle = index / points.Count();
-        int offset = cycle % 5;
-        float dx = 0;
-        float dz = 0;
-        if (offset == 1) dx = 2;
-        if (offset == 2) dx = -2;
-        if (offset == 3) dz = 2;
-        if (offset == 4) dz = -2;
         Strip(p);
         Restore(p);
-        p.SetPosition(DeploymentPoint(origin[0]+dx, origin[1]+dz, defence));
+        p.SetPosition(DeploymentPoint(index, defence));
         DSGKit kit = m_Rules.Choose(defence, m_Draw);
         if (!kit || !kit.Issue(p))
         {
@@ -259,7 +268,7 @@ class DSGMissionBase : MissionServer
     {
         int count = ready.Count();
         int defence = m_Clock.DefenceSize(count);
-        m_AttackSlot = m_Draw.Next(m_Arena.attackers.Count());
+        m_AttackSlot = m_Draw.Next(m_Arena.routes.Count());
         m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
         for (int i = count - 1; i > 0; i--)
         {
@@ -362,6 +371,11 @@ class DSGMissionBase : MissionServer
         return player.GetIdentity().GetId();
     }
 
+    // Run waves on the same server tick as human deployment and win checks.
+    void UpdateWaves(int now)
+    {
+    }
+
     override void OnUpdate(float timeslice)
     {
         super.OnUpdate(timeslice);
@@ -462,5 +476,7 @@ class DSGMissionBase : MissionServer
                 member.body.SetAllowDamage(false);
             Status(member, now, remaining, ready.Count(), heartbeat);
         }
+        if (m_Operational)
+            UpdateWaves(now);
     }
 }
