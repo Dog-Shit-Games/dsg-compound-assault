@@ -42,7 +42,7 @@ def validate(rules):
                 items = kit.get(key)
                 if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
                     raise ValueError(f"{path}.{key}")
-                if key != "cargo" and len(items) != len(set(items)):
+                if key == "attachments" and len(items) != len(set(items)):
                     raise ValueError(f"{path}.{key}")
             if not kit["clothes"]:
                 raise ValueError(f"{path}.clothes is empty")
@@ -64,6 +64,8 @@ def validate(rules):
                     raise ValueError(f"{path}.sidearm.spares")
                 if "holster" in sidearm and sidearm["holster"] not in parents:
                     raise ValueError(f"{path}.sidearm.holster")
+                if "suppressor" in sidearm:
+                    names.append(sidearm["suppressor"])
                 names.extend([sidearm.get("weapon"), sidearm.get("magazine")])
             for name in names:
                 if not isinstance(name, str) or not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name):

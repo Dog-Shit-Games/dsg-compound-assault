@@ -10,6 +10,7 @@ class DSGSidearm
     string magazine;
     int spares;
     string holster;
+    string suppressor;
 }
 
 class DSGKit
@@ -29,7 +30,7 @@ class DSGKit
     // DayZ can instantiate an empty object for an omitted JSON field.
     bool HasSidearm()
     {
-        return sidearm && (sidearm.weapon != "" || sidearm.magazine != "" || sidearm.holster != "" || sidearm.spares != 0);
+        return sidearm && (sidearm.weapon != "" || sidearm.magazine != "" || sidearm.holster != "" || sidearm.suppressor != "" || sidearm.spares != 0);
     }
 
     bool Valid()
@@ -68,11 +69,19 @@ class DSGKit
                 return false;
             if (sidearm.holster != "" && parents.Find(sidearm.holster) < 0)
                 return false;
+            if (sidearm.suppressor != "" && !GetGame().ConfigIsExisting("CfgVehicles " + sidearm.suppressor))
+                return false;
             if (!Compatible(sidearm.weapon, sidearm.magazine))
                 return false;
         }
         if (brawler)
             return weapon != "" && GetGame().ConfigIsExisting("CfgVehicles " + weapon) && magazine == "" && spares == 0 && !attachments.Count() && !mounts.Count();
+        if (magazine.IndexOf("Ammo_") == 0)
+        {
+            TStringArray ammo = new TStringArray;
+            GetGame().ConfigGetTextArray("CfgWeapons " + weapon + " chamberableFrom", ammo);
+            return ammo.Find(magazine) >= 0 && GetGame().ConfigIsExisting("CfgMagazines " + magazine);
+        }
         return Compatible(weapon, magazine);
     }
 
@@ -142,7 +151,7 @@ class DSGKit
         if (!gun || !gun.SpawnAmmo(magazine))
             return false;
         // Chambering can consume a round from the fitted magazine.
-        if (!Prepare(gun.GetMagazine(0), magazine))
+        if (!gun.HasInternalMagazine(0) && !Prepare(gun.GetMagazine(0), magazine))
             return false;
         foreach (string part : attachments)
         {
@@ -173,6 +182,8 @@ class DSGKit
                 pistol = player.GetInventory().CreateInInventory(sidearm.weapon);
             Weapon_Base secondary = Weapon_Base.Cast(pistol);
             if (!secondary || !secondary.SpawnAmmo(sidearm.magazine))
+                return false;
+            if (sidearm.suppressor != "" && !Prepare(secondary.GetInventory().CreateAttachment(sidearm.suppressor), sidearm.suppressor))
                 return false;
             if (!Prepare(secondary.GetMagazine(0), sidearm.magazine))
                 return false;

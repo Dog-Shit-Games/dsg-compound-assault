@@ -143,10 +143,12 @@ Keep all fields. Timings are whole seconds.
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
 Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
-Human attackers roll independently for Rifleman, Medic, Heavy or Marksman
-at 25% each. Defenders also have DMR (SR-25), Engineer (MPX and traps) and
-Doorkicker (AA-12). Each defender role has a one-in-seven chance. All
-defenders receive a loaded Glock 19. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/12be2a17abb30dcbb4d62c1d36f77f2458ee1eb9/loadouts_kits)
+Both teams have Rifleman, Medic, Heavy and Marksman. OpFor adds Habibi
+(AKM), Habibi 2 (Mosin), Habibi 3 (SKS) and Habibi 4 (CZ61). Defenders add
+DMR (SR-25), Engineer (MPX and traps), Doorkicker (AA-12) and SEAL (HK416,
+Benelli M4 with loose slugs and a suppressed FNX-45). Other defenders
+receive a loaded Glock 19. Humans roll independently at 12.5% per role.
+The [source presets](https://github.com/jsirianni/dayz_config/tree/0d1fb5644c5ad328019ad1b07faee1e8eaaa53cf/loadouts_kits)
 provide the base gear. Default kits include at least one bandage and omit
 blood bags. They carry 50% more magazines (including the fitted one), smoke
 grenades and each type of 40 mm round, rounded up once per item type.
@@ -164,9 +166,9 @@ and `defenders` need 1–100 kits. Kit fields are listed below.
 | Field | Meaning |
 | --- | --- |
 | `role`, `weight` | Role name and relative draw weight (1–10000) within this team. |
-| `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. |
+| `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. Repeat a dual-slot item to wear it in both slots. |
 | `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–11, defenders 0–11). |
-| `sidearm` | Optional firearm object with `weapon`, `magazine`, `spares` (0–11) and optional `holster` naming a worn or mounted item. Without a holster the game finds inventory space. Omit for Brawlers. |
+| `sidearm` | Optional firearm object with `weapon`, `magazine`, `spares` (0–11) and optional `holster` naming a worn or mounted item. Set `suppressor` to fit a pistol suppressor. Without a holster the game finds inventory space. Omit for Brawlers. |
 | `attachments` | Parts fitted directly to the primary. |
 | `mounts` | Ordered pairs of `parent` and `item` class names. Use a worn item, weapon part or earlier mount as the parent. Fit goggles before their battery. |
 | `cargo` | Additional supplies. Repeat class names for multiple copies. |
@@ -211,10 +213,8 @@ separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.
 
 Waves split evenly across the 1–4 routes, rotating any extra slots.
-Each bot rolls independently across all eight OpFor kits on every spawn.
-Four equally weighted melee kits give a combined 50% Brawler chance.
-Slugger, Axeman and Smasher wear civilian clothes and carry a baseball bat,
-firefighter axe or sledgehammer. Knight carries a sword and wears a Great
+Each bot rolls independently across all nine OpFor kits on every spawn.
+The only Brawler is the Knight (one in nine). Knight carries a sword and wears a Great
 Helm, chestplate, chainmail shirt and leggings, medieval boots and gloves.
 Brawlers sprint along the same routes in separate groups with looting off.
 The mod makes Expansion East and Brawlers mutually friendly. Both oppose West.

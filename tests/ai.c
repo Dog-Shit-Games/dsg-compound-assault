@@ -78,14 +78,27 @@ class DSGProbe : DSGAssaultMission
         if (!kit.brawler)
         {
             Weapon_Base gun = Weapon_Base.Cast(primary);
-            if (!gun || !gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
+            if (!gun)
                 return false;
-            for (int i = 0; i <= kit.spares; i++)
+            if (gun.HasInternalMagazine(0))
+            {
+                if (gun.GetInternalMagazineCartridgeCount(0) != gun.GetInternalMagazineMaxCartridgeCount(0))
+                    return false;
+            }
+            else if (!gun.GetMagazine(0) || gun.GetMagazine(0).GetType() != kit.magazine)
+                return false;
+            else
+                expected.Insert(kit.magazine);
+            if (gun.IsChamberEmpty(0))
+                return false;
+            for (int i = 0; i < kit.spares; i++)
                 expected.Insert(kit.magazine);
         }
         if (kit.HasSidearm())
         {
             expected.Insert(kit.sidearm.weapon);
+            if (kit.sidearm.suppressor != "")
+                expected.Insert(kit.sidearm.suppressor);
             for (int spare = 0; spare <= kit.sidearm.spares; spare++)
                 expected.Insert(kit.sidearm.magazine);
         }
@@ -164,7 +177,8 @@ class DSGProbe : DSGAssaultMission
                 return false;
             if (member.Expansion_IsAI() && kit.brawler != (member.GetGroup().GetFaction().Type() == eAIFactionBrawlers))
                 return false;
-            return CheckKit(member, kit);
+            if (CheckKit(member, kit))
+                return true; // Multiple roles can share the same primary.
         }
         return false;
     }
@@ -227,9 +241,9 @@ class DSGProbe : DSGAssaultMission
             if (unit && unit.IsAlive())
                 survivors.Insert(unit);
         }
-        // The first draw from seed 1 is 16807, selecting the knight (7 of 0..7).
+        // The first draw from seed 2 is 33614, selecting the knight (8 of 0..8).
         if (step == 3)
-            m_Draw.state = 1;
+            m_Draw.state = 2;
         if (m_Clock.roundNumber == 17 && waveIndex == 1)
         {
             // Hold a survivor on each original position as wave two arrives.
