@@ -133,6 +133,78 @@
         "Battery9V",
         "BandageDressing"
       ]
+    },
+    {
+      "role": "Slugger",
+      "weight": 1,
+      "brawler": true,
+      "weapon": "BaseballBat",
+      "spares": 0,
+      "clothes": [
+        "TShirt_Red",
+        "Jeans_Blue",
+        "AthleticShoes_Black"
+      ],
+      "attachments": [],
+      "mounts": [],
+      "cargo": [
+        "BandageDressing"
+      ]
+    },
+    {
+      "role": "Axeman",
+      "weight": 1,
+      "brawler": true,
+      "weapon": "FirefighterAxe",
+      "spares": 0,
+      "clothes": [
+        "TShirt_Green",
+        "Jeans_Brown",
+        "AthleticShoes_Brown"
+      ],
+      "attachments": [],
+      "mounts": [],
+      "cargo": [
+        "BandageDressing"
+      ]
+    },
+    {
+      "role": "Smasher",
+      "weight": 1,
+      "brawler": true,
+      "weapon": "SledgeHammer",
+      "spares": 0,
+      "clothes": [
+        "TShirt_Grey",
+        "Jeans_Black",
+        "AthleticShoes_Grey"
+      ],
+      "attachments": [],
+      "mounts": [],
+      "cargo": [
+        "BandageDressing"
+      ]
+    },
+    {
+      "role": "Knight",
+      "weight": 1,
+      "brawler": true,
+      "weapon": "Sword",
+      "spares": 0,
+      "clothes": [
+        "GreatHelm",
+        "Chainmail",
+        "Chestplate",
+        "Chainmail_Leggings",
+        "MedievalBoots",
+        "LeatherGloves_Brown",
+        "LeatherSack_Brown"
+      ],
+      "attachments": [],
+      "mounts": [],
+      "cargo": [
+        "BandageDressing"
+      ]
     }
   ],
   "defenders": [

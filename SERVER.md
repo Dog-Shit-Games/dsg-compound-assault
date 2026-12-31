@@ -103,7 +103,7 @@ Keep all fields. Timings are whole seconds.
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
 Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
-Each deployment rolls independently with a 25% chance each for Rifleman,
+Each player rolls independently with a 25% chance each for Rifleman,
 Medic, Heavy and Marksman. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits)
 provide the base gear. Default kits include at least one bandage and omit
 blood bags. They carry 50% more magazines (including the fitted one), smoke
@@ -164,11 +164,23 @@ defenders or East for attackers. Teams are drawn again next round.
 In `ai-assault.json`, `groupSize` (1–4, default 4)
 applies to each of the 1–4 entries in each arena’s `routes`. The four default routes
 produce 16 bots. Each wave replaces only casualties on each route.
-Bots receive the entire OpFor kit on each spawn, including replacements.
+Each bot rolls independently across all eight OpFor kits on every spawn.
+Four equally weighted melee kits give a combined 50% Brawler chance.
+Slugger, Axeman and Smasher wear civilian clothes and carry a baseball bat,
+firefighter axe or sledgehammer. Knight carries a sword and wears a Great
+Helm, chestplate, chainmail shirt and leggings, medieval boots and gloves.
+Brawlers sprint along the same routes in separate groups with looting off.
+The mod makes Expansion East and Brawlers mutually friendly. Both oppose West.
+
+For AI-only melee kits set `brawler` to true in `attackers`, give `weapon` a
+melee class, omit `magazine`, set `spares` to 0 and leave `attachments` and
+`mounts` empty. Keep at least one firearm kit for human attackers. Remove
+the Brawler entries to return to firearm-only waves.
+
 Set `accuracyMin` and `accuracyMax` between 0 and 1
 with the minimum no higher than the maximum. Defaults are 0.1875 and 0.4375.
-Bots have unlimited reloads against all targets. Keep at least one spare
-magazine in each attacker kit so Expansion can reload.
+Bots with firearms have unlimited reloads against all targets. Keep at least one spare
+magazine in each attacker firearm kit so Expansion can reload.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
 `attackers` array in `arenas.json` and at least two ordered `points`.

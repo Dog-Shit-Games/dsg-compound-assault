@@ -15,6 +15,7 @@ class DSGKit
     string weapon;
     string magazine;
     int spares;
+    bool brawler;
 
     bool Valid()
     {
@@ -46,6 +47,8 @@ class DSGKit
             if (supply == "" || (!GetGame().ConfigIsExisting("CfgVehicles " + supply) && !GetGame().ConfigIsExisting("CfgMagazines " + supply)))
                 return false;
         }
+        if (brawler)
+            return weapon != "" && GetGame().ConfigIsExisting("CfgVehicles " + weapon) && magazine == "" && spares == 0 && !attachments.Count() && !mounts.Count();
         TStringArray compatible = new TStringArray;
         GetGame().ConfigGetTextArray("CfgWeapons " + weapon + " magazines", compatible);
         return compatible.Find(magazine) >= 0 && GetGame().ConfigIsExisting("CfgMagazines " + magazine);
@@ -79,6 +82,24 @@ class DSGKit
                 return false;
             parents.Set(piece, worn);
         }
+        if (brawler)
+        {
+            ItemBase melee = ItemBase.Cast(player.GetHumanInventory().CreateInHands(weapon));
+            if (!melee || !melee.Expansion_IsMeleeWeapon())
+                return false;
+        }
+        else if (!IssueFirearm(player, parents))
+            return false;
+        foreach (string supply : cargo)
+        {
+            if (!Prepare(player.GetInventory().CreateInInventory(supply), supply))
+                return false;
+        }
+        return true;
+    }
+
+    bool IssueFirearm(PlayerBase player, map<string, EntityAI> parents)
+    {
         Weapon_Base gun = Weapon_Base.Cast(player.GetHumanInventory().CreateInHands(weapon));
         if (!gun || !gun.SpawnAmmo(magazine))
             return false;
@@ -107,11 +128,6 @@ class DSGKit
             if (!Prepare(player.GetInventory().CreateInInventory(magazine), magazine))
                 return false;
         }
-        foreach (string supply : cargo)
-        {
-            if (!Prepare(player.GetInventory().CreateInInventory(supply), supply))
-                return false;
-        }
         return true;
     }
 }
@@ -126,16 +142,23 @@ class DSGConfig
     ref array<ref DSGKit> attackers;
     ref array<ref DSGKit> defenders;
 
-    bool KitsOK(array<ref DSGKit> pool, int minimumSpares)
+    bool KitsOK(array<ref DSGKit> pool, bool attacking)
     {
         if (!pool || pool.Count() == 0 || pool.Count() > 100)
             return false;
+        bool humanKit = false;
         foreach (DSGKit kit : pool)
         {
-            if (!kit || !kit.Valid() || kit.spares < minimumSpares)
+            if (!kit || !kit.Valid() || (kit.brawler && !attacking))
                 return false;
+            if (!kit.brawler)
+            {
+                if (attacking && kit.spares < 1)
+                    return false;
+                humanKit = true;
+            }
         }
-        return true;
+        return humanKit;
     }
 
     bool Valid()
@@ -144,20 +167,25 @@ class DSGConfig
             return false;
         if (respawnSeconds < 1 || respawnSeconds > 600 || resultSeconds < 1 || resultSeconds > 600)
             return false;
-        return seed >= 0 && seed < 2147483647 && KitsOK(attackers, 1) && KitsOK(defenders, 0);
+        return seed >= 0 && seed < 2147483647 && KitsOK(attackers, true) && KitsOK(defenders, false);
     }
 
-    DSGKit Choose(bool defence, DSGDraw draw)
+    DSGKit Choose(bool defence, DSGDraw draw, bool ai = false)
     {
         array<ref DSGKit> pool = attackers;
         if (defence)
             pool = defenders;
         int total = 0;
         foreach (DSGKit kit : pool)
-            total += kit.weight;
+        {
+            if (ai || !kit.brawler)
+                total += kit.weight;
+        }
         int ticket = draw.Next(total);
         foreach (DSGKit option : pool)
         {
+            if (option.brawler && !ai)
+                continue;
             ticket -= option.weight;
             if (ticket < 0)
                 return option;
