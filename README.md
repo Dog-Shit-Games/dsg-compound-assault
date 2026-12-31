@@ -12,7 +12,15 @@ Defenders use US Operators kits. Attackers, including AI, use OpFor kits.
 Every deployment has an equal chance of drawing Rifleman, Medic, Heavy or
 Marksman. The kits require SNAFU Weapons and Forward Operator Gear.
 
-Each result advances **Military → Industrial → Prison → Airfield → Military**.
+Each result advances one arena. After Castle Gates the rotation returns to Military.
+
+| Rounds | Rotation |
+| --- | --- |
+| 1–4 | Military → Fairgrounds → Dairy Farm → Apartments |
+| 5–8 | Industrial → Red Church → Rail Station → Hospital |
+| 9–12 | Prison → Sawmill → Hotel → Radio Hill |
+| 13–16 | Airfield → Schoolyard → Power Station → Castle Gates |
+
 The HUD names the current arena. The mission uses existing buildings and
 map navigation. There is no out-of-bounds rule.
 
