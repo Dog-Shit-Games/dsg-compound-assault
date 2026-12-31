@@ -163,8 +163,9 @@ class DSGProbe : DSGAssaultMission
 
     override void Wave()
     {
-        if (step == 4)
-            return; // No reinforcements during the isolated melee check.
+        // The duel has only one bot slot until the server processes elimination.
+        if (step == 4 || step == 5)
+            return;
         array<eAIBase> survivors = new array<eAIBase>;
         foreach (eAIBase unit : bots)
         {
