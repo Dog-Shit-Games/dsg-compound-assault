@@ -39,6 +39,7 @@ map navigation. There is no out-of-bounds rule.
 - [Host on Deer Isle and check compatibility](SERVER.md)
 - [Build and test](DEVELOPMENT.md)
 - [Run locally](LOCAL.md)
+- [Why armed Expansion AI fight at range](AI-POSITIONING.md)
 - [Arena coordinates and routes](mission/arenas.json)
 - [Project board](https://github.com/orgs/Dog-Shit-Games/projects/2) and [branch scope](https://github.com/Dog-Shit-Games/dsg-compound-assault/issues/30)
 
