@@ -7,6 +7,46 @@
 #undef class
 
 int main() {
+    DSGWaveSettings waves;
+    assert(waves.Valid() && waves.enable && waves.intervalSeconds==30);
+    assert(waves.minWave==4 && waves.maxWave==16 && waves.maxActive==32);
+    int alive=0;
+    int expected[]={4,8,12,8,0};
+    for (int i=0; i<5; ++i) {
+        int spawned=waves.WaveSize(i,alive);
+        assert(spawned==expected[i]);
+        alive+=spawned;
+    }
+    assert(waves.WaveSize(5,31)==1 && waves.WaveSize(6,0)==16);
+    waves.enable=false;
+    assert(waves.Valid() && waves.WaveSize(0,0)==0 && waves.WaveSize(12,0)==0);
+    waves.enable=true;
+    waves.minWave=1;
+    waves.maxWave=7;
+    assert(waves.Valid() && waves.WaveSize(0,0)==1);
+    assert(waves.WaveSize(1,0)==5 && waves.WaveSize(2,0)==7);
+    waves.maxActive=3;
+    assert(waves.Valid() && waves.WaveSize(2,1)==2);
+    waves.maxActive=0; assert(!waves.Valid());
+    waves.maxActive=129; assert(!waves.Valid());
+    waves.maxActive=32;
+    waves.minWave=0; assert(!waves.Valid());
+    waves.minWave=8; assert(!waves.Valid());
+    waves.maxWave=65; assert(!waves.Valid());
+    waves.maxWave=8; assert(waves.Valid() && waves.WaveSize(10,0)==8);
+    waves.intervalSeconds=0; assert(!waves.Valid());
+    waves.intervalSeconds=601; assert(!waves.Valid());
+    for (int delay=0; delay<=600; ++delay) {
+        DSGClock clock;
+        clock.attackDelaySeconds=delay;
+        clock.Tick(0,2,0,100,900000,50);
+        clock.Tick(100,2,0,100,900000,50);
+        assert(clock.start==100+delay*1000 && clock.until==clock.start+900000);
+        DSGLife human;
+        assert(!human.CanSpawn(clock.start-1,clock.start) && human.CanSpawn(clock.start,clock.start));
+        assert(clock.NextAIWave(clock.start+7100,3000)==clock.start+9000);
+    }
+
     DSGLife scorer;
     scorer.CreditKill(false,true); // Staging.
     scorer.Assign(true);
