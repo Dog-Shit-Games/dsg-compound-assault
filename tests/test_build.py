@@ -66,11 +66,22 @@ class BuildTests(unittest.TestCase):
     def test_rotation(self):
         validate_rotation(self.rotation)
         arenas = self.rotation["arenas"]
-        self.assertEqual([a["name"] for a in arenas], ["Military", "Industrial", "Prison", "Airfield"])
-        self.assertEqual(len({tuple(a["center"]) for a in arenas}), 4)
+        self.assertEqual([a["name"] for a in arenas], [
+            "Military", "Fairgrounds", "Dairy Farm", "Apartments",
+            "Industrial", "Red Church", "Rail Station", "Hospital",
+            "Prison", "Sawmill", "Hotel", "Radio Hill",
+            "Airfield", "Schoolyard", "Power Station", "Castle Gates",
+        ])
+        self.assertEqual(len({tuple(a["center"]) for a in arenas}), 16)
         for a in arenas:
             self.assertEqual({r["spawn"] for r in a["routes"]}, set(range(4)))
-            self.assertGreaterEqual(len(set(map(tuple, a["defenders"]))), 4)
+            self.assertEqual(len(set(map(tuple, a["defenders"]))), 8)
+            self.assertEqual(len(set(map(tuple, a["attackers"]))), 4)
+            self.assertEqual(len({tuple(r["aiStart"]) for r in a["routes"]}), 4)
+            for route in a["routes"]:
+                self.assertEqual(route["points"][-1], a["center"])
+                for x, z in route["points"]:
+                    self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
             for x, z in a["attackers"] + a["defenders"] + [a["staging"]]:
                 self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
 

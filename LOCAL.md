@@ -15,10 +15,11 @@ Test builds the unsigned ZIP, checks its manifest and stages an isolated,
 silent DayZDiag server on loopback. It injects synthetic identities into
 the staged mission only. It checks every kit, including full batteries,
 bandages and magazines, then exercises the actual AI groups, solo
-combat, timeout, conversion, cleanup and five deployments through wraparound.
+combat, timeout, conversion, cleanup and 18 deployments through wraparound.
 It also checks the generated server profile, outer OpFor spawns, human play
 with AI off and overlapping waves up to the live cap. The probe shortens
 timers after the first opening and caps the navigation test at four bots.
+Allow up to 14 minutes for the test. Only Military checks AI lane entry.
 Review the reported `build/ai/` run directory for logs. A stock-map compile
 failure blocks this test even before DSG loads. See [compatibility](SERVER.md#compatibility).
 

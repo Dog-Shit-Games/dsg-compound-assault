@@ -210,7 +210,8 @@ Each route has a `gate` label, a zero-based `spawn` index into the
 The optional `aiStart` overrides the indexed spawn for all OpFor deployments,
 including late arrivals and converted defenders, even with AI disabled.
 The supplied AI starts are 50% farther from the arena center along the
-same bearings. Copy the updated `arenas.json` to use these positions.
+same bearings. To install the 16-arena rotation, back up any customizations
+and replace the mission’s `arenas.json` before restarting.
 Each point is an absolute `[east, north]` pair in metres. Both coordinates
 must be greater than 0 and less than 16384. The server uses the terrain height at each point.
 Keep spawns outdoors, clear of walls, water and raised floors. Allow room
