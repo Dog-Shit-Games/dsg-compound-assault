@@ -188,7 +188,7 @@ class DSGProbe : DSGAssaultMission
                 }
                 foreach (PlayerBase recovered : roster)
                 {
-                    if (!recovered.IsAlive() || !recovered.GetAllowDamage())
+                    if (!recovered || !recovered.IsAlive() || !recovered.GetAllowDamage())
                     {
                         Fail("recovered player still protected");
                         return;
@@ -221,6 +221,16 @@ class DSGProbe : DSGAssaultMission
                 Fail("hold or elimination result");
             previousRound = m_Clock.roundNumber;
             checked++;
+            // The fourth arena ends by wiping the remaining SEALs. Simulate
+            // their respawn requests before testing recovery with all five.
+            if (checked == 4)
+            {
+                for (int slot = 0; slot < roster.Count(); slot++)
+                {
+                    if (!roster[slot] || !roster[slot].IsAlive())
+                        roster[slot] = Actor(slot);
+                }
+            }
             step = 0;
             sawPreparation = false;
             return;
