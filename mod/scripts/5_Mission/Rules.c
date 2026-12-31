@@ -26,6 +26,18 @@ class DSGWaveSettings
 }
 
 // Pure match logic. Clock timestamps are integer milliseconds on the server.
+class DSGHudTiming
+{
+    static int Warning(int age)
+    {
+        if (age >= 15000)
+            return 2;
+        if (age >= 4000)
+            return 1;
+        return 0;
+    }
+}
+
 class DSGClock
 {
     int attackDelaySeconds = 30;
@@ -39,8 +51,19 @@ class DSGClock
     int phase = 0; // 0 lobby, 1 countdown, 2 active, 3 result, 4 cleanup
     int until = 0;
     int start = 0; // Attackers enter after defender preparation.
-    int outcome = 0; // 1 attack, 2 defence, 3 abandoned
+    int outcome = 0; // 1 attack, 2 defence, 3 abandoned, 4 deployment failure
     int roundNumber = 0;
+
+    // Use the normal result and cleanup path even after a partial deployment.
+    void AbortRound(int now)
+    {
+        if (phase != 2)
+            return;
+        phase = 3;
+        outcome = 4;
+        captureAt = 0;
+        until = now + 5000;
+    }
 
     bool ConfigureTeams(int minimum, int percentage)
     {

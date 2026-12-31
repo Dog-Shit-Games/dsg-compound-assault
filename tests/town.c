@@ -4,6 +4,19 @@ class DSGProbe : DSGAssaultMission
 {
     ref array<PlayerBase> roster = new array<PlayerBase>;
     int step;
+    bool failedFlag;
+    bool sawReset;
+
+    override bool CreateFlag()
+    {
+        if (checked == 4 && !failedFlag)
+        {
+            failedFlag = true;
+            return false;
+        }
+        return super.CreateFlag();
+    }
+
     int victim;
     int deadline;
     int checked;
@@ -43,6 +56,17 @@ class DSGProbe : DSGAssaultMission
             Fail("profile");
             return;
         }
+        // Exercise every OPFOR inventory regardless of the random team draw.
+        foreach (DSGKit kit : m_Rules.attackers)
+        {
+            if (!m_Rules.TownRole(kit, true))
+                continue;
+            PlayerBase sample = Actor(0);
+            Strip(sample);
+            if (!kit.Issue(sample))
+                Fail("incomplete kit " + kit.role);
+            GetGame().ObjectDelete(sample);
+        }
         DSGPlaylist legacy = new DSGPlaylist;
         string old = "{\"ai\":{\"enable\":0,\"intervalSeconds\":17},\"attackDelaySeconds\":45}";
         if (!legacy.Parse(old, m_Rules, m_Rotation) || legacy.entries.Count() != 1)
@@ -75,7 +99,7 @@ class DSGProbe : DSGAssaultMission
         m_Rules.resultSeconds = 1;
         for (int i = 0; i < 5; i++)
             roster.Insert(Actor(i));
-        deadline = GetGame().GetTime() + 150000;
+        deadline = GetGame().GetTime() + 210000;
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(Probe, 100, true);
     }
 
@@ -149,10 +173,30 @@ class DSGProbe : DSGAssaultMission
             Fail("startup, timeout or bots");
             return;
         }
-        if (m_Clock.phase == 4 && checked == 4 && !m_Pole)
+        if (checked == 4)
         {
-            Print("[DSG.AI] PASS all four Town Assault arenas");
-            GetGame().RequestExit(0);
+            if (m_Clock.phase == 4 && m_Pole)
+                Fail("leaked objective");
+            if (failedFlag && m_Clock.phase == 3 && m_Clock.outcome == 4)
+                sawReset = true;
+            if (failedFlag && m_Clock.phase == 2 && m_Clock.town && now >= m_Clock.start + 500)
+            {
+                if (!sawReset || !m_Pole || m_Clock.roundNumber != 18)
+                {
+                    Fail("failed flag recovery");
+                    return;
+                }
+                foreach (PlayerBase recovered : roster)
+                {
+                    if (!recovered.IsAlive() || !recovered.GetAllowDamage())
+                    {
+                        Fail("recovered player still protected");
+                        return;
+                    }
+                }
+                Print("[DSG.AI] PASS all four Town Assault arenas and failed flag recovery");
+                GetGame().RequestExit(0);
+            }
             return;
         }
         if (!m_Clock.town)

@@ -40,11 +40,13 @@ configuration for public hosting.
 ## Town Assault
 
 After building, run `python -m tools.assault town` on the test machine.
-The silent probe uses five synthetic players for twelve shortened rounds.
+The silent probe uses five synthetic players for eighteen shortened rounds.
 It checks solo fallback, legacy settings, the four flag locations, teams,
 reinforcement timing, action conditions and server completion callbacks.
 It also checks wet and dry nights, recovery from a daylight clock jump
-and the return to daytime for Compound Defense.
+and the return to daytime for Compound Defense. Round 15 deliberately fails
+flag creation. The probe checks for a reset and verifies that all five
+players have damage enabled after deployment in round 18.
 The probe skips the actual input hold and network delivery.
 
 For live acceptance, join with five clients and verify that three SEALs
