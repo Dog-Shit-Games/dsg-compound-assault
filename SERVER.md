@@ -193,7 +193,9 @@ during preparation.
 
 Late arrivals and eliminated defenders join the attackers while the round
 continues. Once the attack begins, human attackers deploy with gear
-as soon as their character is available. The server ignores the legacy
+as soon as their character is available. If every spawn is occupied,
+the HUD shows a waiting message and the server retries every 200 ms.
+The server ignores the legacy
 respawnMode setting. Each deployment assigns a
 separate Expansion group to anyone in a shared group and sets West for
 defenders or East for attackers. Teams are drawn again next round.

@@ -8,6 +8,7 @@ class DSGProbe : DSGAssaultMission
     int sampleStart;
     int step;
     int nextDeployment = 4;
+    int busySlots;
     int deadline;
     int lastReport;
     int entered;
@@ -129,6 +130,16 @@ class DSGProbe : DSGAssaultMission
                 return CheckKit(member, kit);
         }
         return false;
+    }
+
+    override bool Occupied(vector point)
+    {
+        if (busySlots > 0)
+        {
+            busySlots--;
+            return true;
+        }
+        return super.Occupied(point);
     }
 
     array<float> ExpectedStart(DSGRoute route)
@@ -320,6 +331,12 @@ class DSGProbe : DSGAssaultMission
             return;
         if (step == 0)
         {
+            busySlots = 32;
+            if (FindAttackSlot() || busySlots != 0 || !FindAttackSlot())
+                FailProbe("occupied attack grid or retry");
+            busySlots = 31;
+            if (!FindAttackSlot() || busySlots != 0)
+                FailProbe("last attack slot");
             CheckPool(m_Rules.attackers);
             CheckPool(m_Rules.defenders);
             Print("[DSG.AI] Checked both kit pools and full supplies");

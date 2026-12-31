@@ -248,6 +248,19 @@ class DSGMissionBase : MissionServer
         return false;
     }
 
+    bool FindAttackSlot()
+    {
+        // If the entire grid is occupied, keep the player protected in
+        // staging and retry on the next server tick, independently of waves.
+        for (int attempt = 0; attempt < 32; attempt++)
+        {
+            if (!Occupied(DeploymentPoint(m_AttackSlot, false)))
+                return true;
+            m_AttackSlot++;
+        }
+        return false;
+    }
+
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
@@ -260,10 +273,7 @@ class DSGMissionBase : MissionServer
         else
         {
             index = m_AttackSlot;
-            // A previous attacker may still be standing on a reused slot.
-            for (int attempt = 1; attempt < 32 && Occupied(DeploymentPoint(index, false)); attempt++)
-                index++;
-            m_AttackSlot = index + 1;
+            m_AttackSlot++;
         }
         Strip(p);
         Restore(p);
@@ -352,6 +362,8 @@ class DSGMissionBase : MissionServer
             label = role + "   /   " + TimeLabel(m_Clock.until - now) + "   /   Defenders " + remaining.ToString();
             if (now < m_Clock.start)
                 label = role + "   /   Attack begins in " + TimeLabel(m_Clock.start - now);
+            else if (!seat.deployed && seat.body.IsAlive())
+                label = "ATTACK   /   Waiting for a clear spawn";
             if (!seat.body.IsAlive())
                 label += "   /   Select Respawn";
         }
@@ -485,7 +497,7 @@ class DSGMissionBase : MissionServer
                 continue;
             if (!m_Operational)
                 return;
-            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start))
+            if (m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot())
                 Deploy(member, false);
             if (m_Clock.phase == 3 && member.body.IsAlive())
                 member.body.SetAllowDamage(false);
