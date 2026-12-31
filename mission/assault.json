@@ -154,6 +154,8 @@
       ],
       "mounts": [],
       "cargo": [
+        "Flashlight",
+        "Roadflare",
         "Rope",
         "Rope",
         "OrientalMachete",
@@ -177,6 +179,8 @@
       "attachments": [],
       "mounts": [],
       "cargo": [
+        "Flashlight",
+        "Roadflare",
         "Rope",
         "Rope",
         "OrientalMachete",
@@ -201,6 +205,8 @@
       "attachments": [],
       "mounts": [],
       "cargo": [
+        "Flashlight",
+        "Roadflare",
         "OrientalMachete",
         "RemoteDetonator",
         "RemoteDetonator",
@@ -230,6 +236,8 @@
       "attachments": [],
       "mounts": [],
       "cargo": [
+        "Flashlight",
+        "Roadflare",
         "Splint",
         "Splint",
         "BandageDressing",
