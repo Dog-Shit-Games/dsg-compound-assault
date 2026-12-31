@@ -143,23 +143,26 @@ Keep all fields. Timings are whole seconds.
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
 Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
-Each player rolls independently with a 25% chance each for Rifleman,
-Medic, Heavy and Marksman. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits)
+Human attackers roll independently for Rifleman, Medic, Heavy or Marksman
+at 25% each. Defenders also have DMR (SR-25), Engineer (MPX and traps) and
+Doorkicker (AA-12). Each defender role has a one-in-seven chance. All
+defenders except Rifleman receive a loaded Glock 19. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/163a6f288ee4f98375f80cb3cb91e20307ba2ccc/loadouts_kits)
 provide the base gear. Default kits include at least one bandage and omit
 blood bags. They carry 50% more magazines (including the fitted one), smoke
 grenades and each type of 40 mm round, rounded up once per item type.
 Batteries, bandages and magazines start full, including
-the magazine in the primary weapon. Heavy kits carry an M79 and loose rounds.
+fitted magazines in both weapons. Heavy kits carry an M79 and loose rounds.
 
 When upgrading, install the matching `init.c` and `assault.json` with the PBO.
 Reapply custom weights and timings to the new template. Both `attackers`
-and `defenders` need 1–100 kits. Each kit requires these fields.
+and `defenders` need 1–100 kits. Kit fields are listed below.
 
 | Field | Meaning |
 | --- | --- |
 | `role`, `weight` | Role name and relative draw weight (1–10000) within this team. |
 | `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. |
-| `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–8, defenders 0–8). |
+| `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–11, defenders 0–11). |
+| `sidearm` | Optional firearm object with `weapon`, `magazine`, `spares` (0–11) and optional `holster` naming a worn or mounted item. Without a holster the game finds inventory space. Omit for Brawlers. |
 | `attachments` | Parts fitted directly to the primary. |
 | `mounts` | Ordered pairs of `parent` and `item` class names. Use a worn item, weapon part or earlier mount as the parent. Fit goggles before their battery. |
 | `cargo` | Additional supplies. Repeat class names for multiple copies. |

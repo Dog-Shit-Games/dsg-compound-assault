@@ -287,7 +287,12 @@
         "Splint",
         "SalineBagIV",
         "SalineBagIV"
-      ]
+      ],
+      "sidearm": {
+        "weapon": "Glock19",
+        "magazine": "Mag_Glock_15Rnd",
+        "spares": 5
+      }
     },
     {
       "role": "Heavy",
@@ -329,7 +334,12 @@
         "Ammo_40mm_Smoke_Green",
         "Ammo_40mm_Smoke_Green",
         "BandageDressing"
-      ]
+      ],
+      "sidearm": {
+        "weapon": "Glock19",
+        "magazine": "Mag_Glock_15Rnd",
+        "spares": 5
+      }
     },
     {
       "role": "Marksman",
@@ -346,7 +356,8 @@
         "FOG_Vest_JPC2_MC",
         "FOG_Helmet_FAST_SF_MC",
         "FOG_Arcteryx_Balaclava_CB",
-        "FOG_SniperHood_MC"
+        "FOG_SniperHood_MC",
+        "FOG_MRB_Belt_MC"
       ],
       "attachments": [
         "SNAFU_HuntingOptic",
@@ -354,12 +365,172 @@
       ],
       "mounts": [
         {"parent": "FOG_Helmet_FAST_SF_MC", "item": "NVGoggles"},
-        {"parent": "NVGoggles", "item": "Battery9V"}
+        {"parent": "NVGoggles", "item": "Battery9V"},
+        {"parent": "FOG_MRB_Belt_MC", "item": "FOG_RTGFB_Holster_MC"},
+        {"parent": "FOG_Vest_JPC2_MC", "item": "FOG_Pouch_Mag_Dope_MC"},
+        {"parent": "FOG_Vest_JPC2_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_JPC2_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_JPC2_MC", "item": "FOG_FC_Panel_MC_Flag_US"},
+        {"parent": "FOG_Vest_JPC2_MC", "item": "FOG_Big_Patch_US_Colored"}
       ],
       "cargo": [
         "Battery9V",
+        "BandageDressing",
+        "BandageDressing",
         "BandageDressing"
-      ]
+      ],
+      "sidearm": {
+        "weapon": "Glock19",
+        "magazine": "Mag_Glock_15Rnd",
+        "spares": 4,
+        "holster": "FOG_RTGFB_Holster_MC"
+      }
+    },
+    {
+      "role": "DMR",
+      "weight": 1,
+      "weapon": "SNAFU_SR25_Gun",
+      "magazine": "SNAFU_SR25_Mag",
+      "spares": 8,
+      "clothes": [
+        "FOG_Pants_Crye_G3_MC",
+        "FOG_Shirt_ISOF_Jacket_MC2",
+        "FOG_BISON_Belt_MC",
+        "FOG_FerroGloves_MC",
+        "FOG_Boonie_MC",
+        "FOG_Maritime_Shoes_MC_T",
+        "FOG_Vest_SPC_MC",
+        "FOG_ViperHood_MC",
+        "DustGoggles_Black"
+      ],
+      "attachments": [
+        "SNAFU_SR25_Supp",
+        "ACOGOptic",
+        "SNAFU_FGKAC_Grip"
+      ],
+      "mounts": [
+        {"parent": "FOG_Vest_SPC_MC", "item": "FOG_Pouch_Mag_Dope_MC"},
+        {"parent": "FOG_Vest_SPC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_SPC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_SPC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_SPC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_SPC_MC", "item": "FOG_Big_Patch_US_Colored"}
+      ],
+      "cargo": [
+        "BandageDressing",
+        "BandageDressing"
+      ],
+      "sidearm": {
+        "weapon": "Glock19",
+        "magazine": "Mag_Glock_15Rnd",
+        "spares": 5
+      }
+    },
+    {
+      "role": "Engineer",
+      "weight": 1,
+      "weapon": "SNAFU_MPX_GUN",
+      "magazine": "SNAFU_MPX_30rnd_Mag",
+      "spares": 7,
+      "clothes": [
+        "FOG_Bag_CommsBag_MC",
+        "FOG_AthleticShorts_MC",
+        "FOG_Crye_G3_Shirt_MC",
+        "FOG_BISON_Belt_MC",
+        "FOG_FerroGloves_MC",
+        "FOG_Lerch_Boots_MC",
+        "FOG_Helmet_MICH2000_MC",
+        "FOG_Vest_Osprey_MC",
+        "FOG_Arcteryx_Balaclava_CB"
+      ],
+      "attachments": [
+        "SNAFU_MPX_Suppressor_Black",
+        "SNAFUMPX_Grip",
+        "SNAFU_EOTech_EXPS3"
+      ],
+      "mounts": [
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"},
+        {"parent": "FOG_Vest_Osprey_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_Osprey_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_Osprey_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_Osprey_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_Osprey_MC", "item": "FOG_Pouch_Mag_Dope_MC"},
+        {"parent": "FOG_Vest_Osprey_MC", "item": "FOG_Big_Patch_US_Colored"}
+      ],
+      "cargo": [
+        "BearTrap",
+        "BearTrap",
+        "TripwireTrap",
+        "TripwireTrap",
+        "TripwireTrap",
+        "TripwireTrap",
+        "TripwireTrap",
+        "TripwireTrap",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M67Grenade",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
+        "BandageDressing"
+      ],
+      "sidearm": {
+        "weapon": "Glock19",
+        "magazine": "Mag_Glock_15Rnd",
+        "spares": 5
+      }
+    },
+    {
+      "role": "Doorkicker",
+      "weight": 1,
+      "weapon": "AA12_Gun",
+      "magazine": "AA12_Mag",
+      "spares": 11,
+      "clothes": [
+        "FOG_L9_PatagoniaPants_MC",
+        "FOG_Maritime_Shoes_MC",
+        "FOG_Helmet_Exfil_MC",
+        "FOG_Vest_MMAC_MC",
+        "FOG_WoobieHoodie_MC",
+        "DustGoggles_Black"
+      ],
+      "attachments": [
+        "SNAFU_EOTech_EXPS3"
+      ],
+      "mounts": [
+        {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_TV110T_AdminPouch_MC"},
+        {"parent": "FOG_Vest_MMAC_MC", "item": "FOG_Pouch_Mag_Dope_MC"}
+      ],
+      "cargo": [
+        "BandageDressing"
+      ],
+      "sidearm": {
+        "weapon": "Glock19",
+        "magazine": "Mag_Glock_15Rnd",
+        "spares": 5
+      }
     }
   ]
 }

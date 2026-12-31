@@ -83,6 +83,12 @@ class DSGProbe : DSGAssaultMission
             for (int i = 0; i <= kit.spares; i++)
                 expected.Insert(kit.magazine);
         }
+        if (kit.HasSidearm())
+        {
+            expected.Insert(kit.sidearm.weapon);
+            for (int spare = 0; spare <= kit.sidearm.spares; spare++)
+                expected.Insert(kit.sidearm.magazine);
+        }
         GameInventory gear = member.GetInventory();
         array<string> worn = new array<string>;
         for (int j = 0; j < gear.AttachmentCount(); j++)
@@ -110,6 +116,14 @@ class DSGProbe : DSGAssaultMission
             if (index < 0)
                 return false;
             expected.Remove(index);
+            if (kit.HasSidearm() && entity.GetType() == kit.sidearm.weapon)
+            {
+                Weapon_Base pistol = Weapon_Base.Cast(entity);
+                if (!pistol || !pistol.GetMagazine(0) || pistol.GetMagazine(0).GetType() != kit.sidearm.magazine)
+                    return false;
+                if (kit.sidearm.holster != "" && entity.GetHierarchyParent().GetType() != kit.sidearm.holster)
+                    return false;
+            }
             Magazine mag = Magazine.Cast(entity);
             if (mag && mag.GetAmmoCount() != mag.GetAmmoMax())
                 return false;

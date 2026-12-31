@@ -35,7 +35,7 @@ def validate(rules):
             if brawler and (kit.get("magazine") or kit.get("spares") or kit.get("attachments") or kit.get("mounts")):
                 raise ValueError(f"{path} brawlers require a melee weapon without gun equipment")
             min_spares = 1 if role == "attackers" and not brawler else 0
-            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 8)):
+            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 11)):
                 if type(kit.get(key)) is not int or not low <= kit[key] <= high:
                     raise ValueError(f"{path}.{key}")
             for key in ("clothes", "attachments", "cargo"):
@@ -56,6 +56,15 @@ def validate(rules):
             names = [kit.get("weapon"), *parents, *kit["cargo"]]
             if not brawler:
                 names.append(kit.get("magazine"))
+            if "sidearm" in kit:
+                sidearm = kit["sidearm"]
+                if brawler or not isinstance(sidearm, dict):
+                    raise ValueError(f"{path}.sidearm")
+                if type(sidearm.get("spares")) is not int or not 0 <= sidearm["spares"] <= 11:
+                    raise ValueError(f"{path}.sidearm.spares")
+                if "holster" in sidearm and sidearm["holster"] not in parents:
+                    raise ValueError(f"{path}.sidearm.holster")
+                names.extend([sidearm.get("weapon"), sidearm.get("magazine")])
             for name in names:
                 if not isinstance(name, str) or not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name):
                     raise ValueError(f"{path} invalid class name {name!r}")
