@@ -133,12 +133,28 @@ class BuildTests(unittest.TestCase):
                     items = [kit["weapon"], *kit["clothes"], *kit["attachments"], *kit["cargo"]]
                     items += [kit["magazine"]] * (1 + kit["spares"])
                     items += [part["item"] for part in kit["mounts"]]
+                    # Undo only the approved supply changes before comparing to the source kits.
+                    role = kit["role"]
+                    if role == "Medic" and team == "defenders":
+                        self.assertNotIn("BloodBagIV", items)
+                        items.extend(["BloodBagIV"] * 2)
+                    if role == "Heavy":
+                        items.remove("Ammo_40mm_Explosive")
+                        for _ in range(2 if team == "defenders" else 1):
+                            items.remove("Ammo_40mm_Smoke_Green")
+                    if role == "Rifleman" and team == "defenders":
+                        items.remove("M18SmokeGrenade_Green")
+                    elif role != "Medic":
+                        items.remove("BandageDressing")
+                    extra_mags = 3 if team == "attackers" and role in ("Rifleman", "Heavy") else 2
+                    for _ in range(extra_mags):
+                        items.remove(kit["magazine"])
                     digest = hashlib.sha256("\n".join(sorted(items)).encode()).hexdigest()
                     self.assertEqual(digest, expected[kit["role"]])
 
     def test_bad_loadouts(self):
         kit = self.rules["attackers"][0]
-        for field, value in (("spares", 0), ("role", ""), ("cargo", ["bad name"]),
+        for field, value in (("spares", 0), ("spares", 9), ("role", ""), ("cargo", ["bad name"]),
                              ("mounts", list(reversed(kit["mounts"]))), ("mounts", [None]),
                              ("attachments", ["part", "part"])):
             with self.subTest(field=field), self.assertRaises(ValueError):

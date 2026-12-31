@@ -30,7 +30,7 @@ def validate(rules):
             if not isinstance(kit, dict) or not isinstance(kit.get("role"), str) or not kit["role"].strip():
                 raise ValueError(f"{path}.role")
             min_spares = 1 if role == "attackers" else 0
-            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 6)):
+            for key, low, high in (("weight", 1, 10000), ("spares", min_spares, 8)):
                 if type(kit.get(key)) is not int or not low <= kit[key] <= high:
                     raise ValueError(f"{path}.{key}")
             for key in ("clothes", "attachments", "cargo"):

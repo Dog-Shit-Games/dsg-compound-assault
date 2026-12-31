@@ -105,7 +105,10 @@ Keep all fields. Timings are whole seconds.
 Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
 Each deployment rolls independently with a 25% chance each for Rifleman,
 Medic, Heavy and Marksman. Roles can repeat. The [source presets](https://github.com/jsirianni/dayz_config/tree/3058045b59af9ffcd7cf2ebc872d451c9cfbde61/loadouts_kits)
-specify item counts. Batteries, bandages and magazines start full, including
+provide the base gear. Default kits include at least one bandage and omit
+blood bags. They carry 50% more magazines (including the fitted one), smoke
+grenades and each type of 40 mm round, rounded up once per item type.
+Batteries, bandages and magazines start full, including
 the magazine in the primary weapon. Heavy kits carry an M79 and loose rounds.
 
 When upgrading, install the matching `init.c` and `assault.json` with the PBO.
@@ -116,7 +119,7 @@ and `defenders` need 1–100 kits. Each kit requires these fields.
 | --- | --- |
 | `role`, `weight` | Role name and relative draw weight (1–10000) within this team. |
 | `clothes` | Nonempty list of items worn directly, including a shoulder weapon if present. |
-| `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–6, defenders 0–6). |
+| `weapon`, `magazine`, `spares` | Primary in hands, fitted magazine class and number of additional magazines (attackers 1–8, defenders 0–8). |
 | `attachments` | Parts fitted directly to the primary. |
 | `mounts` | Ordered pairs of `parent` and `item` class names. Use a worn item, weapon part or earlier mount as the parent. Fit goggles before their battery. |
 | `cargo` | Additional supplies. Repeat class names for multiple copies. |

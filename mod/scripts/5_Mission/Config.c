@@ -18,7 +18,7 @@ class DSGKit
 
     bool Valid()
     {
-        if (!clothes || clothes.Count() == 0 || weight < 1 || weight > 10000 || spares < 0 || spares > 6)
+        if (!clothes || clothes.Count() == 0 || weight < 1 || weight > 10000 || spares < 0 || spares > 8)
             return false;
         if (role == "" || !attachments || !mounts || !cargo)
             return false;

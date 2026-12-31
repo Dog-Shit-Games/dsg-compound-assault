@@ -10,7 +10,7 @@
       "weight": 1,
       "weapon": "SNAFUMDARSBR_Black",
       "magazine": "SNAFUMDAR_30rndMagB",
-      "spares": 5,
+      "spares": 8,
       "clothes": [
         "FOG_Pants_Crye_G3_ALPF",
         "FOG_L9Patagonia_ALPF",
@@ -32,7 +32,8 @@
         {"parent": "SNAFU_EOTech_EXPS3", "item": "Battery9V"}
       ],
       "cargo": [
-        "DustGoggles_Black"
+        "DustGoggles_Black",
+        "BandageDressing"
       ]
     },
     {
@@ -40,7 +41,7 @@
       "weight": 1,
       "weapon": "SNAFUVECTOR_45acp_GUN",
       "magazine": "SNAFUVECTOR_45acp_Mag",
-      "spares": 3,
+      "spares": 5,
       "clothes": [
         "FOG_Pants_Crye_G3_ALPF",
         "FOG_L9Patagonia_ALPF",
@@ -74,7 +75,7 @@
       "weight": 1,
       "weapon": "SNAFU_Bren",
       "magazine": "SNAFU_Bren_30rdMag",
-      "spares": 5,
+      "spares": 8,
       "clothes": [
         "FOG_Pants_Crye_G3_ALPF",
         "FOG_L9Patagonia_ALPF",
@@ -96,8 +97,11 @@
         "Battery9V",
         "Ammo_40mm_Explosive",
         "Ammo_40mm_Explosive",
+        "Ammo_40mm_Explosive",
         "Ammo_40mm_Smoke_Green",
-        "Ammo_40mm_Smoke_Green"
+        "Ammo_40mm_Smoke_Green",
+        "Ammo_40mm_Smoke_Green",
+        "BandageDressing"
       ]
     },
     {
@@ -105,7 +109,7 @@
       "weight": 1,
       "weapon": "SNAFU_AS50_GUN",
       "magazine": "SNAFU_AS50_Mag",
-      "spares": 3,
+      "spares": 5,
       "clothes": [
         "FOG_Pants_Crye_G3_ALPF",
         "FOG_L9Patagonia_ALPF",
@@ -126,7 +130,8 @@
         {"parent": "FOG_UAPNVG_Black", "item": "Battery9V"}
       ],
       "cargo": [
-        "Battery9V"
+        "Battery9V",
+        "BandageDressing"
       ]
     }
   ],
@@ -136,7 +141,7 @@
       "weight": 1,
       "weapon": "GCGN_HK416",
       "magazine": "GCGN_HK416_Mag",
-      "spares": 2,
+      "spares": 4,
       "clothes": [
         "FOG_Bag_MRASAP_MC",
         "FOG_Pants_Crye_G3_MC",
@@ -172,6 +177,7 @@
         "M67Grenade",
         "M18SmokeGrenade_Green",
         "M18SmokeGrenade_Green",
+        "M18SmokeGrenade_Green",
         "BandageDressing"
       ]
     },
@@ -180,7 +186,7 @@
       "weight": 1,
       "weapon": "GCGN_MP7",
       "magazine": "GCGN_MP7_40Rnd",
-      "spares": 3,
+      "spares": 5,
       "clothes": [
         "FOG_Bag_DrawBridge_MC",
         "FOG_Pants_Crye_G3_MC",
@@ -209,9 +215,7 @@
         "Splint",
         "Splint",
         "SalineBagIV",
-        "SalineBagIV",
-        "BloodBagIV",
-        "BloodBagIV"
+        "SalineBagIV"
       ]
     },
     {
@@ -219,7 +223,7 @@
       "weight": 1,
       "weapon": "GCGN_M249",
       "magazine": "GCGN_M249_Mag",
-      "spares": 2,
+      "spares": 4,
       "clothes": [
         "FOG_Bag_SATL_MC",
         "FOG_Pants_Crye_G3_MC",
@@ -247,9 +251,13 @@
       "cargo": [
         "Ammo_40mm_Explosive",
         "Ammo_40mm_Explosive",
+        "Ammo_40mm_Explosive",
         "Ammo_40mm_Smoke_Green",
         "Ammo_40mm_Smoke_Green",
-        "Ammo_40mm_Smoke_Green"
+        "Ammo_40mm_Smoke_Green",
+        "Ammo_40mm_Smoke_Green",
+        "Ammo_40mm_Smoke_Green",
+        "BandageDressing"
       ]
     },
     {
@@ -257,7 +265,7 @@
       "weight": 1,
       "weapon": "SNAFU_M300BK",
       "magazine": "SNAFU_M300Mag",
-      "spares": 3,
+      "spares": 5,
       "clothes": [
         "FOG_Bag_CommsBag_MC",
         "FOG_Pants_Crye_G3_MC",
@@ -278,7 +286,8 @@
         {"parent": "NVGoggles", "item": "Battery9V"}
       ],
       "cargo": [
-        "Battery9V"
+        "Battery9V",
+        "BandageDressing"
       ]
     }
   ]
