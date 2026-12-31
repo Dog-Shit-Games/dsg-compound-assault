@@ -108,7 +108,7 @@ mission updates. The generated file contains these defaults.
   With no losses the first five default waves add 4, 8, 12, 8 and 0 bots.
   Excess is skipped. If three bots then die, the next wave adds up to three.
   Bots use the next free position on their route and skip spawns when the
-  route's grid is occupied.
+  route has no clear positions left.
   Test higher limits on your hardware before hosting.
 
 Use whole numbers. Invalid ranges or unreadable JSON suspend the mission
@@ -125,7 +125,7 @@ Edit the deployed mission files and restart the server to apply changes.
 | --- | --- |
 | `init.c` | Use the supplied entry point with Expansion AI and the map-provided navigation. |
 | `assault.json` | Round rules and weighted loadouts. |
-| `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. AI routes can override the indexed attacker spawn with an absolute position. |
+| `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. Each route has a shared attacker spawn pool. |
 | `cfgeffectarea.json`, `cfgundergroundtriggers.json` | Keep the supplied empty area and trigger lists. |
 | `ai-assault.json` | Human team split and AI accuracy. |
 | `expansion/settings/AIPatrolSettings.json` | Keep `Enabled` at `0` to suppress ambient Expansion patrols. DSG controls the attacking groups. |
@@ -199,7 +199,7 @@ during preparation.
 
 Late arrivals and eliminated defenders join the attackers while the round
 continues. Once the attack begins, human attackers deploy with gear
-as soon as their character is available. If every spawn is occupied,
+as soon as their character is available. If every spawn is blocked,
 the HUD shows a waiting message and the server retries every 200 ms.
 The server ignores the legacy
 respawnMode setting. Each deployment assigns a
@@ -227,19 +227,25 @@ magazine in each attacker firearm kit so Expansion can reload.
 
 Each route has a `gate` label, a zero-based `spawn` index into the
 `attackers` array in `arenas.json` and at least two ordered `points`.
-The optional `aiStart` overrides the indexed spawn for all OpFor deployments,
-including late arrivals and converted defenders, even with AI disabled.
-The supplied AI starts are 50% farther from the arena center along the
-same bearings. To install the 16-arena rotation, back up any customizations
-and replace the mission’s `arenas.json` before restarting.
-Each point is an absolute `[east, north]` pair in metres. Both coordinates
-must be greater than 0 and less than 16384. The server uses the terrain height at each point.
-Keep spawns outdoors, clear of walls, water and raised floors. Allow room
-for the staging grid (21 m east by 9 m north), bot rows (four across,
-1.2 m apart, rows 2 m south, including one extra row for blocked positions)
-and 32 human attacker slots split across the routes (four across starting
-4 m north, spaced 2 m apart). `center` and `cleanupRadius` apply only
-to loose-item cleanup. They never restrict movement.
+Each supplied route includes a `spawnPool` of 16 surveyed outdoor positions
+shared by AI, human attackers and converted defenders. Coordinates are
+absolute `[east, north]` pairs in metres, both greater than 0 and less than
+16384. Install the matching mission including `arenas.json` and `init.c`
+with the gameplay PBO. Back up local changes first.
+
+Human deployments cycle through routes from a random starting slot, even
+when AI is disabled. Each AI wave starts at a random slot on each assigned
+route. The server checks occupancy, water, slope, body clearance and overhead
+geometry before using a slot. A blocked pool never expands into nearby
+terrain. Each route can supply at most 16 bots per wave, fewer if occupied.
+
+When editing a route, move its pool too. The pool takes precedence over
+`aiStart` and the indexed attacker coordinate. Older custom routes without
+a pool search a bounded four-by-four grid at `aiStart` or, if omitted, the
+indexed attacker coordinate. These candidates get the same runtime checks.
+Keep at least 2 m between positions and check exits on the current map.
+Allow room for the staging grid (21 m east by 9 m north). `center` and
+`cleanupRadius` apply only to loose-item cleanup. They never restrict movement.
 
 The mission starts at the first entry in `arenas.json`. It advances once
 after each result and wraps around. A cancelled countdown keeps the same

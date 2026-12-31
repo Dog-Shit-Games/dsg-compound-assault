@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import shutil
 import struct
 import subprocess
@@ -99,6 +100,29 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_rotation(self.rotation)
         del route["aiStart"]
+        validate_rotation(self.rotation)
+
+    def test_spawn_pools(self):
+        for arena in self.rotation["arenas"]:
+            positions = []
+            center = arena["center"]
+            for route in arena["routes"]:
+                pool = route["spawnPool"]
+                self.assertEqual(len(pool), 16)
+                radius = math.dist(center, route["aiStart"])
+                for point in pool:
+                    with self.subTest(arena=arena["name"], route=route["gate"], point=point):
+                        self.assertLess(math.dist(center, point), arena["cleanupRadius"])
+                        self.assertLessEqual(abs(math.dist(center, point) - radius), 15)
+                        self.assertTrue(all(math.dist(point, other) >= 2 for other in positions))
+                        self.assertTrue(all(math.dist(point, other) <= 14 for other in pool))
+                    positions.append(point)
+
+        for bad in (None, [], pool[:-1], pool + [pool[0]], [[0, 0]] + pool[1:]):
+            route["spawnPool"] = bad
+            with self.assertRaises(ValueError):
+                validate_rotation(self.rotation)
+        del route["spawnPool"]
         validate_rotation(self.rotation)
 
     def test_bad_rotation(self):

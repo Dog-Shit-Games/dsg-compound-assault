@@ -259,6 +259,8 @@ class DSGRoute
     string gate;
     int spawn;
     ref array<float> aiStart;
+    ref array<ref array<float>> spawnPool;
+    static const int POOL_SIZE = 16;
     ref array<ref array<float>> points;
 }
 
@@ -278,6 +280,22 @@ class DSGMap
         if (route.aiStart)
             return route.aiStart;
         return attackers[route.spawn];
+    }
+
+    vector AttackPoint(int lane, int slot)
+    {
+        DSGRoute route = routes[lane];
+        if (route.spawnPool)
+        {
+            array<float> point = route.spawnPool[slot];
+            return Ground(point[0], point[1]);
+        }
+        // Older custom rotations have only a route start. Bound the search
+        // around it and apply the same runtime checks to every candidate.
+        array<float> start = RouteStart(lane);
+        int row = slot / 4;
+        int column = slot % 4;
+        return Ground(start[0] + 2 * column, start[1] - 2 * row);
     }
 
     bool PointOK(array<float> point)
@@ -310,6 +328,16 @@ class DSGMap
                 return false;
             if (route.aiStart && !PointOK(route.aiStart))
                 return false;
+            if (route.spawnPool)
+            {
+                if (route.spawnPool.Count() != DSGRoute.POOL_SIZE)
+                    return false;
+                foreach (array<float> candidate : route.spawnPool)
+                {
+                    if (!PointOK(candidate))
+                        return false;
+                }
+            }
             foreach (array<float> point : route.points)
             {
                 if (!PointOK(point))

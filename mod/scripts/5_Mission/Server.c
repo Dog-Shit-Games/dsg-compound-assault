@@ -240,15 +240,8 @@ class DSGMissionBase : MissionServer
         if (!defence)
         {
             int lanes = m_Arena.routes.Count();
-            array<float> start = m_Arena.RouteStart(index % lanes);
-            // Cycle through 32 human slots across the routes. On the supplied
-            // maps this keeps both rows in the clear strip north of the bots.
-            int cycle = index / lanes;
-            int perLane = (32 + lanes - 1) / lanes;
-            int slot = cycle % perLane;
-            int row = slot / 4;
-            int column = slot % 4;
-            return m_Arena.Ground(start[0] + 2 * column, start[1] + 4 + 2 * row);
+            int slot = index / lanes;
+            return m_Arena.AttackPoint(index % lanes, slot % DSGRoute.POOL_SIZE);
         }
         int count = m_Arena.defenders.Count();
         array<float> origin = m_Arena.defenders[index % count];
@@ -273,13 +266,59 @@ class DSGMissionBase : MissionServer
         return false;
     }
 
+    // Check a standing body, then cast from above the scenery. A short
+    // ray starting inside a large rock can miss its outer surface.
+    bool ClearGround(vector pos)
+    {
+        float x = pos[0];
+        float z = pos[2];
+        float h = pos[1] - 0.15;
+        if (h <= 0 || GetGame().SurfaceIsSea(x, z) || GetGame().SurfaceIsPond(x, z))
+            return false;
+
+        array<Object> ignore = new array<Object>;
+        array<Object> hits = new array<Object>;
+        if (GetGame().IsBoxCollidingGeometry(pos + "0 1 0", "0 0 0", "1.5 2 1.5", ObjIntersectGeom, ObjIntersectNone, ignore, hits))
+            return false;
+
+        vector contact, normal;
+        int component;
+        for (int i = 0; i < 5; i++)
+        {
+            float dx = 0;
+            float dz = 0;
+            if (i > 0)
+            {
+                dx = 0.65;
+                dz = 0.65;
+                if (i <= 2)
+                    dx = -dx;
+                if (i % 2 == 0)
+                    dz = -dz;
+            }
+            float y = GetGame().SurfaceY(x + dx, z + dz);
+            if (Math.AbsFloat(y - h) > 0.32)
+                return false;
+            vector foot = Vector(x + dx, y + 0.05, z + dz);
+            if (DayZPhysics.RaycastRV(foot + "0 40 0", foot, contact, normal, component, null, null, null, false, false, ObjIntersectGeom))
+                return false;
+        }
+        return true;
+    }
+
+    bool AttackClear(vector point)
+    {
+        return !Occupied(point) && ClearGround(point);
+    }
+
     bool FindAttackSlot()
     {
-        // If the entire grid is occupied, keep the player protected in
-        // staging and retry on the next server tick, independently of waves.
-        for (int attempt = 0; attempt < 32; attempt++)
+        // Check every lane before retrying from protected staging next tick.
+        int count = m_Arena.routes.Count() * DSGRoute.POOL_SIZE;
+        for (int attempt = 0; attempt < count; attempt++)
         {
-            if (!Occupied(DeploymentPoint(m_AttackSlot, false)))
+            m_AttackSlot = m_AttackSlot % count;
+            if (AttackClear(DeploymentPoint(m_AttackSlot, false)))
                 return true;
             m_AttackSlot++;
         }
@@ -318,7 +357,7 @@ class DSGMissionBase : MissionServer
     {
         int count = ready.Count();
         int defence = m_Clock.DefenceSize(count);
-        m_AttackSlot = m_Draw.Next(m_Arena.routes.Count());
+        m_AttackSlot = m_Draw.Next(m_Arena.routes.Count() * DSGRoute.POOL_SIZE);
         m_DefenceSlot = m_Draw.Next(m_Arena.defenders.Count());
         for (int i = count - 1; i > 0; i--)
         {
