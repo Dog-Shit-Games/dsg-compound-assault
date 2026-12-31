@@ -301,8 +301,7 @@ class DSGProbe : DSGAssaultMission
             DSGSeat returned = m_Seats.Get(UserKey(roster[victim]));
             if (!returned.deployed && now < sampleStart + 2000)
                 return;
-            if (now >= waveDeadline || !returned.deployed || returned.defender || !CheckBots() || !CheckHumans(4)
-                || !returned.body.GetHumanInventory().GetEntityInHands())
+            if (now >= waveDeadline || !returned.deployed || returned.defender || !CheckBots() || !CheckHumans(4) || !returned.body.GetHumanInventory().GetEntityInHands())
             {
                 FailProbe("converted defender did not immediately return equipped before next AI wave");
                 return;
