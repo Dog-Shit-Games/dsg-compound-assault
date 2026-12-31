@@ -7,6 +7,26 @@
 #undef class
 
 int main() {
+    DSGLife scorer;
+    scorer.CreditKill(false,true); // Staging.
+    scorer.Assign(true);
+    scorer.CreditKill(false,true); // Friendly fire.
+    assert(scorer.aiKills==0 && scorer.playerKills==0);
+    scorer.CreditKill(true,false);
+    scorer.CreditKill(true,false);
+    scorer.CreditKill(false,false);
+    assert(scorer.aiKills==2 && scorer.playerKills==1);
+    scorer.Lose();
+    scorer.CreditKill(false,true);
+    scorer.Assign(false); // Same UID after conversion.
+    scorer.CreditKill(true,false);
+    scorer.CreditKill(false,false);
+    assert(scorer.aiKills==2 && scorer.playerKills==1);
+    scorer.CreditKill(false,true);
+    assert(scorer.aiKills==2 && scorer.playerKills==2);
+    DSGLife nextRound;
+    assert(nextRound.aiKills==0 && nextRound.playerKills==0);
+
     DSGClock rotation;
     for (int i=0; i<33; ++i) {
         int now=30100*i;

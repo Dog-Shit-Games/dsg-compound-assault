@@ -4,6 +4,7 @@ class DSGProbe : DSGAssaultMission
     PlayerBase actor;
     ref array<PlayerBase> roster = new array<PlayerBase>;
     int victim;
+    DSGSeat attacker;
     int frames;
     int sampleStart;
     int step;
@@ -184,6 +185,8 @@ class DSGProbe : DSGAssaultMission
                 if (expectedDefenders == 5)
                     victim = index;
             }
+            else if (expectedDefenders == 5)
+                attacker = seat;
             for (int j = 0; j < index; j++)
             {
                 if (vector.Distance(member.GetPosition(), roster[j].GetPosition()) < 1)
@@ -306,7 +309,7 @@ class DSGProbe : DSGAssaultMission
             if (entered == (1 << m_Arena.routes.Count()) - 1 && bots[0] && bots[0].IsAlive())
             {
                 casualty = bots[0];
-                casualty.SetHealth("", "Health", 0);
+                casualty.ProcessDirectDamage(DT_FIRE_ARM, actor.GetHumanInventory().GetEntityInHands(), "Head", "Bullet_308Win", vector.Zero, 100);
                 waveDeadline = waveAt;
                 step++;
             }
@@ -318,6 +321,8 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("replacement faction or uniform");
                 return;
             }
+            if (m_Seats.Get("probe0").aiKills != 1 || !m_Seats.Get("probe0").lastKills.Contains("AI kills  1"))
+                FailProbe("AI kill credit or HUD");
             Print("[DSG.AI] Replacement arrived");
             // Bound the wait for real gunfire without changing normal bot accuracy.
             bots[0].eAI_SetAccuracy(0.95, 1.0);
@@ -355,6 +360,8 @@ class DSGProbe : DSGAssaultMission
         }
         else if (step == 6 && m_Clock.outcome == 2 && bots.Count() == 0 && m_Clock.roundNumber == 2)
         {
+            if (m_Seats.Get("probe0").aiKills != 0)
+                FailProbe("AI kills carried into next round");
             if (dropped)
             {
                 FailProbe("loose item left behind in Military");
@@ -379,7 +386,7 @@ class DSGProbe : DSGAssaultMission
             sampleStart = now;
             waveDeadline = m_Clock.start + 5000;
             roster[victim].SetAllowDamage(true);
-            roster[victim].SetHealth("", "Health", 0);
+            roster[victim].ProcessDirectDamage(DT_FIRE_ARM, attacker.body.GetHumanInventory().GetEntityInHands(), "Head", "Bullet_308Win", vector.Zero, 100);
             step++;
         }
         else if (step == 8)
@@ -405,6 +412,9 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("converted defender did not immediately return equipped before next AI wave");
                 return;
             }
+            if (attacker.playerKills != 1 || !attacker.lastKills.Contains("Player kills  1") || returned.playerKills != 0)
+                FailProbe("personal PvP kill credit or HUD");
+            Print("[DSG.AI] Kill counts passed");
             float rate = frames * 1000.0 / (now - sampleStart);
             Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 16 uniformed East bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
             m_Clock.until = now;
