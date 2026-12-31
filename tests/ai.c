@@ -4,9 +4,11 @@ class DSGProbe : DSGAssaultMission
     PlayerBase actor;
     ref array<PlayerBase> roster = new array<PlayerBase>;
     int victim;
+    DSGSeat attacker;
     int frames;
     int sampleStart;
     int step;
+    int nextDeployment = 4;
     int deadline;
     int lastReport;
     int entered;
@@ -200,6 +202,8 @@ class DSGProbe : DSGAssaultMission
                 if (expectedDefenders == 5)
                     victim = index;
             }
+            else if (expectedDefenders == 5)
+                attacker = seat;
             for (int j = 0; j < index; j++)
             {
                 if (vector.Distance(member.GetPosition(), roster[j].GetPosition()) < 1)
@@ -224,13 +228,19 @@ class DSGProbe : DSGAssaultMission
     {
         super.OnMissionStart();
         GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(Probe, 250, true);
-        deadline = GetGame().GetTime() + 350000;
+        deadline = GetGame().GetTime() + 770000;
     }
 
     override void Begin(array<DSGSeat> ready)
     {
         super.Begin(ready);
-        array<string> expected = {"Military", "Industrial", "Prison", "Airfield", "Military"};
+        array<string> expected = {
+            "Military", "Fairgrounds", "Dairy Farm", "Apartments",
+            "Industrial", "Red Church", "Rail Station", "Hospital",
+            "Prison", "Sawmill", "Hotel", "Radio Hill",
+            "Airfield", "Schoolyard", "Power Station", "Castle Gates",
+            "Military"
+        };
         int index = m_Clock.roundNumber - 1;
         if (index >= expected.Count() || m_Arena.name != expected[index])
             FailProbe("rotation order");
@@ -316,7 +326,7 @@ class DSGProbe : DSGAssaultMission
             if (entered == (1 << m_Arena.routes.Count()) - 1 && bots[0] && bots[0].IsAlive())
             {
                 casualty = bots[0];
-                casualty.SetHealth("", "Health", 0);
+                casualty.ProcessDirectDamage(DT_FIRE_ARM, actor.GetHumanInventory().GetEntityInHands(), "Head", "Bullet_308Win", vector.Zero, 100);
                 waveDeadline = waveAt;
                 step++;
             }
@@ -328,6 +338,8 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("replacement faction or uniform");
                 return;
             }
+            if (m_Seats.Get("probe0").aiKills != 1 || !m_Seats.Get("probe0").lastKills.Contains("AI kills  1"))
+                FailProbe("AI kill credit or HUD");
             Print("[DSG.AI] Replacement arrived");
             // A melee replacement must close the distance before it can hit.
             if (bots[0].GetGroup().GetFaction().Type() == eAIFactionEast)
@@ -366,6 +378,8 @@ class DSGProbe : DSGAssaultMission
         }
         else if (step == 6 && m_Clock.outcome == 2 && bots.Count() == 0 && m_Clock.roundNumber == 2)
         {
+            if (m_Seats.Get("probe0").aiKills != 0)
+                FailProbe("AI kills carried into next round");
             if (dropped)
             {
                 FailProbe("loose item left behind in Military");
@@ -390,7 +404,7 @@ class DSGProbe : DSGAssaultMission
             sampleStart = now;
             waveDeadline = m_Clock.start + 5000;
             roster[victim].SetAllowDamage(true);
-            roster[victim].SetHealth("", "Health", 0);
+            roster[victim].ProcessDirectDamage(DT_FIRE_ARM, attacker.body.GetHumanInventory().GetEntityInHands(), "Head", "Bullet_308Win", vector.Zero, 100);
             step++;
         }
         else if (step == 8)
@@ -416,28 +430,27 @@ class DSGProbe : DSGAssaultMission
                 FailProbe("converted defender did not immediately return equipped before next AI wave");
                 return;
             }
+            if (attacker.playerKills != 1 || !attacker.lastKills.Contains("Player kills  1") || returned.playerKills != 0)
+                FailProbe("personal PvP kill credit or HUD");
+            Print("[DSG.AI] Kill counts passed");
             float rate = frames * 1000.0 / (now - sampleStart);
             Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 16 OpFor bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
             m_Clock.until = now;
             m_Rules.roundSeconds = 3;
             step++;
         }
-        else if (step == 10 && m_Clock.roundNumber == 4 && bots.Count())
+        else if (step == 10 && m_Clock.roundNumber == nextDeployment && bots.Count())
         {
             if (!CheckBots() || !CheckHumans(5))
             {
-                FailProbe("airfield deployment");
+                FailProbe("deployment at " + m_Arena.name);
                 return;
             }
-            foreach (PlayerBase survivor : roster)
-                survivor.SetAllowDamage(false);
-            step++;
-        }
-        else if (step == 11 && m_Clock.roundNumber == 5 && bots.Count())
-        {
-            if (!CheckBots() || !CheckHumans(5))
+            if (nextDeployment <= m_Rotation.arenas.Count())
             {
-                FailProbe("wraparound deployment");
+                foreach (PlayerBase survivor : roster)
+                    survivor.SetAllowDamage(false);
+                nextDeployment++;
                 return;
             }
             Print("[DSG.AI] PASS");

@@ -8,13 +8,26 @@ defender remains, select Respawn to return as an equipped attacker as soon as co
 Only AI reinforcements wait for waves. The last
 defender's death ends the round.
 
+The HUD shows your **AI kills** and **Player kills** for the round. Only
+enemy deaths that the server can attribute to you or your held weapon count.
+Totals survive respawns, team changes and reconnects, stay visible through
+the result and reset for the next round.
+
 Defenders use US Operators kits. Attackers, including AI, use OpFor kits.
 Players draw Rifleman, Medic, Heavy or Marksman with equal probability.
 Each AI attacker has a 50% chance to draw one of four melee kits instead.
 These Brawlers rush the objective with a bat, axe, sledgehammer or sword.
 Firearm kits require SNAFU Weapons and Forward Operator Gear.
 
-Each result advances **Military → Industrial → Prison → Airfield → Military**.
+Each result advances one arena. After Castle Gates the rotation returns to Military.
+
+| Rounds | Rotation |
+| --- | --- |
+| 1–4 | Military → Fairgrounds → Dairy Farm → Apartments |
+| 5–8 | Industrial → Red Church → Rail Station → Hospital |
+| 9–12 | Prison → Sawmill → Hotel → Radio Hill |
+| 13–16 | Airfield → Schoolyard → Power Station → Castle Gates |
+
 The HUD names the current arena. The mission uses existing buildings and
 map navigation. There is no out-of-bounds rule.
 

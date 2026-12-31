@@ -44,11 +44,22 @@ class BuildTests(unittest.TestCase):
     def test_rotation(self):
         validate_rotation(self.rotation)
         arenas = self.rotation["arenas"]
-        self.assertEqual([a["name"] for a in arenas], ["Military", "Industrial", "Prison", "Airfield"])
-        self.assertEqual(len({tuple(a["center"]) for a in arenas}), 4)
+        self.assertEqual([a["name"] for a in arenas], [
+            "Military", "Fairgrounds", "Dairy Farm", "Apartments",
+            "Industrial", "Red Church", "Rail Station", "Hospital",
+            "Prison", "Sawmill", "Hotel", "Radio Hill",
+            "Airfield", "Schoolyard", "Power Station", "Castle Gates",
+        ])
+        self.assertEqual(len({tuple(a["center"]) for a in arenas}), 16)
         for a in arenas:
             self.assertEqual({r["spawn"] for r in a["routes"]}, set(range(4)))
-            self.assertGreaterEqual(len(set(map(tuple, a["defenders"]))), 4)
+            self.assertEqual(len(set(map(tuple, a["defenders"]))), 8)
+            self.assertEqual(len(set(map(tuple, a["attackers"]))), 4)
+            self.assertEqual(len({tuple(r["aiStart"]) for r in a["routes"]}), 4)
+            for route in a["routes"]:
+                self.assertEqual(route["points"][-1], a["center"])
+                for x, z in route["points"]:
+                    self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
             for x, z in a["attackers"] + a["defenders"] + [a["staging"]]:
                 self.assertLess((x-a["center"][0])**2 + (z-a["center"][1])**2, a["cleanupRadius"]**2)
 
@@ -107,6 +118,28 @@ class BuildTests(unittest.TestCase):
                     if file.is_file():
                         key = file.relative_to(ROOT/"mod").as_posix().replace("/", "\\")
                         self.assertEqual(files[key], file.read_bytes())
+
+    def test_packaged_hud_contract(self):
+        # Synthetic DayZ players have no network identity. Check both ends
+        # of the targeted RPC in the shipped PBO independently of the cache.
+        with tempfile.TemporaryDirectory() as tmp:
+            build(Path(tmp))
+            with zipfile.ZipFile(Path(tmp)/"Compound-Assault.zip") as package:
+                _, files = read_pbo(package.read(ADDONS+"dsg_assault.pbo"))
+        server = files[r"scripts\5_Mission\Server.c"].decode()
+        client = files[r"scripts\5_Mission\Hud.c"].decode()
+        layout = files[r"gui\assault.layout"].decode()
+        self.assertIn("PlayerIdentity recipient = seat.body.GetIdentity()", server)
+        self.assertIn("RPCSingleParam(null, DSG_STATUS_RPC, new Param2<string, string>(label, kills), true, recipient)",
+                      " ".join(server.split()))
+        self.assertIn("rpcType != DSG_STATUS_RPC", client)
+        self.assertIn("Param2<string, string> message", client)
+        self.assertIn("ctx.Read(message)", client)
+        self.assertIn('CreateWidgets("dsg/assault/gui/assault.layout")', client)
+        for widget, field, param in [("Status", "m_DSGText", 1), ("Kills", "m_DSGKills", 2)]:
+            self.assertIn(f"TextWidgetClass {widget} {{", layout)
+            self.assertIn(f'{field} = TextWidget.Cast(m_DSGRoot.FindAnyWidget("{widget}"))', client)
+            self.assertIn(f"{field}.SetText(message.param{param})", client)
 
     def test_faction_presets(self):
         # SHA-256 of sorted, newline-joined items (including duplicates) from

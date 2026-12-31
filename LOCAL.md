@@ -15,7 +15,8 @@ Test builds the unsigned ZIP, checks its manifest and stages an isolated,
 silent DayZDiag server on loopback. It injects synthetic identities into
 the staged mission only. It checks every kit, including full batteries,
 bandages and magazines, then exercises the actual AI groups, solo
-combat, timeout, conversion, cleanup and five deployments through wraparound.
+combat, timeout, conversion, cleanup and 17 deployments through wraparound.
+Allow up to 14 minutes for the test. Only Military checks AI lane entry.
 Review the reported `build/ai/` run directory for logs. A stock-map compile
 failure blocks this test even before DSG loads. See [compatibility](SERVER.md#compatibility).
 
@@ -26,3 +27,22 @@ the private server. For a separate local dedicated installation use
 `./local.ps1 Stop`. Start preserves an existing mission. Reconcile it
 with the latest build before testing. Never use the unsigned loopback
 configuration for public hosting.
+
+## Personal kill counts
+
+With two clients, set minimumDefenders to 1 and the extra attacker
+percentage to 100. Check both start at zero. Have the defender kill a
+bot and then the human attacker. Only the defender should see AI kills 1
+and Player kills 1. After respawning, have the attacker kill the defender.
+Confirm the attacker sees 0 and 1 through the result and both clients
+see zero after reset.
+
+For conversion, start three ready clients with minimumDefenders set to 2
+and additionalPlayerAttackerPercentage set to 100. Repeat the two kills,
+then let the attacker kill the scoring defender while the other defender
+survives. Check the scorer still sees 1 and 1 after respawning as an
+attacker and again after reconnecting during that round.
+
+The headless probe checks scoring and server-side formatting using synthetic
+identities. The portable package test checks the RPC and widget bindings
+statically. Only connected clients exercise delivery and rendering.
