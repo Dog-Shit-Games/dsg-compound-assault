@@ -106,7 +106,9 @@ mission updates. The generated file contains these defaults.
 - `intervalSeconds` (1–600) sets the gap between waves. Surviving bots
   stay in combat. `maxActive` (1–128) caps living bots across all waves.
   With no losses the first five default waves add 4, 8, 12, 8 and 0 bots.
-  Excess is skipped. If three bots then die, the next wave adds three.
+  Excess is skipped. If three bots then die, the next wave adds up to three.
+  Bots use the next free position on their route and skip spawns when the
+  route's grid is occupied.
   Test higher limits on your hardware before hosting.
 
 Use whole numbers. Invalid ranges or unreadable JSON suspend the mission
@@ -213,8 +215,9 @@ Each point is an absolute `[east, north]` pair in metres. Both coordinates
 must be greater than 0 and less than 16384. The server uses the terrain height at each point.
 Keep spawns outdoors, clear of walls, water and raised floors. Allow room
 for the staging grid (21 m east by 9 m north), bot rows (four across,
-1.2 m apart, rows 2 m south) and human attackers (four across starting
-6 m north, spaced 2 m apart). `center` and `cleanupRadius` apply only
+1.2 m apart, rows 2 m south, including one extra row for blocked positions)
+and 32 human attacker slots split across the routes (four across starting
+4 m north, spaced 2 m apart). `center` and `cleanupRadius` apply only
 to loose-item cleanup. They never restrict movement.
 
 The mission starts at the first entry in `arenas.json`. It advances once

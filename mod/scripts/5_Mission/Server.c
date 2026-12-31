@@ -216,12 +216,14 @@ class DSGMissionBase : MissionServer
         {
             int lanes = m_Arena.routes.Count();
             array<float> start = m_Arena.RouteStart(index % lanes);
-            // Keep a clear strip between human attackers and their AI squad.
+            // Cycle through 32 human slots across the routes. On the supplied
+            // maps this keeps both rows in the clear strip north of the bots.
             int cycle = index / lanes;
-            int slot = cycle % 32;
+            int perLane = (32 + lanes - 1) / lanes;
+            int slot = cycle % perLane;
             int row = slot / 4;
             int column = slot % 4;
-            return m_Arena.Ground(start[0] + 2 * column, start[1] + 6 + 2 * row);
+            return m_Arena.Ground(start[0] + 2 * column, start[1] + 4 + 2 * row);
         }
         int count = m_Arena.defenders.Count();
         array<float> origin = m_Arena.defenders[index % count];
@@ -236,6 +238,16 @@ class DSGMissionBase : MissionServer
         return m_Arena.Ground(origin[0] + dx, origin[1] + dz);
     }
 
+    bool Occupied(vector point)
+    {
+        foreach (string uid, DSGSeat seat : m_Seats)
+        {
+            if (seat.deployed && seat.body && seat.body.IsAlive() && vector.Distance(point, seat.body.GetPosition()) < 1)
+                return true;
+        }
+        return false;
+    }
+
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
@@ -248,7 +260,10 @@ class DSGMissionBase : MissionServer
         else
         {
             index = m_AttackSlot;
-            m_AttackSlot++;
+            // A previous attacker may still be standing on a reused slot.
+            for (int attempt = 1; attempt < 32 && Occupied(DeploymentPoint(index, false)); attempt++)
+                index++;
+            m_AttackSlot = index + 1;
         }
         Strip(p);
         Restore(p);

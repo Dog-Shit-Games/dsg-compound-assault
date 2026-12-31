@@ -130,6 +130,13 @@ class DSGProbe : DSGAssaultMission
         return false;
     }
 
+    array<float> ExpectedStart(DSGRoute route)
+    {
+        if (route.aiStart)
+            return route.aiStart;
+        return m_Arena.attackers[route.spawn];
+    }
+
     override void Deploy(DSGSeat seat, bool defence)
     {
         super.Deploy(seat, defence);
@@ -140,9 +147,10 @@ class DSGProbe : DSGAssaultMission
             vector pos = seat.body.GetPosition();
             foreach (DSGRoute route : m_Arena.routes)
             {
-                float dx = pos[0] - route.aiStart[0];
-                float dz = pos[2] - route.aiStart[1];
-                if (dx >= -0.2 && dx <= 2.2 && Math.AbsFloat(dz - 6) < 0.2)
+                array<float> origin = ExpectedStart(route);
+                float dx = pos[0] - origin[0];
+                float dz = pos[2] - origin[1];
+                if (dx >= -0.2 && dx <= 2.2 && Math.AbsFloat(dz - 4) < 0.2)
                     return;
             }
             FailProbe("human attacker outside AI start");
@@ -162,16 +170,41 @@ class DSGProbe : DSGAssaultMission
             if (unit && unit.IsAlive())
                 survivors.Insert(unit);
         }
+        if (m_Clock.roundNumber == 5 && waveIndex == 1)
+        {
+            // Hold a survivor on each original position as wave two arrives.
+            foreach (int slot, eAIBase previous : survivors)
+            {
+                array<float> start = ExpectedStart(m_Arena.routes[slot]);
+                previous.SetPosition(m_Arena.Ground(start[0], start[1]));
+            }
+        }
         super.Wave();
+        if (waveIndex == 1)
+        {
+            foreach (int lane, DSGRoute route : m_Arena.routes)
+            {
+                array<float> origin = ExpectedStart(route);
+                if (vector.Distance(bots[lane].GetPosition(), m_Arena.Ground(origin[0], origin[1])) > 0.2)
+                    FailProbe("incorrect initial AI spawn");
+            }
+        }
         if (m_Clock.roundNumber == 5)
         {
             array<int> totals = {4, 12, 24, 32, 32};
             if (waveIndex > totals.Count() || bots.Count() != totals[waveIndex - 1])
                 FailProbe("overlapping waves or active cap");
         }
-        foreach (eAIBase bot : bots)
+        foreach (int index, eAIBase bot : bots)
         {
-            if (survivors.Find(bot) < 0 && !TeamGear(bot, false))
+            if (survivors.Find(bot) >= 0)
+                continue;
+            for (int i = 0; i < index; i++)
+            {
+                if (vector.Distance(bots[i].GetPosition(), bot.GetPosition()) < 1)
+                    FailProbe("wave spawned on occupied position");
+            }
+            if (!TeamGear(bot, false))
                 FailProbe("wrong or incomplete OpFor kit");
         }
     }
@@ -235,6 +268,9 @@ class DSGProbe : DSGAssaultMission
 
     override void Begin(array<DSGSeat> ready)
     {
+        // Test a valid route without aiStart in the second, solo round.
+        if (m_Clock.roundNumber == 2)
+            m_Arena.routes[0].aiStart = null;
         super.Begin(ready);
         array<string> expected = {"Military", "Industrial", "Prison", "Airfield", "Military"};
         int index = m_Clock.roundNumber - 1;
@@ -248,7 +284,8 @@ class DSGProbe : DSGAssaultMission
         foreach (int lane, DSGRoute route : m_Arena.routes)
         {
             vector point = DeploymentPoint(lane, false);
-            if (Math.AbsFloat(point[0] - route.aiStart[0]) > 0.2 || Math.AbsFloat(point[2] - route.aiStart[1] - 6) > 0.2)
+            array<float> origin = ExpectedStart(route);
+            if (Math.AbsFloat(point[0] - origin[0]) > 0.2 || Math.AbsFloat(point[2] - origin[1] - 4) > 0.2)
                 FailProbe("incorrect attacker route start");
         }
     }

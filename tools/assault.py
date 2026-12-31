@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -14,6 +15,7 @@ from pathlib import Path
 from .engine import ROOT, logs, run_hidden, stage
 
 BASE = ROOT / "build/ai"
+PLAY_SETTINGS = ROOT / "local/play-profile/DSG-Compound-Assault.json"
 WORKSHOP = json.loads((ROOT/"workshop.json").read_text())["requiredItems"]
 
 
@@ -30,9 +32,26 @@ def free_port():
     raise RuntimeError("No free loopback port range")
 
 
+def stage_play_settings(profile):
+    """Reuse only the operator's settings. Logs and storage stay per-run."""
+    if PLAY_SETTINGS.exists():
+        shutil.copyfile(PLAY_SETTINGS, profile/PLAY_SETTINGS.name)
+
+
+def save_play_defaults(profile):
+    """Keep the server-generated defaults on first successful startup."""
+    PLAY_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with (profile/PLAY_SETTINGS.name).open("rb") as src, PLAY_SETTINGS.open("xb") as dest:
+            shutil.copyfileobj(src, dest)
+    except FileExistsError:
+        pass  # Never overwrite the operator's edits.
+
+
 def play(game, run, args, profile, password, window, port):
     """Keep the private server alive only while its own client is running."""
     exe = game/"DayZDiag_x64.exe"
+    stage_play_settings(profile)
     stop = threading.Event()
     client_profile = run/"client"
     client_profile.mkdir()
@@ -53,6 +72,7 @@ def play(game, run, args, profile, password, window, port):
                 if "Virtual Machine Exception" in script:
                     raise RuntimeError("AI server initialization failed")
                 if "[DSG.AI] Ready" in script:
+                    save_play_defaults(profile)
                     break
                 time.sleep(1)
             else:

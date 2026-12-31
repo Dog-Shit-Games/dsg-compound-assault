@@ -6,10 +6,12 @@ import subprocess
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from build import ADDONS, MISSION, ROOT, build, validate, validate_rotation
 from tools.engine import stage
+from tools import assault
 
 
 def read_pbo(data):
@@ -37,6 +39,26 @@ def read_pbo(data):
 
 
 class BuildTests(unittest.TestCase):
+    def test_play_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Path(tmp)/"play-profile"/"DSG-Compound-Assault.json"
+            first, second = Path(tmp)/"first", Path(tmp)/"second"
+            first.mkdir()
+            second.mkdir()
+            with patch.object(assault, "PLAY_SETTINGS", settings):
+                assault.stage_play_settings(first)
+                self.assertFalse((first/settings.name).exists())
+                defaults = b'{"ai":{"enable":1}}'
+                (first/settings.name).write_bytes(defaults)
+                assault.save_play_defaults(first)
+                self.assertEqual(settings.read_bytes(), defaults)
+                custom = b'{"ai":{"enable":false}}'
+                settings.write_bytes(custom)
+                assault.stage_play_settings(second)
+                self.assertEqual((second/settings.name).read_bytes(), custom)
+                assault.save_play_defaults(first)
+                self.assertEqual(settings.read_bytes(), custom)
+
     def setUp(self):
         self.rules = json.loads((ROOT/"mission/assault.json").read_text())
         self.rotation = json.loads((ROOT/"mission/arenas.json").read_text())

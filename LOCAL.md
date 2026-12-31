@@ -24,8 +24,14 @@ failure blocks this test even before DSG loads. See [compatibility](SERVER.md#co
 
 For manual play `./local.ps1 Play` uses the last build and launches a
 windowed, silent client on the secondary display. Exit the client to close
-the private server. For a separate local dedicated installation use
+the private server. After the first successful server start, edit
+`local/play-profile/DSG-Compound-Assault.json` and restart Play to change
+[wave settings](SERVER.md#server-profile). Each Play session uses fresh logs
+and storage. Test always uses a clean profile.
+
+For a separate local dedicated installation use
 `./local.ps1 Start -ServerRoot <path>`, `./local.ps1 Logs` and
-`./local.ps1 Stop`. Start preserves an existing mission. Reconcile it
+`./local.ps1 Stop`. Start uses `local/profile/DSG-Compound-Assault.json`
+and preserves an existing mission. Reconcile it
 with the latest build before testing. Never use the unsigned loopback
 configuration for public hosting.

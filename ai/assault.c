@@ -124,6 +124,16 @@ class DSGAssaultMission : DSGMissionBase
         bots.Clear();
     }
 
+    override bool Occupied(vector point)
+    {
+        foreach (eAIBase bot : bots)
+        {
+            if (bot && bot.IsAlive() && vector.Distance(point, bot.GetPosition()) < 1)
+                return true;
+        }
+        return super.Occupied(point);
+    }
+
     void Wave()
     {
         for (int i = bots.Count() - 1; i >= 0; i--)
@@ -137,6 +147,10 @@ class DSGAssaultMission : DSGMissionBase
         int count = profileSettings.ai.WaveSize(waveIndex, bots.Count());
         waveIndex++;
         int lanes = m_Arena.routes.Count();
+        int spawned = 0;
+        // Search one extra row beyond a full wave. Skip blocked places
+        // instead of stacking units or carrying a backlog into the next wave.
+        int laneSlots = (profileSettings.ai.maxWave + lanes - 1) / lanes + 4;
         // Start the next uneven wave where this one left off.
         for (int offset = 0; offset < lanes && offset < count; offset++)
         {
@@ -144,11 +158,14 @@ class DSGAssaultMission : DSGMissionBase
             DSGRoute route = m_Arena.routes[lane];
             array<float> origin = m_Arena.RouteStart(lane);
             eAIGroup squad = null;
-            for (int n = 0; offset + n * lanes < count; n++)
+            int assigned = 0;
+            for (int n = 0; n < laneSlots && offset + assigned * lanes < count; n++)
             {
                 int row = n / 4;
                 int column = n % 4;
                 vector pos = m_Arena.Ground(origin[0] + 1.2 * column, origin[1] - 2 * row);
+                if (Occupied(pos))
+                    continue;
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
                 bots.Insert(bot);
                 DSGKit kit = m_Rules.Choose(false, m_Draw);
@@ -164,7 +181,7 @@ class DSGAssaultMission : DSGMissionBase
                 bot.eAI_SetAccuracy(settings.accuracyMin, settings.accuracyMax);
                 bot.eAI_SetUnlimitedReload(eAITargetType.ALL);
                 bot.eAI_SetLootingBehavior(eAILootingBehavior.NONE);
-                if (column != 0)
+                if (assigned % 4 != 0)
                     bot.SetGroup(squad);
                 else
                 {
@@ -174,10 +191,12 @@ class DSGAssaultMission : DSGMissionBase
                         squad.AddWaypoint(m_Arena.Ground(point[0], point[1]));
                     squad.SetWaypointBehaviour(eAIWaypointBehavior.ONCE);
                 }
+                assigned++;
+                spawned++;
             }
         }
         nextLane = (nextLane + count) % lanes;
-        Print(string.Format("[DSG.AI] Spawned %1 wave=%2 active=%3", count, waveIndex, bots.Count()));
+        Print(string.Format("[DSG.AI] Spawned %1 wave=%2 active=%3", spawned, waveIndex, bots.Count()));
     }
 
     override void UpdateWaves(int now)
