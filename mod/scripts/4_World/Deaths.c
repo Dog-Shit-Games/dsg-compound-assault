@@ -3,6 +3,18 @@ ref ScriptInvoker DSGDeaths = new ScriptInvoker;
 modded class PlayerBase
 {
     protected bool m_DSGReportedDeath;
+    int m_DSGTeam; // Objective interaction only. 0 inactive, 1 SEAL, 2 OPFOR.
+
+    void PlayerBase()
+    {
+        RegisterNetSyncVariableInt("m_DSGTeam", 0, 2);
+    }
+
+    void DSGTeam(int team)
+    {
+        m_DSGTeam = team;
+        SetSynchDirty();
+    }
 
     override void EEKilled(Object killer)
     {

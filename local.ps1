@@ -73,6 +73,7 @@ if ($Action -eq 'Check') {
     }
     foreach ($path in @($diag, "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo",
                          "$dist\mpmissions\DSG.deerisle\ai-assault.json",
+                         "$dist\mpmissions\DSG.deerisle\default-profile.json",
                          "$dist\mpmissions\DSG.deerisle\arenas.json")) {
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             Get-Item -LiteralPath $path | Select-Object FullName, Length, @{n='Version';e={$_.VersionInfo.FileVersion}}
@@ -112,7 +113,7 @@ $mission = Join-Path $ServerRoot 'mpmissions\DSG.deerisle'
 if (!(Test-Path -LiteralPath "$source\init.c")) { throw 'Run python build.py first.' }
 if (!(Test-Path -LiteralPath $mission)) {
     New-Item -ItemType Directory -Path $mission | Out-Null
-    foreach ($name in 'init.c','assault.json','ai-assault.json','arenas.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
+    foreach ($name in 'init.c','assault.json','ai-assault.json','default-profile.json','arenas.json','cfgeffectarea.json','cfgundergroundtriggers.json') {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $mission
     }
     $settings = Join-Path $mission 'expansion\settings'
@@ -123,7 +124,7 @@ if (!(Test-Path -LiteralPath $mission)) {
 } else {
     Write-Output "Using existing mission files in $mission. Generated changes are not copied over edits."
 }
-foreach ($required in "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo","$mission\ai-assault.json","$mission\expansion\settings\AIPatrolSettings.json") {
+foreach ($required in "$dist\@DSG-Compound-Assault\Addons\dsg_assault.pbo","$mission\ai-assault.json","$mission\default-profile.json","$mission\expansion\settings\AIPatrolSettings.json") {
     if (!(Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing $required. Rebuild and install the complete mission." }
 }
 & $python (Join-Path $PSScriptRoot 'build.py') --check-config (Join-Path $mission 'assault.json')

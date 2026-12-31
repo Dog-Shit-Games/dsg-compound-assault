@@ -76,24 +76,101 @@ class Missions
 
 ## Server profile
 
-At first startup DSG creates **`DSG-Compound-Assault.json`** in the server's
-`-profiles` directory. Edit it there and restart. Existing files survive
-mission updates. The generated file contains these defaults.
+At first startup DSG copies `mpmissions/DSG.deerisle/default-profile.json`
+into the server's `-profiles` directory as **`DSG-Compound-Assault.json`**.
+Edit the profile and restart. Upgrades leave existing profiles intact.
+
+**Upgrading a defense-only server** — A profile without `missions` keeps
+its original AI settings, preparation delay and `assault.json` round duration.
+To enable both modes, back it up, copy the new template into its place
+and transfer your settings into the CompoundDefense entry. An explicit
+empty array or a playlist with every entry disabled is invalid.
+
+The following example matches the shipped profile.
 
 ```json
 {
-  "ai": {
-    "enable": 1,
-    "minWave": 4,
-    "maxWave": 16,
-    "intervalSeconds": 30,
-    "maxActive": 32
-  },
-  "attackDelaySeconds": 30
+  "missions": [
+    {
+      "type": "CompoundDefense",
+      "enabled": 1,
+      "roundsPerRotation": 2,
+      "minimumPlayers": 1,
+      "roundSeconds": 900,
+      "attackDelaySeconds": 30,
+      "arenas": [],
+      "ai": {
+        "enable": 1,
+        "minWave": 4,
+        "maxWave": 16,
+        "intervalSeconds": 30,
+        "maxActive": 32
+      }
+    },
+    {
+      "type": "TownAssault",
+      "enabled": 1,
+      "roundsPerRotation": 1,
+      "minimumPlayers": 2,
+      "roundSeconds": 900,
+      "attackDelaySeconds": 120,
+      "arenas": ["Red Church", "Schoolyard", "Rail Station", "Power Station"],
+      "respawnSeconds": 30,
+      "flag": {
+        "raiseSeconds": 10,
+        "lowerSeconds": 10,
+        "holdSeconds": 120,
+        "overtime": 1
+      }
+    }
+  ]
 }
 ```
 
-- Set `ai.enable` to `false` or `0` to disable all DSG bots. DayZ writes booleans as
+### Mission rotation
+
+The server walks `missions` in order. Set `enabled` to 0 to skip a mode,
+or remove its entry. A one-entry array repeats that mission. Each entry
+has its own arena order and advances only after a result.
+
+| Field | How to configure it |
+| --- | --- |
+| `type` | Use `CompoundDefense` or `TownAssault` with this capitalization. |
+| `roundsPerRotation` | Play 1–100 consecutive rounds before moving to the next entry. |
+| `minimumPlayers` | Use 1–32 for defense or 2–32 for Town Assault. The lobby skips ineligible entries and waits if none qualify. |
+| `roundSeconds` | Set 1–7200 seconds of combat after preparation. |
+| `attackDelaySeconds` | Set 0–600 seconds of defender preparation. |
+| `arenas` | List distinct names from `arenas.json` in order. An empty list uses all eligible arenas in file order. |
+
+### Town Assault
+
+This mode never spawns bots, even if an `ai` block is present. Keep Expansion AI
+loaded for factions. The team settings in `ai-assault.json` apply only to
+Compound Defense. SEALs (West) use the `Seal` role from the defenders pool.
+OPFOR (East) draw from `Habibi`, `Habibi 2`, `Habibi 3` and `Habibi 4` in
+the attackers pool. Keep these five roles in `assault.json`.
+
+OPFOR deploy near the flag first. SEALs get the extra player on an odd
+split and deploy after preparation. Dead or disconnected SEALs, late arrivals
+and returning defenders reinforce OPFOR. Select Respawn on death. The server
+waits for a living body, the attack start and the `respawnSeconds` cooldown
+(0–600) before deploying reinforcements.
+
+Each eligible arena needs a surveyed ground-level `flag` coordinate and
+at least two routes. `sealLane` is a zero-based route index reserved for
+SEAL insertion. OPFOR reinforcements use the remaining routes. Keep
+at least 16 clear defender slots 3 m or more from the pole.
+
+Use `flag.raiseSeconds` and `flag.lowerSeconds` (1–600) for the continuous
+interactions at the pole. Each lower resets `flag.holdSeconds` (1–7200).
+The last SEAL's death wins the round for OPFOR even with the flag up.
+With `flag.overtime` enabled, a raise completed before timeout extends
+play until the hold completes or OPFOR lower the flag. Otherwise the
+hold must finish by the deadline.
+
+### Compound Defense waves
+
+- Set `ai.enable` to `false` or `0` to disable bots for this entry. DayZ writes booleans as
   `1` or `0`. Keep Expansion AI loaded for human team assignments.
   For two-player PvP also set `minimumDefenders` to `1` in the mission's
   `ai-assault.json` and leave `additionalPlayerAttackerPercentage` at `50`.
@@ -124,7 +201,8 @@ Edit the deployed mission files and restart the server to apply changes.
 | File | Purpose |
 | --- | --- |
 | `init.c` | Use the supplied entry point with Expansion AI and the map-provided navigation. |
-| `assault.json` | Round rules and weighted loadouts. |
+| `default-profile.json` | First-start mission rotation template. Edit the profile for an existing server. |
+| `assault.json` | Shared countdown, result timing, seed, legacy round length and weighted loadouts. |
 | `arenas.json` | Ordered rotation, staging, team spawns, cleanup and AI routes. Each route has a shared attacker spawn pool. |
 | `cfgeffectarea.json`, `cfgundergroundtriggers.json` | Keep the supplied empty area and trigger lists. |
 | `ai-assault.json` | Human team split and AI accuracy. |
@@ -138,11 +216,11 @@ Keep all fields. Timings are whole seconds.
 | Field | Default | Effect and valid values |
 | --- | --- | --- |
 | `countdownSeconds` | 20 | Wait before defenders deploy, 1–600. |
-| `roundSeconds` | 900 | Survival time after attackers deploy, 1–7200. |
+| `roundSeconds` | 900 | Legacy profiles only. Survival time after attackers deploy, 1–7200. |
 | `resultSeconds` | 15 | Result display before reset, 1–600. |
 | `seed` | 0 | Zero chooses a seed at startup. Use 1–2147483646 for repeatable draws with the same event order. |
 
-Defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
+In Compound Defense, defenders draw US Operators kits. Human and AI attackers draw OpFor kits.
 Both teams have Rifleman, Medic, Heavy and Marksman. OpFor adds Habibi
 (AKM), Habibi 2 (Mosin), Habibi 3 (SKS) and Habibi 4 (CZ61). Defenders add
 DMR (SR-25), Engineer (MPX and traps), Doorkicker (AA-12) and SEAL (HK416,
@@ -188,9 +266,9 @@ controls team and gear draws independently.
 The server checks world time every two seconds, including in the lobby.
 Before 09:00 or from 17:00 onward it resets the clock to noon.
 
-### AI teams, difficulty and routes
+### Compound Defense teams, difficulty and routes
 
-One live human starts the countdown. Each round the server shuffles ready
+By default one live human starts the countdown. Each round the server shuffles ready
 humans and fills up to `minimumDefenders` defensive slots (1–32, default 4).
 Of the remaining humans, `additionalPlayerAttackerPercentage` percent
 (0–100, default 50) attack, rounded up. The rest defend. Six humans give
@@ -263,11 +341,12 @@ Keep at least 2 m between positions and check exits on the current map.
 Allow room for the staging grid (21 m east by 9 m north). `center` and
 `cleanupRadius` apply only to loose-item cleanup. They never restrict movement.
 
-The mission starts at the first entry in `arenas.json`. It advances once
-after each result and wraps around. A cancelled countdown keeps the same
-arena. Restarting begins at Military with the supplied config. Keep at
-least two distinct named arenas. For a quick rotation test set
-`roundSeconds` to 30 and `resultSeconds` to 5, then restore the defaults.
+Keep at least two distinct named arenas in the map catalog. Each playlist
+entry can use a subset, including a single arena. When possible the next
+entry skips an immediate repeat of the previous arena. A cancelled countdown
+does not advance the rotation. Restarting resets all cursors. To shorten
+a test, set the entry's `roundSeconds` and the shared `resultSeconds`
+in `assault.json`, then restore the defaults.
 
 ## Verify startup and updates
 
@@ -280,7 +359,9 @@ default settings. If these are missing, check the mission version, DeerIsle inst
 | `[DSG] Invalid assault.json` | Restore the matching kit and rule defaults, then reapply edits within the ranges above. |
 | `[DSG] Invalid arenas.json` | Check names, coordinates, route indices and waypoint lists. |
 | `[DSG.AI] Invalid ai-assault.json` | Check team settings and accuracy bounds against the active mission. |
-| `[DSG.AI] Invalid $profile:DSG-Compound-Assault.json` | Check wave limits and opening delay in the server profile. |
+| `[DSG] Invalid server profile` | Check the profile JSON against the shipped template. |
+| `[DSG] Invalid mission type or settings` | Check the reported zero-based entry, timers, team minimum and wave limits. |
+| `[DSG] Cannot place the objective` | Check the flag coordinate and nearby obstructions. |
 | `[DSG] Cannot issue` | Check the named item's slot, attachment parent and available space. Confirm SNAFU Weapons and Forward Operator Gear match the mission. |
 
 After a Workshop update, compare the new mission template with your deployed

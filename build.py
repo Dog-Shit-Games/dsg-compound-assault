@@ -87,6 +87,11 @@ def validate_rotation(config):
         if not 1 <= arena.get("cleanupRadius", 0) <= 750:
             raise ValueError(f"{name}: invalid cleanupRadius")
         points = [arena.get("center"), arena.get("staging")]
+        if "flag" in arena:
+            points.append(arena["flag"])
+            lane = arena.get("sealLane", 0)
+            if type(lane) is not int or not 0 <= lane < len(arena.get("routes", [])):
+                raise ValueError(f"{name}: invalid sealLane")
         for role in ("attackers", "defenders"):
             if not arena.get(role):
                 raise ValueError(f"{name}: missing {role}")
@@ -126,6 +131,7 @@ def build(output):
         MISSION + "expansion/settings/AIPatrolSettings.json": json.dumps(
             {"m_Version": 32, "Enabled": 0, "Patrols": [], "LoadBalancingCategories": {}}).encode(),
         MISSION + "arenas.json": arenas,
+        MISSION + "default-profile.json": (ROOT/"mission/default-profile.json").read_bytes(),
         MISSION + "assault.json": (ROOT/"mission/assault.json").read_bytes(),
         "serverDZ.cfg": (ROOT/"mission/serverDZ.cfg").read_bytes(),
         "SERVER.md": (ROOT/"SERVER.md").read_bytes(),

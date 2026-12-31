@@ -27,7 +27,7 @@ For manual play `./local.ps1 Play` uses the last build and launches a
 windowed, silent client on the secondary display. Exit the client to close
 the private server. After the first successful server start, edit
 `local/play-profile/DSG-Compound-Assault.json` and restart Play to change
-[wave settings](SERVER.md#server-profile). Each Play session uses fresh logs
+[missions and waves](SERVER.md#server-profile). Each Play session uses fresh logs
 and storage. Test always uses a clean profile.
 
 For a separate local dedicated installation use
@@ -36,6 +36,22 @@ For a separate local dedicated installation use
 and preserves an existing mission. Reconcile it
 with the latest build before testing. Never use the unsigned loopback
 configuration for public hosting.
+
+## Town Assault
+
+After building, run `python -m tools.assault town` on the test machine.
+The silent probe uses five synthetic players for twelve shortened rounds.
+It checks solo fallback, legacy settings, the four flag locations, teams,
+reinforcement timing, action conditions and server completion callbacks.
+The probe skips the actual input hold and network delivery.
+
+For live acceptance, join with five clients and verify that three SEALs
+wait through preparation while two OPFOR move freely. Check the HUD,
+pole visibility and approach from both sides at each arena. Confirm
+interrupting an action cancels it, lowering clears all progress, and
+a completed hold wins in overtime. Reconnect a SEAL and verify OPFOR
+deployment, then eliminate the last SEAL. Check cleanup and AI returning
+on the next Compound Defense round.
 
 ## Personal kill counts
 

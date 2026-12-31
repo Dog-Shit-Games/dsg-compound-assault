@@ -406,11 +406,13 @@ class DSGProbe : DSGAssaultMission
             m_WeatherDraw.state = 4; // Clear sky for the solo damage check.
             m_Rules.countdownSeconds = 1;
             m_Rules.resultSeconds = 1;
-            if (!LoadProfile() || m_Clock.attackDelaySeconds != 30 || profileSettings.ai.intervalSeconds != 30 || !profileSettings.ai.enable)
+            if (m_Playlist.entries.Count() != 2 || m_Clock.attackDelaySeconds != 30 || m_Mode.ai.intervalSeconds != 30 || !m_Mode.ai.enable)
                 FailProbe("generated profile");
+            // This probe exercises the original defense-only sequence.
+            m_Playlist.entries.RemoveOrdered(1);
             // Keep a single bot per lane while testing navigation and melee.
-            profileSettings.ai.intervalSeconds = 5;
-            profileSettings.ai.maxActive = 4;
+            m_Mode.ai.intervalSeconds = 5;
+            m_Mode.ai.maxActive = 4;
             actor = ActorAt(0);
             roster.Insert(actor);
             step++;
@@ -521,8 +523,8 @@ class DSGProbe : DSGAssaultMission
             Print("[DSG.AI] Elimination and cleanup");
             actor = ActorAt(0);
             roster[0] = actor;
-            m_Rules.roundSeconds = 2;
-            m_Clock.attackDelaySeconds = 2;
+            m_Mode.roundSeconds = 2;
+            m_Mode.attackDelaySeconds = 2;
             step++;
         }
         else if (step == 6 && m_Clock.outcome == 2 && bots.Count() == 0 && m_Clock.roundNumber == 2)
@@ -535,7 +537,7 @@ class DSGProbe : DSGAssaultMission
                 return;
             }
             Print("[DSG.AI] Solo timeout and cleanup");
-            m_Rules.roundSeconds = 30;
+            m_Mode.roundSeconds = 30;
             for (int slot = 1; slot < 6; slot++)
                 roster.Insert(ActorAt(slot));
             step++;
@@ -585,8 +587,8 @@ class DSGProbe : DSGAssaultMission
             float rate = frames * 1000.0 / (now - sampleStart);
             Print(string.Format("[DSG.AI] Converted before AI wave, 4 West / 2 East, 4 OpFor bots, updates/s=%1 frames=%2 elapsed_ms=%3", rate, frames, now - sampleStart));
             m_Clock.until = now;
-            m_Rules.roundSeconds = 2;
-            m_Clock.attackDelaySeconds = 0;
+            m_Mode.roundSeconds = 2;
+            m_Mode.attackDelaySeconds = 0;
             step++;
         }
         else if (step == 10 && m_Clock.roundNumber == nextDeployment && bots.Count())
@@ -604,11 +606,10 @@ class DSGProbe : DSGAssaultMission
         }
         else if (step == 11 && m_Clock.phase == 3)
         {
-            if (!LoadProfile())
-                FailProbe("profile reload");
-            profileSettings.ai.intervalSeconds = 2;
-            m_Clock.attackDelaySeconds = 0;
-            m_Rules.roundSeconds = 15;
+            m_Mode.ai = new DSGWaveSettings;
+            m_Mode.ai.intervalSeconds = 2;
+            m_Mode.attackDelaySeconds = 0;
+            m_Mode.roundSeconds = 15;
             step++;
         }
         else if (step == 12 && m_Clock.roundNumber == 17 && bots.Count())
@@ -625,10 +626,10 @@ class DSGProbe : DSGAssaultMission
         else if (step == 13 && waveIndex == 5)
         {
             m_Clock.until = now;
-            m_Rules.roundSeconds = 3;
-            m_Clock.attackDelaySeconds = 2;
-            profileSettings.ai.enable = false;
-            profileSettings.ai.intervalSeconds = 1;
+            m_Mode.roundSeconds = 3;
+            m_Mode.attackDelaySeconds = 2;
+            m_Mode.ai.enable = false;
+            m_Mode.ai.intervalSeconds = 1;
             step++;
         }
         else if (step == 14 && m_Clock.roundNumber == 18 && now >= m_Clock.start + 1500)

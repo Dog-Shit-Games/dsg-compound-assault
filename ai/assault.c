@@ -12,47 +12,13 @@ class DSGAssaultOptions
     }
 }
 
-class DSGAssaultProfile
-{
-    ref DSGWaveSettings ai = new DSGWaveSettings;
-    int attackDelaySeconds = 30;
-
-    bool Valid()
-    {
-        return ai && ai.Valid() && attackDelaySeconds >= 0 && attackDelaySeconds <= 600;
-    }
-}
-
 class DSGAssaultMission : DSGMissionBase
 {
     ref DSGAssaultOptions settings;
-    ref DSGAssaultProfile profileSettings;
     ref array<eAIBase> bots = new array<eAIBase>;
     int waveAt;
     int waveIndex;
     int nextLane;
-
-    bool LoadProfile()
-    {
-        string path = "$profile:DSG-Compound-Assault.json";
-        string reason;
-        profileSettings = new DSGAssaultProfile;
-        if (!FileExist(path))
-        {
-            if (!JsonFileLoader<DSGAssaultProfile>.SaveFile(path, profileSettings, reason))
-            {
-                Error("[DSG.AI] Cannot create " + path + " " + reason);
-                return false;
-            }
-        }
-        else if (!JsonFileLoader<DSGAssaultProfile>.LoadFile(path, profileSettings, reason) || !profileSettings || !profileSettings.Valid())
-        {
-            Error("[DSG.AI] Invalid " + path + " Check ai limits and attackDelaySeconds. " + reason);
-            return false;
-        }
-        m_Clock.attackDelaySeconds = profileSettings.attackDelaySeconds;
-        return true;
-    }
 
     override void OnInit()
     {
@@ -67,13 +33,6 @@ class DSGAssaultMission : DSGMissionBase
             Error("[DSG.AI] Invalid ai-assault.json " + reason);
             return;
         }
-        if (!LoadProfile())
-        {
-            m_Operational = false;
-            return;
-        }
-        if (!profileSettings.ai.enable)
-            Print("[DSG.AI] Waves disabled");
         Print("[DSG.AI] Ready");
     }
 
@@ -107,7 +66,7 @@ class DSGAssaultMission : DSGMissionBase
             group = eAIGroup.CreateGroup();
             seat.body.SetGroup(group);
         }
-        if (defence)
+        if (defence != m_Clock.town)
             group.SetFaction(new eAIFactionWest());
         else
             group.SetFaction(new eAIFactionEast());
@@ -162,7 +121,7 @@ class DSGAssaultMission : DSGMissionBase
                 GetGame().ObjectDelete(bots[i]);
             bots.RemoveOrdered(i);
         }
-        int count = profileSettings.ai.WaveSize(waveIndex, bots.Count());
+        int count = m_Mode.ai.WaveSize(waveIndex, bots.Count());
         waveIndex++;
         int lanes = m_Arena.routes.Count();
         int spawned = 0;
@@ -220,16 +179,16 @@ class DSGAssaultMission : DSGMissionBase
 
     override void UpdateWaves(int now)
     {
-        if (m_Clock.phase != 2)
+        if (m_Clock.phase != 2 || m_Clock.town)
         {
             if (bots.Count())
                 RemoveBots();
             return;
         }
-        if (profileSettings.ai.enable && now >= waveAt && now < m_Clock.until)
+        if (m_Mode.ai.enable && now >= waveAt && now < m_Clock.until)
         {
             Wave();
-            waveAt = m_Clock.NextAIWave(now, profileSettings.ai.intervalSeconds * 1000);
+            waveAt = m_Clock.NextAIWave(now, m_Mode.ai.intervalSeconds * 1000);
         }
     }
 }
