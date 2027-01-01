@@ -82,9 +82,13 @@ map navigation. There is no out-of-bounds rule.
 
 If status updates stop, the HUD keeps the last snapshot. It warns in
 yellow after four seconds and red after fifteen. Treat the displayed
-timers as stale until the warning clears. A failed player loadout, AI
-spawn or flag placement ends the round with a five-second reset countdown.
-The server logs the arena, round and reason before continuing the rotation.
+timers as stale until the warning clears. A failed player loadout or flag
+placement ends the round with a five-second reset countdown. The server
+logs the arena, round and reason before continuing the rotation.
+
+AI can deploy without a spare machete, flashlight or flare if cargo is
+tight. If a bot cannot spawn or equip its required gear, the server logs
+and skips that bot. Surviving squads, respawns and later waves continue.
 
 - [Enable or disable missions and arenas](SERVER-ADMIN.md)
 - [Host on Deer Isle and check compatibility](SERVER.md)

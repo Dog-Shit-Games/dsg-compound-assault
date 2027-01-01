@@ -104,7 +104,7 @@ def server_args(run, profile, mission, cfg, password=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["test", "spawns", "town", "kmuc", "play"])
+    parser.add_argument("action", choices=["test", "waves", "spawns", "town", "kmuc", "play"])
     parser.add_argument("--window", type=int, nargs=4)
     options = parser.parse_args()
     game = Path(os.environ.get("DSG_DAYZ", Path(os.environ["ProgramFiles(x86)"])/"Steam/steamapps/common/DayZ"))
@@ -133,8 +133,12 @@ def main():
             entry = mission/"init.c"
             script_name = "ai.c" if options.action == "test" else options.action + ".c"
             probe = (ROOT/"tests"/script_name).read_text()
+            mission_class = "DSGProbe"
+            if options.action == "waves":
+                probe = (ROOT/"tests/ai.c").read_text() + "\n" + probe
+                mission_class = "DSGWaveProbe"
             template = entry.read_text().replace("void main()", probe + "\nvoid main()")
-            entry.write_text(template.replace("new DSGAssaultMission()", "new DSGProbe()"))
+            entry.write_text(template.replace("new DSGAssaultMission()", f"new {mission_class}()"))
             result = run_hidden(game/"DayZDiag_x64.exe", args, profile, 810)
             script = logs(profile, "script*.log")
             if ("[DSG.AI] PASS" not in script or result not in (0, 0xffffffff)

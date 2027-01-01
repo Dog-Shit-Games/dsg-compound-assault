@@ -241,6 +241,11 @@ class DSGProbe : DSGAssaultMission
         }
     }
 
+    void SpawnWave()
+    {
+        super.Wave();
+    }
+
     override void Wave()
     {
         // The duel has only one bot slot until the server processes elimination.
@@ -268,7 +273,7 @@ class DSGProbe : DSGAssaultMission
                 previous.SetPosition(m_Arena.AttackPoint(slot, 0));
             }
         }
-        super.Wave();
+        SpawnWave();
         if (waveIndex == 1)
         {
             foreach (int lane, DSGRoute route : m_Arena.routes)

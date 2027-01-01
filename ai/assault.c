@@ -111,6 +111,11 @@ class DSGAssaultMission : DSGMissionBase
         return super.Occupied(point);
     }
 
+    bool EquipBot(eAIBase bot, DSGKit kit)
+    {
+        return kit && kit.Issue(bot, true);
+    }
+
     void Wave()
     {
         for (int i = bots.Count() - 1; i >= 0; i--)
@@ -134,20 +139,25 @@ class DSGAssaultMission : DSGMissionBase
             eAIGroup squad = null;
             eAIGroup brawlers = null;
             int assigned = 0;
-            for (int n = 0; n < DSGRoute.POOL_SIZE && offset + assigned * lanes < count; n++)
+            int attempted = 0;
+            for (int n = 0; n < DSGRoute.POOL_SIZE && offset + attempted * lanes < count; n++)
             {
                 vector pos = m_Arena.AttackPoint(lane, (first + n) % DSGRoute.POOL_SIZE);
                 if (!SpawnClear(pos))
                     continue;
                 eAIBase bot = eAIBase.Cast(GetGame().CreateObject(eAISurvivor.GetQuasiRandom(), pos));
-                bots.Insert(bot);
+                // Consume one planned slot even on failure. Never retry the entire
+                // spawn pool for a broken kit or remove surviving squads.
+                attempted++;
                 DSGKit kit = m_Rules.Choose(false, m_Draw, true);
-                if (!bot || !kit || !kit.Issue(bot))
+                if (!bot || !EquipBot(bot, kit))
                 {
-                    RemoveBots();
-                    RecoverRound("AI spawn or equipment failed at " + route.gate);
-                    return;
+                    if (bot)
+                        GetGame().ObjectDelete(bot);
+                    Print(string.Format("[DSG.AI] Skipped bot at %1 gate=%2 wave=%3", m_Arena.name, route.gate, waveIndex));
+                    continue;
                 }
+                bots.Insert(bot);
                 bot.SetPosition(pos);
                 bot.eAI_SetLootingBehavior(eAILootingBehavior.NONE);
                 if (assigned % 4 == 0)

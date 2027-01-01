@@ -109,7 +109,7 @@ class DSGKit
         return true;
     }
 
-    bool Issue(PlayerBase player)
+    bool Issue(PlayerBase player, bool botCargo = false)
     {
         // Resolve each mount against this deployment only, in configuration order.
         array<EntityAI> pouches = new array<EntityAI>;
@@ -157,11 +157,20 @@ class DSGKit
                     break;
                 item = pouch.GetInventory().CreateInInventory(supply);
             }
+            // Only spare tools and lights may be omitted for AI. Primary
+            // weapons, ammunition and player inventories remain mandatory.
             if (!Prepare(item, supply))
+            {
+                if (botCargo && (supply == "OrientalMachete" || supply == "Flashlight" || supply == "Roadflare"))
+                    continue;
                 return false;
-            // Cargo is created after the equipment mounts have been fitted.
+            }
             if (supply == "Flashlight" && !Prepare(item.GetInventory().CreateAttachment("Battery9V"), "Battery9V"))
-                return false;
+            {
+                if (!botCargo)
+                    return false;
+                GetGame().ObjectDelete(item);
+            }
         }
         return true;
     }
