@@ -7,6 +7,9 @@ modded class MissionGameplay
     protected TextWidget m_DSGText;
     protected TextWidget m_DSGKills;
     protected int m_DSGReceived;
+    protected int m_DSGWarning;
+    protected int m_DSGNormalColor;
+    protected string m_DSGLastKills;
 
     override void OnInit()
     {
@@ -28,12 +31,19 @@ modded class MissionGameplay
             if (!m_DSGRoot)
                 return;
             m_DSGKills = TextWidget.Cast(m_DSGRoot.FindAnyWidget("Kills"));
+            if (m_DSGKills)
+                m_DSGNormalColor = m_DSGKills.GetColor();
             m_DSGText = TextWidget.Cast(m_DSGRoot.FindAnyWidget("Status"));
         }
         if (m_DSGText)
             m_DSGText.SetText(message.param1);
+        m_DSGLastKills = message.param2;
+        m_DSGWarning = 0;
         if (m_DSGKills)
+        {
+            m_DSGKills.SetColor(m_DSGNormalColor);
             m_DSGKills.SetText(message.param2);
+        }
         m_DSGReceived = GetGame().GetTime();
         m_DSGRoot.Show(true);
     }
@@ -41,8 +51,22 @@ modded class MissionGameplay
     override void OnUpdate(float timeslice)
     {
         super.OnUpdate(timeslice);
-        if (m_DSGRoot && GetGame().GetTime() - m_DSGReceived > 4000)
-            m_DSGRoot.Show(false);
+        if (!m_DSGKills)
+            return;
+        int warning = DSGHudTiming.Warning(GetGame().GetTime() - m_DSGReceived);
+        if (!warning || warning == m_DSGWarning)
+            return;
+        m_DSGWarning = warning;
+        if (warning == 1)
+        {
+            m_DSGKills.SetColor(ARGB(255, 255, 220, 60));
+            m_DSGKills.SetText("SERVER UPDATE DELAYED   /   " + m_DSGLastKills);
+        }
+        else
+        {
+            m_DSGKills.SetColor(ARGB(255, 255, 90, 90));
+            m_DSGKills.SetText("MISSION UNRESPONSIVE   /   " + m_DSGLastKills);
+        }
     }
 
     override void OnMissionFinish()

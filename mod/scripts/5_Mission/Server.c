@@ -469,6 +469,12 @@ class DSGMissionBase : MissionServer
             m_WaitingForSpawns = false;
     }
 
+    void RecoverRound(string reason)
+    {
+        Print(string.Format("[DSG] round=%1 arena=%2 reset in 5s: %3", m_Clock.roundNumber, m_Arena.name, reason));
+        m_Clock.AbortRound(GetGame().GetTime());
+    }
+
     void Deploy(DSGSeat seat, bool defence)
     {
         PlayerBase p = seat.body;
@@ -498,8 +504,7 @@ class DSGMissionBase : MissionServer
         if (!kit || !kit.Issue(p) || (m_Breach && !defence && !p.GetInventory().CreateInInventory("Jmc_Keycard")))
         {
             Hold(seat);
-            m_Operational = false;
-            Error("[DSG] Equipment creation failed. Round suspended.");
+            RecoverRound("Equipment creation failed");
             return;
         }
         seat.Assign(defence);
@@ -528,14 +533,13 @@ class DSGMissionBase : MissionServer
         }
         if (m_Breach)
         {
-            for (int slot = 0; slot < count && m_Operational; slot++)
+            for (int slot = 0; slot < count && m_Clock.phase == 2; slot++)
                 Deploy(ready[slot], slot < defence);
             return;
         }
         if (m_Clock.town && !CreateFlag())
         {
-            m_Operational = false;
-            Error("[DSG] Cannot place the objective at " + m_Arena.name);
+            RecoverRound("Cannot place the objective");
             return;
         }
         // Mark staged SEALs as alive for elimination and disconnect checks.
@@ -545,7 +549,7 @@ class DSGMissionBase : MissionServer
             ready[jSeat].respawnAt = 0;
         }
         // Attackers remain in staging until the opening preparation ends.
-        for (int k = 0; k < defence && m_Operational; k++)
+        for (int k = 0; k < defence && m_Clock.phase == 2; k++)
             Deploy(ready[k], true);
     }
 
@@ -670,6 +674,8 @@ class DSGMissionBase : MissionServer
         if (m_Clock.phase == 3)
         {
             label = "ROUND ABANDONED";
+            if (m_Clock.outcome == 4)
+                label = "ROUND SETUP FAILED";
             if (m_Clock.outcome == 1)
                 label = "ATTACKERS WIN";
             if (m_Clock.outcome == 2)
@@ -835,19 +841,27 @@ class DSGMissionBase : MissionServer
             if (m_Clock.town)
                 remaining = ready.Count() - remaining;
         }
+        if (!m_Breach && m_Clock.phase == 2)
+        {
+            foreach (string keyId, DSGSeat candidate : m_Seats)
+            {
+                if (UserKey(candidate.body) != keyId || !candidate.body.IsAlive())
+                    continue;
+                if (candidate.CanSpawn(now, m_Clock.start) && FindAttackSlot(candidate.defender))
+                    Deploy(candidate, candidate.defender);
+                if (m_Clock.phase != 2)
+                    break;
+            }
+        }
+        UpdateWaves(now);
+        // A late deployment can abort the round. Publish one consistent result.
         foreach (string userId, DSGSeat member : m_Seats)
         {
             if (UserKey(member.body) != userId)
                 continue;
-            if (!m_Operational)
-                return;
-            if (!m_Breach && m_Clock.phase == 2 && member.body.IsAlive() && member.CanSpawn(now, m_Clock.start) && FindAttackSlot(member.defender))
-                Deploy(member, member.defender);
             if (m_Clock.phase == 3 && member.body.IsAlive())
                 member.body.SetAllowDamage(false);
             Status(member, now, remaining, ready.Count(), heartbeat);
         }
-        if (m_Operational)
-            UpdateWaves(now);
     }
 }

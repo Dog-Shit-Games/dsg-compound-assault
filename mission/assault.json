@@ -154,12 +154,12 @@
       ],
       "mounts": [],
       "cargo": [
-        "Flashlight",
-        "Roadflare",
         "Rope",
         "Rope",
         "OrientalMachete",
-        "BandageDressing"
+        "BandageDressing",
+        "Flashlight",
+        "Roadflare"
       ]
     },
     {
@@ -179,12 +179,12 @@
       "attachments": [],
       "mounts": [],
       "cargo": [
-        "Flashlight",
-        "Roadflare",
         "Rope",
         "Rope",
         "OrientalMachete",
-        "BandageDressing"
+        "BandageDressing",
+        "Flashlight",
+        "Roadflare"
       ]
     },
     {
@@ -205,8 +205,6 @@
       "attachments": [],
       "mounts": [],
       "cargo": [
-        "Flashlight",
-        "Roadflare",
         "OrientalMachete",
         "RemoteDetonator",
         "RemoteDetonator",
@@ -216,7 +214,9 @@
         "Plastic_Explosive",
         "Rope",
         "Rope",
-        "BandageDressing"
+        "BandageDressing",
+        "Flashlight",
+        "Roadflare"
       ]
     },
     {
@@ -236,8 +236,6 @@
       "attachments": [],
       "mounts": [],
       "cargo": [
-        "Flashlight",
-        "Roadflare",
         "Splint",
         "Splint",
         "BandageDressing",
@@ -248,7 +246,9 @@
         "Rope",
         "OrientalMachete",
         "PainkillerTablets",
-        "PainkillerTablets"
+        "PainkillerTablets",
+        "Flashlight",
+        "Roadflare"
       ]
     },
     {

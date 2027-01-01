@@ -1,12 +1,34 @@
 // Compile the same integer-only methods used by the DayZ server.
 // Enforce classes are public by default and end without a semicolon.
 #include <cassert>
+#include <initializer_list>
 #include <cstdio>
 #define class struct
 #include "Rules.generated.hpp"
 #undef class
 
 int main() {
+    assert(DSGHudTiming::Warning(3999)==0);
+    assert(DSGHudTiming::Warning(4000)==1);
+    assert(DSGHudTiming::Warning(14999)==1);
+    assert(DSGHudTiming::Warning(15000)==2);
+    assert(DSGHudTiming::Warning(0)==0);
+
+    DSGClock failure;
+    failure.town=true;
+    failure.phase=2;
+    failure.captureAt=3000;
+    failure.AbortRound(100);
+    failure.AbortRound(200);
+    assert(failure.phase==3 && failure.outcome==4 && !failure.captureAt);
+    for (int t : {5099,5100,5300,5500,5700}) {
+        failure.Tick(t,4,2,200,60000,1000);
+        if (t==5099) assert(failure.phase==3);
+        if (t==5100) assert(failure.phase==4);
+        if (t==5300) assert(!failure.phase && !failure.outcome);
+    }
+    assert(failure.phase==2 && failure.roundNumber==1);
+
     // Seeds 1..4 cover each first draw exactly once.
     int night[4] = {}, day[4] = {};
     for (int seed=1; seed<=4; ++seed) {

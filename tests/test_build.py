@@ -216,6 +216,10 @@ class BuildTests(unittest.TestCase):
         self.assertIn("rpcType != DSG_STATUS_RPC", client)
         self.assertIn("Param2<string, string> message", client)
         self.assertIn("ctx.Read(message)", client)
+        self.assertNotIn("m_DSGRoot.Show(false)", client)
+        self.assertIn("SERVER UPDATE DELAYED", client)
+        self.assertIn("MISSION UNRESPONSIVE", client)
+        self.assertIn("m_DSGKills.SetColor(m_DSGNormalColor)", client)
         self.assertIn('CreateWidgets("dsg/assault/gui/assault.layout")', client)
         for widget, field, param in [("Status", "m_DSGText", 1), ("Kills", "m_DSGKills", 2)]:
             self.assertIn(f"TextWidgetClass {widget} {{", layout)

@@ -46,7 +46,7 @@ class DSGAssaultMission : DSGMissionBase
     override void Begin(array<DSGSeat> ready)
     {
         super.Begin(ready);
-        if (!m_Operational)
+        if (m_Clock.phase != 2)
             return;
         waveAt = m_Clock.start;
         waveIndex = 0;
@@ -57,7 +57,7 @@ class DSGAssaultMission : DSGMissionBase
     override void Deploy(DSGSeat seat, bool defence)
     {
         super.Deploy(seat, defence);
-        if (!m_Operational)
+        if (m_Clock.phase != 2)
             return;
         // Expansion factions belong to groups. Never switch other members' teams.
         eAIGroup group = seat.body.GetGroup();
@@ -145,8 +145,7 @@ class DSGAssaultMission : DSGMissionBase
                 if (!bot || !kit || !kit.Issue(bot))
                 {
                     RemoveBots();
-                    m_Operational = false;
-                    Error("[DSG.AI] Spawn or equipment failed at " + route.gate);
+                    RecoverRound("AI spawn or equipment failed at " + route.gate);
                     return;
                 }
                 bot.SetPosition(pos);
